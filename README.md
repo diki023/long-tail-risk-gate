@@ -9,10 +9,11 @@ pool, liquidity, volume, holder, and token-security data plus direct Solana
 RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
 **Reference asset**, with a suggested maximum size and numeric evidence.
 
-The dashboard shows the binding size constraint, capital pressure as a share
-of liquidity and volume, a hard-gate/context checklist, holder distribution,
-top pools, top holders, and a copyable risk brief. Capital scenarios recompute
-locally without another API call.
+The interface uses a simple two-step flow in English or Indonesian: choose a
+token, enter planned capital, then read one plain-language answer with the
+suggested maximum, top reasons, and next step. Detailed checklist, formula,
+holder, pool, and RPC evidence stays in collapsed sections. Capital scenarios
+recompute locally without another API call.
 
 This is a transparent heuristic. It does not predict prices, guarantee safety,
 or claim exact slippage.
