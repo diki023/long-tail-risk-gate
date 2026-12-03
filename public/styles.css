@@ -181,7 +181,7 @@ input:focus { outline: 2px solid rgba(53,208,127,0.75); outline-offset: 2px; }
 .reason strong { color: var(--text); }
 .reason.avoid { border-color: var(--danger); } .reason.caution { border-color: var(--warning); } .reason.note { border-color: var(--reference); }
 
-.evidence-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.evidence-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .evidence-card { min-height: 100%; }
 .checklist { display: grid; gap: 8px; }
 .check-group { color: var(--faint); font-size: 0.72rem; font-weight: 850; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 5px; }
@@ -220,7 +220,7 @@ input:focus { outline: 2px solid rgba(53,208,127,0.75); outline-offset: 2px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; min-width: 720px; }
 th, td { padding: 11px 10px; border-bottom: 1px solid rgba(38,49,61,0.72); text-align: right; white-space: nowrap; }
-th:first-child, td:first-child { text-align: left; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
 th { color: var(--faint); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
 td { color: var(--muted); } td strong { color: var(--text); }
 .badge { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; font-size: 0.74rem; color: var(--muted); }
