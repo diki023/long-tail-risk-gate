@@ -32,6 +32,7 @@ export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
       return {
         name: attrs.name ?? null,
         address: attrs.address ?? null,
+        dex: pool?.relationships?.dex?.data?.id ?? null,
         reserveUsd: toNumber(attrs.reserve_in_usd),
         volumeH24Usd: toNumber(attrs.volume_usd?.h24),
         createdAt: attrs.pool_created_at ?? null,
@@ -83,6 +84,9 @@ export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
     reserveFallback: totalReserveUsd === null && effectiveLiquidityUsd !== null,
     effectiveLiquidityUsd,
     primaryPool,
+    pools: [...poolRows]
+      .sort((a, b) => b.reserveUsd - a.reserveUsd)
+      .slice(0, 5),
     poolCountReturned: poolRows.length,
     oldestReturnedPoolAgeHours,
     holderCount: toNumber(info.holders?.count),
@@ -94,6 +98,13 @@ export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
       lastUpdated: info.holders?.last_updated ?? null,
     },
     unlabeledMaxHolder,
+    topHolders: holders.slice(0, 10).map((holder, index) => ({
+      rank: toNumber(holder?.rank) ?? index + 1,
+      address: holder?.address ?? null,
+      label: holder?.label ?? null,
+      percentage: toNumber(holder?.percentage),
+      valueUsd: toNumber(holder?.value),
+    })),
     developerHoldingPercentage: toNumber(info.developer_holding_percentage),
     mintAuthority: info.mint_authority ?? null,
     freezeAuthority: info.freeze_authority ?? null,
@@ -129,17 +140,23 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
 
   let suggestedMaxUsd = null;
   let bindingConstraint = null;
+  let liquidityCapUsd = effective === null ? null : 0.01 * effective;
+  let volumeCapUsd = volume === null ? null : 0.05 * volume;
+  let preHalvingSuggestedMaxUsd = null;
+  let youngPoolHalved = false;
   if (effective !== null && effective < 10_000) {
     suggestedMaxUsd = 0;
     bindingConstraint = "effective liquidity below $10,000";
   } else if (effective !== null && volume !== null) {
-    const liquidityCap = 0.01 * effective;
-    const volumeCap = 0.05 * volume;
-    suggestedMaxUsd = Math.min(liquidityCap, volumeCap);
+    suggestedMaxUsd = Math.min(liquidityCapUsd, volumeCapUsd);
+    preHalvingSuggestedMaxUsd = suggestedMaxUsd;
     bindingConstraint =
-      liquidityCap <= volumeCap ? "1% effective liquidity" : "5% 24h volume";
+      liquidityCapUsd <= volumeCapUsd
+        ? "1% effective liquidity"
+        : "5% 24h volume";
     if (oldestAge !== null && oldestAge < 7 * 24) {
       suggestedMaxUsd *= 0.5;
+      youngPoolHalved = true;
       bindingConstraint += ", halved for young returned pools";
     }
   }
@@ -296,7 +313,15 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
     verdict,
     plannedCapitalUsd: planned,
     suggestedMaxUsd,
+    liquidityCapUsd,
+    volumeCapUsd,
+    preHalvingSuggestedMaxUsd,
+    youngPoolHalved,
     bindingConstraint,
+    plannedPctEffectiveLiquidity:
+      planned !== null && effective ? (planned / effective) * 100 : null,
+    plannedPctVolume:
+      planned !== null && volume ? (planned / volume) * 100 : null,
     capitalMultiple:
       planned !== null && suggestedMaxUsd
         ? planned / suggestedMaxUsd

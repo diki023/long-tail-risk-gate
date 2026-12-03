@@ -12,27 +12,26 @@
   </head>
   <body>
     <main class="shell">
-      <header class="hero">
-        <div>
-          <p class="eyebrow">CoinGecko Long Tail · Trading</p>
-          <h1>Long Tail Risk Gate</h1>
-          <p class="lede">
-            Before buying a Solana long-tail token, check whether your planned
-            capital fits its liquidity, holder concentration, and authority risk.
-          </p>
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">⌁</div>
+          <div>
+            <p class="eyebrow">CoinGecko Long Tail · Trading</p>
+            <h1>Long Tail Risk Gate</h1>
+          </div>
         </div>
-        <div class="hero-card">
-          <span>Core question</span>
-          <strong>Is this size reasonable for this token?</strong>
-          <small>Not a price prediction. Not a safety guarantee.</small>
+        <div class="source-pills" aria-label="Data sources">
+          <span class="source-pill"><i class="dot live"></i>CoinGecko data</span>
+          <span class="source-pill"><i class="dot rpc"></i>Solana RPC check</span>
+          <button id="refresh-button" class="ghost-button" type="button">Refresh</button>
         </div>
       </header>
 
-      <section class="panel controls" aria-labelledby="check-title">
-        <div class="section-heading">
+      <section class="panel command-panel" aria-labelledby="check-title">
+        <div class="command-heading">
           <div>
-            <p class="eyebrow">Pre-trade check</p>
-            <h2 id="check-title">Token and planned capital</h2>
+            <h2 id="check-title">Check the trade before you size it</h2>
+            <p>Enter a mint and planned capital. The gate compares your size with live liquidity, volume, concentration, and authority risk.</p>
           </div>
           <span id="data-status" class="status">Ready</span>
         </div>
@@ -40,98 +39,191 @@
         <form id="analyze-form">
           <label class="field mint-field">
             <span>Solana token mint</span>
-            <input
-              id="mint"
-              name="mint"
-              autocomplete="off"
-              spellcheck="false"
-              value="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
-              required
-            />
+            <span class="input-wrap">
+              <input
+                id="mint"
+                name="mint"
+                autocomplete="off"
+                spellcheck="false"
+                value="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+                required
+              />
+              <button id="paste-button" class="mini-button" type="button">Paste</button>
+            </span>
           </label>
           <label class="field capital-field">
             <span>Planned capital (USD)</span>
             <input id="capital" name="capital" type="number" min="1" max="10000000" step="1" value="500" required />
           </label>
-          <button id="analyze-button" type="submit">Analyze live data</button>
+          <button id="analyze-button" class="primary-button" type="submit">Analyze live data</button>
         </form>
 
-        <div class="presets" aria-label="Demo token presets">
-          <button type="button" data-preset="bonk">BONK · sizing changes</button>
-          <button type="button" data-preset="pippin">Pippin · concentration</button>
-          <button type="button" data-preset="ant">ANT · authority gate</button>
-          <button type="button" data-preset="usdc">USDC · reference asset</button>
-        </div>
-
-        <div class="slider-row">
-          <label for="capital-slider">Move capital to see the verdict change</label>
-          <input id="capital-slider" type="range" min="10" max="20000" step="10" value="500" />
-          <output id="capital-output" for="capital-slider">$500</output>
+        <div class="preset-row">
+          <div class="presets" aria-label="Demo token presets">
+            <button type="button" data-preset="bonk"><strong>BONK</strong><span>Clean liquid</span></button>
+            <button type="button" data-preset="pippin"><strong>Pippin</strong><span>Concentration caution</span></button>
+            <button type="button" data-preset="ant"><strong>ANT</strong><span>Authority fail</span></button>
+            <button type="button" data-preset="usdc"><strong>USDC</strong><span>Reference asset</span></button>
+          </div>
+          <div id="recent-checks" class="recent-checks" aria-label="Recent checks"></div>
         </div>
         <p id="error" class="error" role="alert" hidden></p>
       </section>
 
+      <section id="loading" class="loading panel" aria-label="Loading live data" hidden>
+        <div class="skeleton wide"></div>
+        <div class="skeleton-grid">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+        <div class="skeleton tall"></div>
+      </section>
+
       <section id="result" class="result" aria-live="polite" hidden>
-        <article class="panel verdict-card">
-          <div>
-            <p class="eyebrow">Verdict</p>
-            <h2 id="token-title">Token</h2>
-            <p id="token-subtitle" class="muted"></p>
-          </div>
-          <div id="verdict-badge" class="verdict-badge">—</div>
-          <div class="verdict-numbers">
+        <section class="token-strip panel">
+          <div class="token-identity">
+            <div id="token-avatar" class="token-avatar">?</div>
             <div>
-              <span>Suggested maximum</span>
-              <strong id="suggested-max">—</strong>
-              <small id="binding-constraint"></small>
+              <div class="token-title-row">
+                <h2 id="token-title">Token</h2>
+                <span id="freshness" class="freshness">Live snapshot</span>
+              </div>
+              <p id="token-subtitle" class="muted mono"></p>
+              <div class="token-actions">
+                <button id="copy-mint" class="text-button" type="button">Copy mint</button>
+                <a id="mint-explorer" class="text-button" href="#" target="_blank" rel="noreferrer">Solscan ↗</a>
+                <button id="copy-brief" class="text-button" type="button">Copy risk brief</button>
+                <button id="copy-share" class="text-button" type="button">Copy share URL</button>
+              </div>
             </div>
+          </div>
+          <dl id="kpi-strip" class="kpi-strip"></dl>
+        </section>
+
+        <article id="verdict-card" class="panel verdict-card">
+          <div class="verdict-main">
             <div>
+              <p class="eyebrow">Overall gate verdict</p>
+              <div class="verdict-line">
+                <span id="verdict-icon" class="verdict-icon">?</span>
+                <h2 id="verdict-title">—</h2>
+              </div>
+              <p id="verdict-summary" class="verdict-summary"></p>
+            </div>
+            <div id="verdict-badge" class="verdict-badge">—</div>
+          </div>
+
+          <div class="size-grid">
+            <div class="size-box">
               <span>Planned capital</span>
               <strong id="planned-capital">—</strong>
               <small id="capital-multiple"></small>
             </div>
+            <div class="size-box accent-box">
+              <span>Suggested maximum</span>
+              <strong id="suggested-max">—</strong>
+              <small id="binding-constraint"></small>
+            </div>
+            <div class="size-box">
+              <span>Size pressure</span>
+              <strong id="size-pressure">—</strong>
+              <small id="size-pressure-detail"></small>
+            </div>
           </div>
+
+          <div class="meter-wrap">
+            <div class="meter-labels"><span>$0</span><span>Suggested max</span><span>3× max</span></div>
+            <div class="meter" aria-hidden="true">
+              <div id="meter-fill" class="meter-fill"></div>
+              <div class="meter-cap-marker"></div>
+            </div>
+            <p id="meter-caption" class="meter-caption"></p>
+          </div>
+
+          <div class="sizing-controls">
+            <div class="slider-block">
+              <label for="capital-slider">Scrub planned capital <span>log scale</span></label>
+              <input id="capital-slider" type="range" min="0" max="1000" step="1" value="340" />
+              <div class="slider-ticks"><span>$10</span><span>$100</span><span>$1k</span><span>$10k</span><span>$100k</span><span>$1m</span></div>
+            </div>
+            <div class="capital-chips" aria-label="Capital scenarios">
+              <button type="button" data-capital="100">$100</button>
+              <button type="button" data-capital="500">$500</button>
+              <button type="button" data-capital="2500">$2.5k</button>
+              <button type="button" data-capital="10000">$10k</button>
+              <button type="button" data-cap-multiple="0.5">0.5× cap</button>
+              <button type="button" data-cap-multiple="1">1× cap</button>
+              <button type="button" data-cap-multiple="2">2× cap</button>
+              <button id="snap-button" class="snap-button" type="button">Snap to suggested max</button>
+            </div>
+          </div>
+
           <div id="reasons" class="reasons"></div>
         </article>
 
-        <section class="grid">
-          <article class="panel">
-            <p class="eyebrow">CoinGecko evidence</p>
-            <h3>Liquidity and activity</h3>
-            <dl id="liquidity-evidence" class="evidence-list"></dl>
+        <section class="evidence-grid">
+          <article class="panel evidence-card">
+            <p class="eyebrow">Risk checklist</p>
+            <h3>Hard gates & context</h3>
+            <div id="risk-checklist" class="checklist"></div>
           </article>
-          <article class="panel">
-            <p class="eyebrow">CoinGecko evidence</p>
-            <h3>Holders and security</h3>
-            <dl id="holder-evidence" class="evidence-list"></dl>
+
+          <article class="panel evidence-card">
+            <p class="eyebrow">Formula v1</p>
+            <h3>What capped your size?</h3>
+            <div id="cap-bars" class="cap-bars"></div>
+            <p class="card-note">Suggested maximum = smaller of 1% effective liquidity and 5% of 24h volume. Young returned pools halve it. Bars use a log scale.</p>
           </article>
-          <article class="panel">
-            <p class="eyebrow">Solana verification</p>
-            <h3>On-chain mint account</h3>
-            <dl id="solana-evidence" class="evidence-list"></dl>
+
+          <article class="panel evidence-card">
+            <p class="eyebrow">Holder concentration</p>
+            <h3>Who holds the supply?</h3>
+            <div id="holder-bar" class="holder-bar" aria-label="Holder distribution"></div>
+            <div id="holder-legend" class="holder-legend"></div>
+            <dl id="holder-callouts" class="callout-list"></dl>
+            <p class="card-note">Raw concentration can include LP, exchange, treasury, and contract wallets.</p>
           </article>
-          <article class="panel">
-            <p class="eyebrow">Transparent method</p>
-            <h3>How the size is calculated</h3>
-            <p class="formula">
-              Suggested maximum = smaller of 1% effective liquidity and 5% of
-              24-hour volume.
-            </p>
-            <p class="muted">
-              Effective liquidity is the smaller of token-level total reserve
-              and the largest returned pool reserve. Young returned pools halve
-              the suggested maximum.
-            </p>
+        </section>
+
+        <section class="panel drilldown">
+          <div class="drilldown-heading">
+            <div>
+              <p class="eyebrow">Audit drill-down</p>
+              <h3>Raw evidence behind the gate</h3>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Evidence tabs">
+              <button type="button" role="tab" aria-selected="true" data-tab="pools">Top pools</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="holders">Top holders</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="audit">RPC & method</button>
+            </div>
+          </div>
+          <div id="tab-pools" class="tab-panel"></div>
+          <div id="tab-holders" class="tab-panel" hidden></div>
+          <div id="tab-audit" class="tab-panel" hidden>
+            <div class="audit-grid">
+              <div>
+                <h4>Liquidity and activity</h4>
+                <dl id="liquidity-evidence" class="evidence-list"></dl>
+              </div>
+              <div>
+                <h4>Holders and security</h4>
+                <dl id="holder-evidence" class="evidence-list"></dl>
+              </div>
+              <div>
+                <h4>Solana mint account</h4>
+                <dl id="solana-evidence" class="evidence-list"></dl>
+              </div>
+            </div>
             <p id="source-line" class="source-line"></p>
-          </article>
+          </div>
         </section>
       </section>
 
       <footer>
         <span>Data: CoinGecko API · Verification: Solana RPC</span>
-        <span>Heuristic only. Always verify the mint address before trading.</span>
+        <span>Heuristic only — not a price prediction, safety guarantee, or slippage estimate.</span>
       </footer>
     </main>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateRisk } from "../public/risk.js";
+import { evaluateRisk, normalizeEvidence } from "../public/risk.js";
 import { createAnalyzer, createRateLimiter } from "../lib/analyze.mjs";
 
 function evidence(overrides = {}) {
@@ -87,4 +87,51 @@ test("rate limiter enforces per-client and global caps", () => {
   assert.equal(allow("b", 1_003), true);
   assert.equal(allow("c", 1_004), false);
   assert.equal(allow("c", 61_005), true);
+});
+
+test("evaluation exposes cap breakdown and planned-capital ratios", () => {
+  const result = evaluateRisk(evidence(), 500);
+  assert.equal(result.liquidityCapUsd, 5_000);
+  assert.equal(result.volumeCapUsd, 10_000);
+  assert.equal(result.plannedPctEffectiveLiquidity, 0.1);
+  assert.equal(result.plannedPctVolume, 0.25);
+});
+
+test("evidence exposes top pools and holders for drill-down", () => {
+  const raw = {
+    token_data: { status: 200, data: { data: { attributes: {} } } },
+    token_info: { status: 200, data: { data: { attributes: {} } } },
+    token_pools: {
+      status: 200,
+      data: {
+        data: [
+          {
+            attributes: { name: "Small", address: "small", reserve_in_usd: "10" },
+            relationships: { dex: { data: { id: "orca" } } },
+          },
+          {
+            attributes: { name: "Large", address: "large", reserve_in_usd: "20" },
+            relationships: { dex: { data: { id: "raydium" } } },
+          },
+        ],
+      },
+    },
+    top_holders: {
+      status: 200,
+      data: {
+        data: {
+          attributes: {
+            holders: [
+              { rank: 1, address: "holder", label: "LP", percentage: "12", value: "100" },
+            ],
+          },
+        },
+      },
+    },
+  };
+  const result = normalizeEvidence(raw, "mint", new Date("2026-12-03T00:00:00Z"));
+  assert.equal(result.pools[0].name, "Large");
+  assert.equal(result.pools[0].dex, "raydium");
+  assert.equal(result.topHolders[0].label, "LP");
+  assert.equal(result.topHolders[0].percentage, 12);
 });
