@@ -123,7 +123,7 @@
               <strong id="planned-capital">—</strong>
             </div>
             <div>
-              <span id="suggested-max-label">Suggested maximum</span>
+              <span id="suggested-max-label">Tradability cap</span>
               <strong id="suggested-max">—</strong>
             </div>
           </div>
@@ -131,7 +131,7 @@
           <p id="status-sentence" class="status-sentence"></p>
           <div id="limit-visual">
             <div class="limit-bar" aria-hidden="true"><div id="limit-fill"></div></div>
-            <div class="limit-labels"><span id="limit-left">Your plan</span><span id="limit-right">Suggested maximum</span></div>
+            <div class="limit-labels"><span id="limit-left">Your plan</span><span id="limit-right">Tradability cap</span></div>
           </div>
 
           <div class="reasons-block">
@@ -145,7 +145,7 @@
               <span id="next-label">Next step</span>
               <p id="next-action-text"></p>
             </div>
-            <button id="use-max-button" class="primary-button small" type="button" hidden>Use suggested maximum</button>
+            <button id="use-max-button" class="primary-button small" type="button" hidden>Use tradability cap</button>
           </div>
 
           <div class="answer-actions">
@@ -172,6 +172,10 @@
             <section class="snapshot">
               <h3 id="snapshot-title">Token snapshot</h3>
               <dl id="kpi-strip" class="kpi-strip"></dl>
+            </section>
+            <section class="snapshot not-checked">
+              <h3 id="not-checked-title">Not checked</h3>
+              <ul id="not-checked-list"></ul>
             </section>
             <section class="snapshot">
               <h3 id="holders-title">Who holds the token?</h3>

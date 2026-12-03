@@ -17,36 +17,110 @@ function evidence(overrides = {}) {
     mintAuthority: "no",
     freezeAuthority: "no",
     honeypot: "unknown",
+    solanaRpc: {
+      exists: true,
+      accountType: "mint",
+      ownerProgram: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      extensions: [],
+      mintAuthority: null,
+      freezeAuthority: null,
+      error: null,
+    },
     reserveFallback: false,
     volumeFallback: false,
     ...overrides,
   };
 }
 
-test("suggested maximum uses smaller liquidity and volume caps", () => {
+test("tradability cap uses smaller liquidity and volume caps", () => {
   const result = evaluateRisk(evidence(), 100);
-  assert.equal(result.suggestedMaxUsd, 5_000);
+  assert.equal(result.suggestedMaxUsd, 2_500);
   assert.equal(result.verdict, "consider");
 });
 
-test("capital above suggested maximum is caution until 3x", () => {
-  assert.equal(evaluateRisk(evidence(), 5_001).verdict, "caution");
-  assert.equal(evaluateRisk(evidence(), 15_000).verdict, "caution");
-  assert.equal(evaluateRisk(evidence(), 15_001).verdict, "avoid");
+test("capital above tradability cap is caution until 3x", () => {
+  assert.equal(evaluateRisk(evidence(), 2_501).verdict, "caution");
+  assert.equal(evaluateRisk(evidence(), 7_500).verdict, "caution");
+  assert.equal(evaluateRisk(evidence(), 7_501).verdict, "avoid");
 });
 
 test("active authority is avoid for non-reference token", () => {
-  const result = evaluateRisk(evidence({ mintAuthority: "yes" }), 100);
+  const result = evaluateRisk(
+    evidence({
+      mintAuthority: "yes",
+      solanaRpc: {
+        exists: true,
+        accountType: "mint",
+        ownerProgram: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        extensions: [],
+        mintAuthority: "11111111111111111111111111111111",
+        freezeAuthority: null,
+        error: null,
+      },
+    }),
+    100,
+  );
   assert.equal(result.verdict, "avoid");
 });
 
-test("young returned pools halve suggested maximum", () => {
-  const result = evaluateRisk(
-    evidence({ oldestReturnedPoolAgeHours: 24 }),
+test("primary-pool age tiers reduce tradability cap", () => {
+  const young = evaluateRisk(
+    evidence({
+      primaryPool: { reserveUsd: 500_000, volumeH24Usd: 200_000, ageHours: 12 },
+      oldestReturnedPoolAgeHours: 720,
+    }),
     100,
   );
-  assert.equal(result.suggestedMaxUsd, 2_500);
+  assert.equal(young.suggestedMaxUsd, 625);
+  assert.equal(young.ageHaircutFactor, 0.25);
+  assert.equal(young.verdict, "caution");
+
+  const missingAge = evaluateRisk(
+    evidence({
+      primaryPool: { reserveUsd: 500_000, volumeH24Usd: 200_000, ageHours: null },
+    }),
+    100,
+  );
+  assert.equal(missingAge.suggestedMaxUsd, 1_250);
+  assert.equal(missingAge.verdict, "caution");
+});
+
+test("dangerous Token-2022 extension is avoid and fee extension blocks consider", () => {
+  const rpc = (extensions) => ({
+    exists: true,
+    accountType: "mint",
+    ownerProgram: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    extensions,
+    mintAuthority: null,
+    freezeAuthority: null,
+    error: null,
+  });
+  assert.equal(
+    evaluateRisk(evidence({ solanaRpc: rpc(["permanentDelegate"]) }), 100).verdict,
+    "avoid",
+  );
+  assert.equal(
+    evaluateRisk(evidence({ solanaRpc: rpc(["transferFeeConfig"]) }), 100).verdict,
+    "caution",
+  );
+  assert.equal(
+    evaluateRisk(evidence({ solanaRpc: rpc(["tokenMetadata"]) }), 100).verdict,
+    "consider",
+  );
+  assert.equal(
+    evaluateRisk(evidence({ solanaRpc: rpc(["pausableConfig"]) }), 100).verdict,
+    "avoid",
+  );
+});
+
+test("dev above 10 avoids and unlabeled holder above 30 is high caution", () => {
+  assert.equal(
+    evaluateRisk(evidence({ developerHoldingPercentage: 10.1 }), 100).verdict,
+    "avoid",
+  );
+  const result = evaluateRisk(evidence({ unlabeledMaxHolder: 31 }), 100);
   assert.equal(result.verdict, "caution");
+  assert.match(result.cautionReasons.join(" "), /exceeds 30%/);
 });
 
 test("missing holder concentration blocks consider", () => {
@@ -67,6 +141,17 @@ test("reference asset is not given a long-tail verdict", () => {
     100,
   );
   assert.equal(result.verdict, "reference");
+});
+
+test("reference asset does not hide confirmed honeypot", () => {
+  const result = evaluateRisk(
+    evidence({
+      mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      honeypot: true,
+    }),
+    100,
+  );
+  assert.equal(result.verdict, "avoid");
 });
 
 test("invalid mint is rejected before upstream configuration is needed", async () => {
@@ -91,8 +176,8 @@ test("rate limiter enforces per-client and global caps", () => {
 
 test("evaluation exposes cap breakdown and planned-capital ratios", () => {
   const result = evaluateRisk(evidence(), 500);
-  assert.equal(result.liquidityCapUsd, 5_000);
-  assert.equal(result.volumeCapUsd, 10_000);
+  assert.equal(result.liquidityCapUsd, 2_500);
+  assert.equal(result.volumeCapUsd, 4_000);
   assert.equal(result.plannedPctEffectiveLiquidity, 0.1);
   assert.equal(result.plannedPctVolume, 0.25);
 });

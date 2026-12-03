@@ -1,24 +1,24 @@
 # Long Tail Risk Gate
 
-Pre-trade risk and position sizing for Solana long-tail tokens.
+Pre-buy risk gate and tradability cap for Solana long-tail tokens.
 
 Live demo: https://long-tail-risk-gate.vercel.app
 
 Enter a Solana token mint and planned capital in USD. The app uses CoinGecko
 pool, liquidity, volume, holder, and token-security data plus direct Solana
 RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
-**Reference asset**, with a suggested maximum size and numeric evidence.
+**Reference asset**, with a tradability cap and numeric evidence.
 
 The interface uses a simple two-step flow in English or Indonesian: choose a
 token, enter planned capital, then read one plain-language answer with the
-suggested maximum, top reasons, and next step. A realtime “popular now” strip
+tradability cap, top reasons, next step, and an explicit not-checked list. A realtime “popular now” strip
 uses CoinGecko Solana trending pools, filtered and deduplicated server-side;
 popularity is explicitly not presented as safety. Detailed checklist, formula,
 holder, pool, and RPC evidence stays in collapsed sections. Capital scenarios
 recompute locally without another API call.
 
 This is a transparent heuristic. It does not predict prices, guarantee safety,
-or claim exact slippage.
+claim exact slippage, or recommend a position size for a user's bankroll.
 
 ## Run locally
 
@@ -74,13 +74,14 @@ extensions when present, and RPC slot.
 
 ## Risk formula
 
-See [`RISK_FORMULA_V1.md`](./RISK_FORMULA_V1.md). The formula was calibrated
-against 28 live Solana tokens across reference, mature, long-tail active, and
-new/micro categories.
+See [`RISK_FORMULA_V2.md`](./RISK_FORMULA_V2.md). Formula v1 was calibrated
+against 28 live Solana tokens; v2 tightens the cap and missing-data handling
+after a web and practitioner validation audit. `RISK_FORMULA_V1.md` is kept as
+the historical calibration record.
 
-## Demo presets
+## Example checks
 
-- BONK: capital slider changes the verdict as size grows.
+- BONK: changing planned capital changes the verdict as size grows.
 - Pippin: holder concentration triggers caution.
 - ANT: active authority triggers avoid.
 - USDC: reference-asset handling explains issuer authority.

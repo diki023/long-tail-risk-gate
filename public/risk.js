@@ -4,6 +4,40 @@ export const REFERENCE_MINTS = new Map([
   ["So11111111111111111111111111111111111111112", "Wrapped SOL"],
 ]);
 
+export const CLASSIC_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+export const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+
+const DANGEROUS_EXTENSIONS = new Set([
+  "permanentdelegate",
+  "nontransferable",
+  "transferhook",
+  "pausable",
+  "pausableconfig",
+  "defaultaccountstate",
+]);
+const CAUTION_EXTENSIONS = new Set([
+  "transferfeeconfig",
+  "mintcloseauthority",
+  "confidentialtransfermint",
+  "confidentialtransferfeeconfig",
+  "interestbearingconfig",
+  "memotransfer",
+]);
+const BENIGN_EXTENSIONS = new Set([
+  "metadatapointer",
+  "tokenmetadata",
+  "immutableowner",
+  "tokengroup",
+  "tokengroupmember",
+  "grouppointer",
+  "groupmemberpointer",
+  "cpiguard",
+]);
+
+function extensionKey(value) {
+  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 export function toNumber(value) {
   if (value === null || value === undefined || value === "") return null;
   const result = Number(value);
@@ -114,6 +148,8 @@ export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
     solanaRpc: solana ? {
       exists: solana.exists ?? null,
       accountType: solana.accountType ?? null,
+      ownerProgram: solana.ownerProgram ?? null,
+      extensions: Array.isArray(solana.extensions) ? solana.extensions : [],
       mintAuthority: solana.mintAuthority ?? null,
       freezeAuthority: solana.freezeAuthority ?? null,
       error: solana.error ?? null,
@@ -133,31 +169,35 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
   const isReference = REFERENCE_MINTS.has(evidence.mint);
   const effective = evidence.effectiveLiquidityUsd;
   const volume = evidence.volumeH24Usd;
-  const oldestAge = evidence.oldestReturnedPoolAgeHours;
   const primaryAge = evidence.primaryPool?.ageHours ?? null;
   const top10 = evidence.holderDistribution?.top10 ?? null;
   const dev = evidence.developerHoldingPercentage;
 
   let suggestedMaxUsd = null;
   let bindingConstraint = null;
-  let liquidityCapUsd = effective === null ? null : 0.01 * effective;
-  let volumeCapUsd = volume === null ? null : 0.05 * volume;
-  let preHalvingSuggestedMaxUsd = null;
-  let youngPoolHalved = false;
+  let liquidityCapUsd = effective === null ? null : 0.005 * effective;
+  let volumeCapUsd = volume === null ? null : 0.02 * volume;
+  let preAgeHaircutSuggestedMaxUsd = null;
+  let ageHaircutFactor = 1;
+  if (primaryAge === null) ageHaircutFactor = 0.5;
+  else if (primaryAge < 24) ageHaircutFactor = 0.25;
+  else if (primaryAge < 7 * 24) ageHaircutFactor = 0.5;
   if (effective !== null && effective < 10_000) {
     suggestedMaxUsd = 0;
     bindingConstraint = "effective liquidity below $10,000";
   } else if (effective !== null && volume !== null) {
     suggestedMaxUsd = Math.min(liquidityCapUsd, volumeCapUsd);
-    preHalvingSuggestedMaxUsd = suggestedMaxUsd;
+    preAgeHaircutSuggestedMaxUsd = suggestedMaxUsd;
     bindingConstraint =
       liquidityCapUsd <= volumeCapUsd
-        ? "1% effective liquidity"
-        : "5% 24h volume";
-    if (oldestAge !== null && oldestAge < 7 * 24) {
-      suggestedMaxUsd *= 0.5;
-      youngPoolHalved = true;
-      bindingConstraint += ", halved for young returned pools";
+        ? "0.5% effective liquidity"
+        : "2% 24h volume";
+    if (ageHaircutFactor < 1) {
+      suggestedMaxUsd *= ageHaircutFactor;
+      bindingConstraint +=
+        primaryAge === null
+          ? ", halved because primary-pool age is unavailable"
+          : `, reduced for primary-pool age (x${ageHaircutFactor})`;
     }
   }
 
@@ -201,6 +241,33 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
     notes.push("CoinGecko and Solana RPC disagree on freeze authority; RPC was used.");
   }
 
+  const extensions = Array.isArray(rpc?.extensions) ? rpc.extensions : [];
+  const extensionKeys = extensions.map(extensionKey);
+  const dangerousExtensions = extensions.filter((name) =>
+    DANGEROUS_EXTENSIONS.has(extensionKey(name)),
+  );
+  const cautionExtensions = extensions.filter((name) =>
+    CAUTION_EXTENSIONS.has(extensionKey(name)),
+  );
+  const unknownExtensions = extensions.filter((name) => {
+    const key = extensionKey(name);
+    return (
+      !DANGEROUS_EXTENSIONS.has(key) &&
+      !CAUTION_EXTENSIONS.has(key) &&
+      !BENIGN_EXTENSIONS.has(key)
+    );
+  });
+  const onlyBenignExtensions = extensionKeys.every((key) =>
+    BENIGN_EXTENSIONS.has(key),
+  );
+  const classicSpl = rpcUsable && rpc.ownerProgram === CLASSIC_TOKEN_PROGRAM;
+  const token2022 = rpcUsable && rpc.ownerProgram === TOKEN_2022_PROGRAM;
+  const authoritiesRevoked =
+    mintAuthority === "no" && freezeAuthority === "no";
+  const honeypotUnknownWaived =
+    authoritiesRevoked &&
+    (classicSpl || (token2022 && onlyBenignExtensions));
+
   if (!evidence.primaryPool || effective === null) {
     avoid.push("Core pool or liquidity evidence is missing.");
   } else if (effective < 10_000) {
@@ -216,46 +283,64 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
     avoid.push("Mint or freeze authority is still active.");
   }
   if (planned !== null && suggestedMaxUsd !== null && suggestedMaxUsd > 0 && planned > 3 * suggestedMaxUsd) {
-    avoid.push("Planned capital is more than 3x the suggested maximum.");
+    avoid.push("Planned capital is more than 3x the tradability cap.");
   }
-  if (dev !== null && dev > 15) {
-    avoid.push("Developer holding is above 15%.");
+  if (dev !== null && dev > 10) {
+    avoid.push("Developer holding is above 10%.");
+  }
+  for (const name of dangerousExtensions) {
+    avoid.push(`Dangerous Token-2022 extension detected: ${name}.`);
   }
   if (
     top10 !== null &&
     top10 > 80 &&
-    ((oldestAge !== null && oldestAge < 7 * 24) ||
+    ((primaryAge !== null && primaryAge < 7 * 24) ||
       (effective !== null && effective < 100_000))
   ) {
-    avoid.push("Top 10 holders exceed 80% with young pools or thin liquidity.");
+    avoid.push("Top 10 holders exceed 80% with a young primary pool or thin liquidity.");
   }
 
   if (volume === null) caution.push("24-hour volume evidence is unavailable.");
   if (planned !== null && suggestedMaxUsd !== null && suggestedMaxUsd > 0 && planned > suggestedMaxUsd) {
-    caution.push("Planned capital is above the suggested maximum.");
+    caution.push("Planned capital is above the tradability cap.");
   }
   if (
     !["yes", "no"].includes(mintAuthority) ||
     !["yes", "no"].includes(freezeAuthority)
   ) {
-    caution.push("Mint or freeze authority status is unknown.");
+    caution.push("Incomplete data: mint or freeze authority status is unknown.");
   }
-  if (oldestAge !== null && oldestAge < 7 * 24) {
-    caution.push("Oldest returned pool is younger than 7 days.");
-  }
-  if (primaryAge !== null && primaryAge < 24) {
+  if (primaryAge === null) {
+    caution.push("Incomplete data: primary pool age is unavailable.");
+  } else if (primaryAge < 24) {
     caution.push("Primary pool is younger than 24 hours.");
+  } else if (primaryAge < 7 * 24) {
+    caution.push("Primary pool is younger than 7 days.");
   }
   if (top10 === null || top10 === 0) {
-    caution.push("Holder concentration data is unavailable.");
+    caution.push("Incomplete data: holder concentration data is unavailable.");
   } else if (top10 > 50) {
     caution.push("Top 10 raw holder concentration is above 50%.");
   }
-  if (evidence.unlabeledMaxHolder !== null && evidence.unlabeledMaxHolder > 15) {
+  if (evidence.unlabeledMaxHolder !== null && evidence.unlabeledMaxHolder > 30) {
+    caution.push("One unlabeled holder exceeds 30%; verify whether it is a pool, lock, exchange, or whale wallet.");
+  } else if (evidence.unlabeledMaxHolder !== null && evidence.unlabeledMaxHolder > 15) {
     caution.push("One unlabeled holder exceeds 15%.");
   }
-  if (dev !== null && dev >= 5 && dev <= 15) {
-    caution.push("Developer holding is between 5% and 15%.");
+  if (dev !== null && dev >= 5 && dev <= 10) {
+    caution.push("Developer holding is between 5% and 10%.");
+  }
+  for (const name of cautionExtensions) {
+    caution.push(`Token-2022 extension needs verification: ${name}.`);
+  }
+  for (const name of unknownExtensions) {
+    caution.push(`Unverified Token-2022 extension detected: ${name}.`);
+  }
+  if (
+    String(evidence.honeypot).toLowerCase() === "unknown" &&
+    !honeypotUnknownWaived
+  ) {
+    caution.push("Honeypot status is unknown and transfer behavior is unverified.");
   }
   if (vlToken !== null && vlToken > 25) {
     caution.push("Token volume/liquidity ratio is above 25.");
@@ -272,10 +357,14 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
       `${REFERENCE_MINTS.get(evidence.mint)} is a reference asset, not a long-tail token. Issuer authority is shown for context.`,
     );
   }
-  if (String(evidence.honeypot).toLowerCase() === "unknown") {
-    notes.push("Honeypot status is unknown; it is not treated as proof of safety.");
+  if (String(evidence.honeypot).toLowerCase() === "unknown" && honeypotUnknownWaived) {
+    notes.push("Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.");
   }
-  if (dev === null) notes.push("Developer holding is unavailable.");
+  if (dev === null) {
+    notes.push("Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.");
+  } else if (dev < 5) {
+    notes.push("Low developer holding does not rule out bundled or insider wallets.");
+  }
   if (evidence.reserveFallback) {
     notes.push("Token-level total reserve was missing, so primary-pool reserve was used.");
   }
@@ -286,7 +375,7 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
     const ratio = evidence.primaryPool.reserveUsd / evidence.totalReserveUsd;
     if (ratio < 0.25) notes.push("Liquidity is fragmented across returned pools.");
     if (ratio > 1.2) {
-      notes.push("Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors sizing.");
+      notes.push("Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors the tradability cap.");
     }
   }
   if (top10 !== null && top10 !== 0) {
@@ -295,19 +384,29 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
 
   if (isReference) {
     if (top10 !== null && top10 > 50) notes.push("Top 10 raw holder concentration is above 50%.");
-    if (evidence.unlabeledMaxHolder !== null && evidence.unlabeledMaxHolder > 15) {
+    if (evidence.unlabeledMaxHolder !== null && evidence.unlabeledMaxHolder > 30) {
+      notes.push("One unlabeled holder exceeds 30%; verify whether it is a pool, lock, exchange, or whale wallet.");
+    } else if (evidence.unlabeledMaxHolder !== null && evidence.unlabeledMaxHolder > 15) {
       notes.push("One unlabeled holder exceeds 15%.");
     }
+    const retainedAvoid = avoid.filter(
+      (reason) =>
+        reason === "CoinGecko reports a honeypot." ||
+        reason.startsWith("Dangerous Token-2022 extension detected:") ||
+        reason === "Solana RPC does not confirm this address as a mint account.",
+    );
     avoid.length = 0;
+    avoid.push(...retainedAvoid);
     caution.length = 0;
   }
-  const verdict = isReference
-    ? "reference"
-    : avoid.length
-      ? "avoid"
-      : caution.length
-        ? "caution"
-        : "consider";
+  const verdict =
+    isReference && avoid.length === 0
+      ? "reference"
+      : avoid.length
+        ? "avoid"
+        : caution.length
+          ? "caution"
+          : "consider";
 
   return {
     verdict,
@@ -315,8 +414,11 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
     suggestedMaxUsd,
     liquidityCapUsd,
     volumeCapUsd,
-    preHalvingSuggestedMaxUsd,
-    youngPoolHalved,
+    preAgeHaircutSuggestedMaxUsd,
+    ageHaircutFactor,
+    // Compatibility aliases for older saved evaluations.
+    preHalvingSuggestedMaxUsd: preAgeHaircutSuggestedMaxUsd,
+    youngPoolHalved: ageHaircutFactor < 1,
     bindingConstraint,
     plannedPctEffectiveLiquidity:
       planned !== null && effective ? (planned / effective) * 100 : null,
@@ -331,5 +433,12 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
     avoidReasons: avoid,
     cautionReasons: caution,
     notes,
+    notChecked: [
+      "LP burn/lock status",
+      "wallet bundling, snipers, and insiders",
+      "deployer history",
+      "concentrated-liquidity depth",
+      "live sell-quote simulation",
+    ],
   };
 }

@@ -9,7 +9,7 @@ const presets = {
 
 const copy = {
   en: {
-    tagline: "Check how much is reasonable to put into a small Solana token.",
+    tagline: "Check a small Solana token before buying: liquidity, control, holders, and tradability.",
     setupTitle: "Check a token",
     ready: "Ready",
     loading: "Loading live data…",
@@ -31,7 +31,7 @@ const copy = {
     checkRisk: "Check risk",
     answer: "Answer",
     yourPlan: "Your plan",
-    suggestedMax: "Suggested maximum",
+    suggestedMax: "Tradability cap",
     reasonsTitle: "Why?",
     nextStep: "Next step",
     copySummary: "Copy summary",
@@ -59,27 +59,27 @@ const copy = {
     taxonomyCaution: "Gate result: Caution",
     taxonomyAvoid: "Gate result: Avoid",
     taxonomyReference: "Gate result: Reference asset",
-    withinLimit: "You are within the suggested limit.",
-    withinLimitCaution: "Your size is within the limit, but other risk flags still need attention.",
-    overLimit: (amount) => `You are ${amount} over the suggested limit.`,
-    noLimit: "There is not enough reliable data to suggest a maximum.",
+    withinLimit: "Your plan is within the tradability cap. This is not a recommended position size.",
+    withinLimitCaution: "Your plan is within the tradability cap, but other risk flags still need attention.",
+    overLimit: (amount) => `Your plan is ${amount} over the tradability cap.`,
+    noLimit: "There is not enough reliable data to calculate a tradability cap.",
     referenceStatus: "This is a major, highly liquid token, so the small-token limit is less relevant.",
     useMax: (amount) => `Use ${amount}`,
-    nextConsider: "Your size fits this token’s current liquidity. Still check the project itself before buying.",
+    nextConsider: "Basic checks passed and your plan fits the tradability cap. This is not a safety guarantee; check the unchecked risks before buying.",
     nextCautionOver: (amount) => `Reduce your plan to ${amount} or less, or wait for stronger liquidity.`,
     nextCaution: "Read the caution reasons above before buying. A smaller size may be safer.",
     nextAvoid: "Skip this token for now. Reducing size does not fix every risk flag.",
     nextReference: "Use this as a comparison. This tool is mainly for smaller, riskier tokens.",
     reasonLiquidityGood: "The trading pool is large enough for your planned amount.",
     reasonLiquidityThin: "The trading pool is thin, so buying or selling could move the price a lot.",
-    reasonOverLimit: "Your planned amount is larger than the suggested maximum for this token.",
+    reasonOverLimit: "Your planned amount is larger than the tradability cap for this token.",
     reasonAuthority: "The token creator may still be able to mint or freeze tokens. That is a serious control risk.",
     reasonAuthorityGood: "No active mint or freeze authority was observed.",
     reasonConcentration: (value) => `The top 10 wallets hold ${value} of supply, so a few sellers could move the price.`,
     reasonConcentrationGood: "Holder concentration is not above the caution threshold.",
-    reasonYoung: "The oldest returned pool is still young, so the suggested maximum was reduced.",
+    reasonYoung: "The primary pool is young or its age is unavailable, so the tradability cap was reduced.",
     reasonDev: (value) => `The developer wallet holds ${value}, which adds sell-off risk.`,
-    reasonHoneypotUnknown: "Whether the token can always be sold is not verified.",
+    reasonHoneypotUnknown: "A live sell simulation was not run, so sellability is not fully verified.",
     reasonReference: "This token has deep, active markets compared with long-tail tokens.",
     reasonMissing: "Some important market data is missing, so the result is less certain.",
     hardGates: "Main safety checks",
@@ -99,13 +99,13 @@ const copy = {
     sizeVsLimit: "Your size vs limit",
     top10: "Top 10 wallets",
     largestUnlabeled: "Largest unlabeled wallet",
-    poolAge: "Oldest returned pool",
+    poolAge: "Primary pool age",
     volumeLiquidity: "Trading activity vs pool",
-    liquidityCap: "Liquidity limit · 1% of pool depth",
-    volumeCap: "Volume limit · 5% of 24h trading",
-    suggestedMaximum: "Suggested maximum",
+    liquidityCap: "Liquidity limit · 0.5% of pool depth",
+    volumeCap: "Volume limit · 2% of 24h trading",
+    suggestedMaximum: "Tradability cap",
     plannedCapital: "Your planned capital",
-    formulaNote: "The suggested maximum is the smaller of the liquidity limit and volume limit. Young pools cut it in half. Bars use a log scale.",
+    formulaNote: "The tradability cap is the smaller of 0.5% effective liquidity and 2% of 24h volume, reduced when the primary pool is under 7 days old or its age is unavailable. It is a liquidity ceiling, not position sizing. Bars use a log scale.",
     price: "Price",
     marketCap: "Market cap",
     fdv: "FDV",
@@ -115,6 +115,15 @@ const copy = {
     rest: "Rest",
     holderNote: "Raw holder data can include liquidity pools, exchanges, treasuries, and contract wallets.",
     holdersCaveat: "Unlabeled accounts may include DEX pool vaults or program-owned accounts; do not read every unlabeled holder as an insider wallet.",
+    notCheckedTitle: "Not checked",
+    notCheckedItems: [
+      "LP burn/lock status",
+      "Wallet bundling, snipers, and insiders",
+      "Deployer history",
+      "Concentrated-liquidity depth",
+      "Live sell-quote simulation",
+    ],
+    tokenProgram: "Token program / extensions",
     copiedMint: "Token address copied.",
     copiedShare: "Share URL copied.",
     copiedBrief: "Summary copied.",
@@ -183,7 +192,7 @@ const copy = {
     evidenceTabs: "Evidence tabs",
   },
   id: {
-    tagline: "Cek nominal yang masih wajar untuk masuk ke token Solana kecil.",
+    tagline: "Cek token Solana kecil sebelum membeli: likuiditas, kontrol, pemegang, dan kemampuan diperdagangkan.",
     setupTitle: "Cek token",
     ready: "Siap",
     loading: "Mengambil data langsung…",
@@ -205,7 +214,7 @@ const copy = {
     checkRisk: "Cek risiko",
     answer: "Jawaban",
     yourPlan: "Rencana kamu",
-    suggestedMax: "Batas maksimum saran",
+    suggestedMax: "Batas likuiditas transaksi",
     reasonsTitle: "Kenapa?",
     nextStep: "Langkah berikutnya",
     copySummary: "Salin ringkasan",
@@ -233,27 +242,27 @@ const copy = {
     taxonomyCaution: "Hasil evaluasi: Waspada",
     taxonomyAvoid: "Hasil evaluasi: Hindari",
     taxonomyReference: "Hasil evaluasi: Aset referensi",
-    withinLimit: "Nominal kamu masih di bawah batas saran.",
-    withinLimitCaution: "Nominal kamu masih di bawah batas, tetapi ada risiko lain yang perlu diperhatikan.",
-    overLimit: (amount) => `Nominal kamu ${amount} di atas batas saran.`,
-    noLimit: "Data yang cukup andal belum tersedia untuk menyarankan batas maksimum.",
+    withinLimit: "Nominal kamu masih di bawah batas likuiditas transaksi. Ini bukan rekomendasi ukuran posisi.",
+    withinLimitCaution: "Nominal kamu masih di bawah batas likuiditas transaksi, tetapi ada risiko lain yang perlu diperhatikan.",
+    overLimit: (amount) => `Nominal kamu ${amount} di atas batas likuiditas transaksi.`,
+    noLimit: "Data yang cukup andal belum tersedia untuk menghitung batas likuiditas transaksi.",
     referenceStatus: "Ini token besar yang sangat likuid, jadi batas token kecil kurang relevan.",
     useMax: (amount) => `Pakai ${amount}`,
-    nextConsider: "Nominal kamu cocok dengan likuiditas token saat ini. Tetap cek proyeknya sebelum membeli.",
+    nextConsider: "Pemeriksaan dasar lolos dan nominal kamu cocok dengan batas likuiditas transaksi. Ini bukan jaminan aman; cek risiko yang belum diperiksa sebelum membeli.",
     nextCautionOver: (amount) => `Turunkan nominal ke ${amount} atau kurang, atau tunggu likuiditas lebih kuat.`,
     nextCaution: "Baca alasan kehati-hatian di atas sebelum membeli. Nominal lebih kecil mungkin lebih aman.",
     nextAvoid: "Lewati token ini dulu. Mengecilkan nominal tidak memperbaiki semua risiko.",
     nextReference: "Pakai ini sebagai pembanding. Alat ini terutama untuk token kecil yang lebih berisiko.",
     reasonLiquidityGood: "Pool perdagangannya cukup besar untuk nominal rencana kamu.",
     reasonLiquidityThin: "Pool perdagangannya tipis, jadi beli atau jual bisa menggerakkan harga cukup besar.",
-    reasonOverLimit: "Nominal rencana kamu lebih besar dari batas maksimum saran untuk token ini.",
+    reasonOverLimit: "Nominal rencana kamu lebih besar dari batas likuiditas transaksi untuk token ini.",
     reasonAuthority: "Pembuat token mungkin masih bisa mencetak atau membekukan token. Itu risiko kontrol yang serius.",
     reasonAuthorityGood: "Tidak terdeteksi otoritas mint atau freeze yang aktif.",
     reasonConcentration: (value) => `10 pemegang terbesar memegang ${value} suplai, jadi sedikit penjual bisa menggerakkan harga.`,
     reasonConcentrationGood: "Konsentrasi pemegang tidak melewati ambang kehati-hatian.",
-    reasonYoung: "Pool tertua yang ditemukan masih muda, jadi batas maksimum saran dikurangi.",
+    reasonYoung: "Pool utama masih muda atau usianya tidak tersedia, jadi batas likuiditas transaksi dikurangi.",
     reasonDev: (value) => `Dompet pengembang memegang ${value}, sehingga risiko jual besar bertambah.`,
-    reasonHoneypotUnknown: "Belum terverifikasi apakah token selalu bisa dijual kembali.",
+    reasonHoneypotUnknown: "Simulasi jual langsung belum dijalankan, jadi kemampuan menjual belum terverifikasi penuh.",
     reasonReference: "Token ini punya pasar yang dalam dan aktif dibanding token long-tail.",
     reasonMissing: "Sebagian data pasar penting tidak tersedia, jadi hasilnya kurang pasti.",
     hardGates: "Pemeriksaan keamanan utama",
@@ -273,13 +282,13 @@ const copy = {
     sizeVsLimit: "Nominal vs batas",
     top10: "10 pemegang terbesar",
     largestUnlabeled: "Pemegang terbesar tanpa label",
-    poolAge: "Pool tertua yang ditemukan",
+    poolAge: "Usia pool utama",
     volumeLiquidity: "Aktivitas perdagangan vs pool",
-    liquidityCap: "Batas likuiditas · 1% kedalaman pool",
-    volumeCap: "Batas volume · 5% perdagangan 24 jam",
-    suggestedMaximum: "Batas maksimum saran",
+    liquidityCap: "Batas likuiditas · 0,5% kedalaman pool",
+    volumeCap: "Batas volume · 2% perdagangan 24 jam",
+    suggestedMaximum: "Batas likuiditas transaksi",
     plannedCapital: "Modal rencana kamu",
-    formulaNote: "Batas maksimum saran adalah yang lebih kecil antara batas likuiditas dan batas volume. Pool muda memotongnya menjadi setengah. Bar memakai skala log.",
+    formulaNote: "Batas likuiditas transaksi adalah yang lebih kecil antara 0,5% likuiditas efektif dan 2% volume 24 jam, lalu dikurangi jika pool utama berusia kurang dari 7 hari atau usianya tidak tersedia. Ini batas likuiditas, bukan penentu ukuran posisi. Bar memakai skala log.",
     price: "Harga",
     marketCap: "Kapitalisasi pasar",
     fdv: "FDV",
@@ -289,6 +298,15 @@ const copy = {
     rest: "Sisanya",
     holderNote: "Data pemegang mentah bisa mencakup pool likuiditas, bursa, kas proyek, dan dompet kontrak.",
     holdersCaveat: "Akun tanpa label bisa berupa brankas pool DEX atau akun program; jangan anggap semuanya dompet orang dalam.",
+    notCheckedTitle: "Belum diperiksa",
+    notCheckedItems: [
+      "Status LP dibakar/dikunci",
+      "Bundle dompet, sniper, dan orang dalam",
+      "Riwayat pembuat token",
+      "Kedalaman likuiditas terkonsentrasi",
+      "Simulasi kuotasi jual langsung",
+    ],
+    tokenProgram: "Program token / ekstensi",
     copiedMint: "Alamat token disalin.",
     copiedShare: "URL disalin.",
     copiedBrief: "Ringkasan disalin.",
@@ -527,6 +545,7 @@ function applyLanguage() {
     "#limit-title": "limitTitle",
     "#snapshot-title": "snapshotTitle",
     "#holders-title": "holdersTitle",
+    "#not-checked-title": "notCheckedTitle",
     "#holder-note": "holderNote",
     "#copy-mint": "copyMint",
     "#mint-explorer": "openSolscan",
@@ -698,7 +717,7 @@ function plainReasons(evidence, evaluation) {
   if (evidence.developerHoldingPercentage !== null && evidence.developerHoldingPercentage >= 5) {
     reasons.push(t("reasonDev", percent(evidence.developerHoldingPercentage)));
   }
-  if (evaluation.youngPoolHalved) reasons.push(t("reasonYoung"));
+  if (evaluation.ageHaircutFactor < 1) reasons.push(t("reasonYoung"));
   if (String(evidence.honeypot).toLowerCase() === "unknown") {
     reasons.push(t("reasonHoneypotUnknown"));
   }
@@ -717,13 +736,27 @@ function bindingArithmetic(evidence, evaluation) {
   if (evaluation.suggestedMaxUsd === 0) return t("reasonLiquidityThin");
   if (evaluation.liquidityCapUsd === null || evaluation.volumeCapUsd === null) return t("noLimit");
   const base = evaluation.liquidityCapUsd <= evaluation.volumeCapUsd
-    ? `1% × ${money(evidence.effectiveLiquidityUsd)} = ${money(evaluation.liquidityCapUsd)}`
-    : `5% × ${money(evidence.volumeH24Usd)} = ${money(evaluation.volumeCapUsd)}`;
-  return evaluation.youngPoolHalved ? `${base} → ${money(evaluation.suggestedMaxUsd)}` : base;
+    ? `0.5% × ${money(evidence.effectiveLiquidityUsd)} = ${money(evaluation.liquidityCapUsd)}`
+    : `2% × ${money(evidence.volumeH24Usd)} = ${money(evaluation.volumeCapUsd)}`;
+  return evaluation.ageHaircutFactor < 1
+    ? `${base} × ${evaluation.ageHaircutFactor} = ${money(evaluation.suggestedMaxUsd)}`
+    : base;
 }
 
 function localizeReason(text) {
   if (lang === "en") return text;
+  const dangerousExtension = text.match(/^Dangerous Token-2022 extension detected: (.+)\.$/);
+  if (dangerousExtension) {
+    return `Ekstensi Token-2022 berbahaya terdeteksi: ${dangerousExtension[1]}.`;
+  }
+  const cautionExtension = text.match(/^Token-2022 extension needs verification: (.+)\.$/);
+  if (cautionExtension) {
+    return `Ekstensi Token-2022 perlu diverifikasi: ${cautionExtension[1]}.`;
+  }
+  const unknownExtension = text.match(/^Unverified Token-2022 extension detected: (.+)\.$/);
+  if (unknownExtension) {
+    return `Ekstensi Token-2022 yang belum terverifikasi terdeteksi: ${unknownExtension[1]}.`;
+  }
   const reference = text.match(/^(.+) is a reference asset, not a long-tail token\. Issuer authority is shown for context\.$/);
   if (reference) {
     return `${reference[1]} adalah aset referensi, bukan token long-tail. Otoritas penerbit ditampilkan sebagai konteks.`;
@@ -737,27 +770,31 @@ function localizeReason(text) {
     "Effective liquidity is below $10,000.": "Likuiditas efektif di bawah $10.000.",
     "CoinGecko reports a honeypot.": "CoinGecko melaporkan adanya honeypot.",
     "Mint or freeze authority is still active.": "Otoritas mint atau freeze masih aktif.",
-    "Planned capital is more than 3x the suggested maximum.": "Modal rencana lebih dari 3× batas maksimum saran.",
-    "Developer holding is above 15%.": "Kepemilikan pengembang di atas 15%.",
-    "Top 10 holders exceed 80% with young pools or thin liquidity.": "10 pemegang teratas melebihi 80% dengan pool muda atau likuiditas tipis.",
+    "Planned capital is more than 3x the tradability cap.": "Modal rencana lebih dari 3× batas likuiditas transaksi.",
+    "Developer holding is above 10%.": "Kepemilikan pengembang di atas 10%.",
+    "Top 10 holders exceed 80% with a young primary pool or thin liquidity.": "10 pemegang teratas melebihi 80% dengan pool utama muda atau likuiditas tipis.",
     "24-hour volume evidence is unavailable.": "Bukti volume 24 jam tidak tersedia.",
-    "Planned capital is above the suggested maximum.": "Modal rencana di atas batas maksimum saran.",
-    "Mint or freeze authority status is unknown.": "Status otoritas mint atau freeze tidak diketahui.",
-    "Oldest returned pool is younger than 7 days.": "Pool tertua yang ditemukan berusia kurang dari 7 hari.",
+    "Planned capital is above the tradability cap.": "Modal rencana di atas batas likuiditas transaksi.",
+    "Incomplete data: mint or freeze authority status is unknown.": "Data tidak lengkap: status otoritas mint atau freeze tidak diketahui.",
+    "Incomplete data: primary pool age is unavailable.": "Data tidak lengkap: usia pool utama tidak tersedia.",
+    "Primary pool is younger than 7 days.": "Pool utama berusia kurang dari 7 hari.",
     "Primary pool is younger than 24 hours.": "Pool utama berusia kurang dari 24 jam.",
-    "Holder concentration data is unavailable.": "Data konsentrasi pemegang tidak tersedia.",
+    "Incomplete data: holder concentration data is unavailable.": "Data tidak lengkap: data konsentrasi pemegang tidak tersedia.",
     "Top 10 raw holder concentration is above 50%.": "Konsentrasi mentah 10 pemegang teratas di atas 50%.",
     "One unlabeled holder exceeds 15%.": "Satu pemegang tanpa label melebihi 15%.",
-    "Developer holding is between 5% and 15%.": "Kepemilikan pengembang antara 5% dan 15%.",
+    "Developer holding is between 5% and 10%.": "Kepemilikan pengembang antara 5% dan 10%.",
+    "One unlabeled holder exceeds 30%; verify whether it is a pool, lock, exchange, or whale wallet.": "Satu pemegang tanpa label melebihi 30%; verifikasi apakah itu pool, kunci likuiditas, bursa, atau dompet paus.",
+    "Honeypot status is unknown and transfer behavior is unverified.": "Status honeypot tidak diketahui dan perilaku transfer belum terverifikasi.",
     "Token volume/liquidity ratio is above 25.": "Rasio volume/likuiditas token di atas 25.",
     "Primary-pool volume/liquidity ratio is above 15.": "Rasio volume/likuiditas pool utama di atas 15.",
     "Token volume/liquidity ratio is below 0.05.": "Rasio volume/likuiditas token di bawah 0,05.",
-    "Honeypot status is unknown; it is not treated as proof of safety.": "Status honeypot tidak diketahui; ini tidak dianggap bukti aman.",
-    "Developer holding is unavailable.": "Kepemilikan pengembang tidak tersedia.",
+    "Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.": "Data honeypot tidak tersedia; otoritas sudah dicabut dan tidak terdeteksi kontrol transfer berbahaya dari program token, tetapi simulasi jual langsung belum dijalankan.",
+    "Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.": "Kepemilikan pengembang tidak tersedia; kepemilikan yang tidak tersedia atau rendah tidak meniadakan dompet bundle atau orang dalam.",
+    "Low developer holding does not rule out bundled or insider wallets.": "Kepemilikan pengembang yang rendah tidak meniadakan dompet bundle atau orang dalam.",
     "Token-level total reserve was missing, so primary-pool reserve was used.": "Total cadangan tingkat token tidak tersedia, jadi cadangan pool utama yang dipakai.",
     "Token-level volume was missing, so primary-pool volume was used.": "Volume tingkat token tidak tersedia, jadi volume pool utama yang dipakai.",
     "Liquidity is fragmented across returned pools.": "Likuiditas tersebar di beberapa pool yang ditemukan.",
-    "Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors sizing.": "Cadangan pool utama melebihi total cadangan tingkat token; angka yang lebih kecil dipakai untuk batas modal.",
+    "Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors the tradability cap.": "Cadangan pool utama melebihi total cadangan tingkat token; angka yang lebih kecil dipakai untuk batas likuiditas transaksi.",
     "Raw holder concentration can include LP, exchange, treasury, and contract wallets.": "Konsentrasi pemegang mentah bisa mencakup pool likuiditas, bursa, kas proyek, dan dompet kontrak.",
   };
   return reasons[text] || text;
@@ -803,9 +840,24 @@ function renderChecklist(evidence, evaluation) {
       honeypot === "unknown" ? t("unverified") : localizedBoolean(honeypot),
     ],
     [
-      dev === null ? "unknown" : dev > 15 ? "fail" : dev >= 5 ? "warn" : "pass",
+      dev === null ? "unknown" : dev > 10 ? "fail" : dev >= 5 ? "warn" : "pass",
       t("devHolding"),
       percent(dev),
+    ],
+    [
+      evaluation.avoidReasons.some((reason) => reason.startsWith("Dangerous Token-2022"))
+        ? "fail"
+        : evaluation.cautionReasons.some((reason) => reason.includes("Token-2022 extension"))
+          ? "warn"
+          : evidence.solanaRpc?.ownerProgram
+            ? "pass"
+            : "unknown",
+      t("tokenProgram"),
+      evidence.solanaRpc?.extensions?.length
+        ? evidence.solanaRpc.extensions.join(", ")
+        : evidence.solanaRpc?.ownerProgram
+          ? t("noneDetected")
+          : t("unavailable"),
     ],
     ["group", t("context")],
     [
@@ -824,9 +876,13 @@ function renderChecklist(evidence, evaluation) {
       percent(evidence.unlabeledMaxHolder),
     ],
     [
-      evidence.oldestReturnedPoolAgeHours === null ? "unknown" : evidence.oldestReturnedPoolAgeHours < 24 * 7 ? "warn" : "pass",
+      evidence.primaryPool?.ageHours === null || evidence.primaryPool?.ageHours === undefined
+        ? "unknown"
+        : evidence.primaryPool.ageHours < 24 * 7
+          ? "warn"
+          : "pass",
       t("poolAge"),
-      age(evidence.oldestReturnedPoolAgeHours),
+      age(evidence.primaryPool?.ageHours),
     ],
     [
       evaluation.vlToken === null ? "unknown" : evaluation.vlToken > 25 || evaluation.vlToken < 0.05 ? "warn" : "pass",
@@ -869,6 +925,9 @@ function renderCapBars(evidence, evaluation) {
   );
   document.querySelector("#formula-note").textContent =
     `${bindingArithmetic(evidence, evaluation)}. ${t("formulaNote")}`;
+  document.querySelector("#not-checked-list").replaceChildren(
+    ...t("notCheckedItems").map((item) => el("li", "", item)),
+  );
 }
 
 function renderHolders(evidence) {
