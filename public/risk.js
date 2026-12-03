@@ -442,3 +442,41 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
     ],
   };
 }
+
+
+export function estimateTradeCosts(plannedCapitalUsd, effectiveLiquidityUsd, tradabilityCapUsd) {
+  const planned = toNumber(plannedCapitalUsd);
+  const liquidity = toNumber(effectiveLiquidityUsd);
+  const cap = toNumber(tradabilityCapUsd);
+  if (planned === null || planned <= 0) return null;
+  const assumptions = [
+    { key: "low", feePerSide: 0.0025, fixedRoundTripUsd: 0.02 },
+    { key: "typical", feePerSide: 0.005, fixedRoundTripUsd: 0.05 },
+    { key: "high", feePerSide: 0.01, fixedRoundTripUsd: 0.15 },
+  ];
+  const scenarios = assumptions.map(({ key, feePerSide, fixedRoundTripUsd }) => {
+    const costUsd = planned * (2 * feePerSide - feePerSide ** 2) + fixedRoundTripUsd;
+    return {
+      key,
+      feePerSidePct: feePerSide * 100,
+      fixedRoundTripUsd,
+      costUsd,
+      costPct: (costUsd / planned) * 100,
+      breakEvenPct: ((1 + fixedRoundTripUsd / planned) / (1 - feePerSide) ** 2 - 1) * 100,
+    };
+  });
+  return {
+    plannedCapitalUsd: planned,
+    scenarios,
+    downside: [30, 50, 90, 100].map((dropPct) => ({
+      dropPct,
+      lossUsd: planned * dropPct / 100,
+      remainingUsd: planned * (1 - dropPct / 100),
+    })),
+    pctOfCap: cap && cap > 0 ? (planned / cap) * 100 : null,
+    pctOfLiquidity: liquidity && liquidity > 0 ? (planned / liquidity) * 100 : null,
+    roughSizeImpactPct:
+      liquidity && liquidity > 0 ? (planned / (liquidity / 2 + planned)) * 100 : null,
+    smallCapital: planned <= 25 || scenarios[2].costPct >= 3,
+  };
+}

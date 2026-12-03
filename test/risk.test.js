@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateRisk, normalizeEvidence } from "../public/risk.js";
+import { estimateTradeCosts, evaluateRisk, normalizeEvidence } from "../public/risk.js";
 import { createAnalyzer, createRateLimiter, normalizePopularPools } from "../lib/analyze.mjs";
 
 function evidence(overrides = {}) {
@@ -259,4 +259,19 @@ test("popular pools exclude reference tokens, dedupe, and backfill", () => {
   const result = normalizePopularPools(payload);
   assert.deepEqual(result.map((item) => item.symbol), ["AAA", "BBB"]);
   assert.equal(result[0].rank, 2);
+});
+
+
+test("small capital cost scenarios show fee drag and downside", () => {
+  const ten = estimateTradeCosts(10, 200_000, 1_000);
+  assert.equal(ten.smallCapital, true);
+  assert.ok(Math.abs(ten.scenarios[1].costUsd - 0.14975) < 0.00001);
+  assert.ok(Math.abs(ten.scenarios[1].breakEvenPct - 1.51) < 0.02);
+  assert.ok(Math.abs(ten.downside[2].remainingUsd - 1) < 0.00001);
+  assert.equal(ten.pctOfCap, 1);
+  assert.ok(ten.roughSizeImpactPct < 0.1);
+
+  const twenty = estimateTradeCosts(20, 20_000, 100);
+  assert.ok(Math.abs(twenty.scenarios[2].costUsd - 0.548) < 0.00001);
+  assert.equal(twenty.downside[1].lossUsd, 10);
 });

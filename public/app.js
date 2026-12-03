@@ -1,4 +1,4 @@
-import { evaluateRisk } from "./risk.js";
+import { estimateTradeCosts, evaluateRisk } from "./risk.js";
 
 const presets = {
   bonk: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
@@ -123,6 +123,37 @@ const copy = {
       "Concentrated-liquidity depth",
       "Live sell-quote simulation",
     ],
+    capitalPanelTitle: (amount) => `What ${amount} actually means`,
+    simulationBadge: "Illustrative · Not a quote",
+    maxLossLine: (amount) => `Maximum loss if the token goes to zero: ${amount} plus fees. Small capital limits dollar loss; it does not reduce rug, dump, or unsellable risk.`,
+    smallCapitalWarning: (amount, left) => `Small-ticket fee drag: at ${amount}, fixed network fees and first-time token-account rent take a bigger slice. After a 90% drop only ${left} remains, which may not be worth exiting.`,
+    costTitle: "Illustrative buy + sell cost",
+    costScenario: { low: "Low", typical: "Typical", high: "High" },
+    costAssumption: (fee, fixed) => `${fee}% per side + ${fixed} total network/priority`,
+    costTotal: (amount, pct) => `~${amount} (${pct}%)`,
+    breakEven: (pct) => `Price must rise +${pct}% to break even`,
+    costNote: "The high scenario is not a cost ceiling. Actual pool fee is not checked. Excludes live slippage, MEV, wallet/bot fees, and token transfer taxes. A first buy may also lock about 0.002 SOL in refundable token-account rent.",
+    downsideTitle: "If the price drops (before fees)",
+    downsideLeft: (loss, left) => `-${loss} · left ${left}`,
+    downsideTotal: (loss) => `-${loss} · total loss`,
+    sizeMarketTitle: "Your size vs market",
+    sizeVsCap: "Size vs cap",
+    sizeVsLiquidity: "Size vs liquidity",
+    roughImpact: "Rough size impact",
+    impactNote: "Rough 50/50-pool estimate only. Concentrated-pool depth, routing, volatility, MEV, and live slippage can make actual impact higher or lower.",
+    contextTitle: "Token context",
+    contextLiquidity: "Liquidity",
+    contextVolume: "24h volume",
+    contextFdvLiquidity: "FDV / liquidity",
+    contextMove: "24h move",
+    contextHolders: "Holders",
+    primaryPoolContext: (dex, ageText) => `Primary pool: ${dex} · ${ageText}`,
+    volumeLiquidityContext: (value) => `${value}× liquidity`,
+    thinContext: "Thin versus valuation",
+    volatilityContext: "Volatility signal, not a buy signal",
+    holderContext: (top10, dev) => `Raw top 10 ${top10} (may include LP) · Dev ${dev} (deployer only)`,
+    checkedScope: "Checked snapshot: liquidity and pool age, 24h volume, holders, authority, honeypot flag, and Token-2022 extensions.",
+    notCheckedScope: "Not checked: live buy/sell quote, actual pool fee, transfer tax, LP burn/lock, bundled/insider wallets, and deployer history.",
     tokenProgram: "Token program / extensions",
     copiedMint: "Token address copied.",
     copiedShare: "Share URL copied.",
@@ -306,6 +337,37 @@ const copy = {
       "Kedalaman likuiditas terkonsentrasi",
       "Simulasi kuotasi jual langsung",
     ],
+    capitalPanelTitle: (amount) => `Arti modal ${amount} ini`,
+    simulationBadge: "Simulasi · Bukan kuotasi",
+    maxLossLine: (amount) => `Rugi maksimal jika token jadi nol: ${amount} ditambah biaya. Modal kecil hanya membatasi rugi dalam dolar; risiko rug, dump, atau gagal jual tidak berkurang.`,
+    smallCapitalWarning: (amount, left) => `Biaya terasa besar di modal kecil: pada ${amount}, biaya jaringan tetap dan sewa akun token pertama memakan porsi lebih besar. Setelah turun 90%, sisa hanya ${left} dan mungkin tidak sebanding dengan biaya keluar.`,
+    costTitle: "Simulasi biaya beli + jual",
+    costScenario: { low: "Rendah", typical: "Umum", high: "Tinggi" },
+    costAssumption: (fee, fixed) => `${fee}% per sisi + total ${fixed} jaringan/prioritas`,
+    costTotal: (amount, pct) => `~${amount} (${pct}%)`,
+    breakEven: (pct) => `Harga harus naik +${pct}% agar impas`,
+    costNote: "Skenario tinggi bukan batas maksimum biaya. Biaya pool sebenarnya belum diperiksa. Belum termasuk slippage nyata, MEV, biaya dompet/bot, dan pajak transfer token. Pembelian pertama juga bisa menahan sekitar 0,002 SOL sebagai sewa akun token yang dapat kembali.",
+    downsideTitle: "Jika harga turun (sebelum biaya)",
+    downsideLeft: (loss, left) => `-${loss} · sisa ${left}`,
+    downsideTotal: (loss) => `-${loss} · hilang semua`,
+    sizeMarketTitle: "Ukuran modal vs pasar",
+    sizeVsCap: "Modal vs batas",
+    sizeVsLiquidity: "Modal vs likuiditas",
+    roughImpact: "Dampak ukuran kasar",
+    impactNote: "Hanya perkiraan kasar pool 50/50. Kedalaman pool terkonsentrasi, rute transaksi, volatilitas, MEV, dan slippage nyata bisa membuat dampak sebenarnya lebih tinggi atau lebih rendah.",
+    contextTitle: "Konteks token",
+    contextLiquidity: "Likuiditas",
+    contextVolume: "Volume 24 jam",
+    contextFdvLiquidity: "FDV / likuiditas",
+    contextMove: "Pergerakan 24 jam",
+    contextHolders: "Pemegang",
+    primaryPoolContext: (dex, ageText) => `Pool utama: ${dex} · ${ageText}`,
+    volumeLiquidityContext: (value) => `${value}× likuiditas`,
+    thinContext: "Tipis dibanding valuasi",
+    volatilityContext: "Sinyal volatilitas, bukan sinyal beli",
+    holderContext: (top10, dev) => `10 teratas mentah ${top10} (bisa termasuk LP) · Pengembang ${dev} (dompet pembuat saja)`,
+    checkedScope: "Sudah diperiksa: likuiditas dan usia pool, volume 24 jam, pemegang, otoritas, tanda honeypot, dan ekstensi Token-2022.",
+    notCheckedScope: "Belum diperiksa: kuotasi beli/jual langsung, biaya pool sebenarnya, pajak transfer, LP dibakar/dikunci, dompet bundle/orang dalam, dan riwayat pembuat token.",
     tokenProgram: "Program token / ekstensi",
     copiedMint: "Alamat token disalin.",
     copiedShare: "URL disalin.",
@@ -818,6 +880,153 @@ function localizedBoolean(value) {
   return t("unknown");
 }
 
+function renderCapitalPanel(evidence, evaluation) {
+  const estimate = estimateTradeCosts(
+    currentCapital,
+    evidence.effectiveLiquidityUsd,
+    evaluation.suggestedMaxUsd,
+  );
+  if (!estimate) return;
+  document.querySelector("#capital-panel-title").textContent =
+    t("capitalPanelTitle", money(currentCapital));
+  document.querySelector("#capital-panel-badge").textContent = t("simulationBadge");
+  document.querySelector("#max-loss-line").textContent =
+    t("maxLossLine", money(currentCapital));
+  const warning = document.querySelector("#small-capital-warning");
+  warning.hidden = !estimate.smallCapital;
+  warning.textContent = t(
+    "smallCapitalWarning",
+    money(currentCapital),
+    money(currentCapital * 0.1),
+  );
+  document.querySelector("#cost-title").textContent = t("costTitle");
+  document.querySelector("#cost-scenarios").replaceChildren(
+    ...estimate.scenarios.map((scenario) => {
+      const row = el("div", "cost-row");
+      const left = el("div");
+      left.append(
+        el("strong", "", t("costScenario")[scenario.key]),
+        el(
+          "span",
+          "",
+          t(
+            "costAssumption",
+            decimal(scenario.feePerSidePct),
+            money(scenario.fixedRoundTripUsd),
+          ),
+        ),
+      );
+      const right = el("div", "cost-result");
+      right.append(
+        el(
+          "strong",
+          "",
+          t("costTotal", money(scenario.costUsd), decimal(scenario.costPct, 1)),
+        ),
+        el("span", "", t("breakEven", decimal(scenario.breakEvenPct, 1))),
+      );
+      row.append(left, right);
+      return row;
+    }),
+  );
+  document.querySelector("#cost-note").textContent = t("costNote");
+
+  document.querySelector("#downside-title").textContent = t("downsideTitle");
+  document.querySelector("#downside-grid").replaceChildren(
+    ...estimate.downside.map((item) => {
+      const card = el("div", `downside-card${item.dropPct >= 90 ? " severe" : ""}`);
+      card.append(
+        el("strong", "", `-${item.dropPct}%`),
+        el(
+          "span",
+          "",
+          item.dropPct === 100
+            ? t("downsideTotal", money(item.lossUsd))
+            : t("downsideLeft", money(item.lossUsd), money(item.remainingUsd)),
+        ),
+      );
+      return card;
+    }),
+  );
+
+  document.querySelector("#size-market-title").textContent = t("sizeMarketTitle");
+  const impact =
+    estimate.roughSizeImpactPct === null
+      ? t("unavailable")
+      : estimate.roughSizeImpactPct < 0.1
+        ? `<${decimal(0.1, 1)}%`
+        : `${decimal(estimate.roughSizeImpactPct)}%`;
+  setDefinitionList("#size-market", [
+    [
+      t("sizeVsCap"),
+      estimate.pctOfCap === null ? t("unavailable") : `${decimal(estimate.pctOfCap, 1)}%`,
+    ],
+    [
+      t("sizeVsLiquidity"),
+      estimate.pctOfLiquidity === null
+        ? t("unavailable")
+        : `${decimal(estimate.pctOfLiquidity)}%`,
+    ],
+    [t("roughImpact"), impact],
+  ]);
+  document.querySelector("#impact-note").textContent = t("impactNote");
+
+  document.querySelector("#context-title").textContent = t("contextTitle");
+  const fdvLiquidity =
+    evidence.fdvUsd && evidence.effectiveLiquidityUsd
+      ? evidence.fdvUsd / evidence.effectiveLiquidityUsd
+      : null;
+  const move = evidence.primaryPool?.priceChangeH24;
+  const contextRows = [
+    [
+      t("contextLiquidity"),
+      money(evidence.effectiveLiquidityUsd, true),
+      t(
+        "primaryPoolContext",
+        evidence.primaryPool?.dex || t("unavailable"),
+        age(evidence.primaryPool?.ageHours),
+      ),
+    ],
+    [
+      t("contextVolume"),
+      money(evidence.volumeH24Usd, true),
+      evaluation.vlToken === null
+        ? t("unavailable")
+        : t("volumeLiquidityContext", decimal(evaluation.vlToken)),
+    ],
+    [
+      t("contextFdvLiquidity"),
+      fdvLiquidity === null ? t("unavailable") : `${decimal(fdvLiquidity, 1)}×`,
+      t("thinContext"),
+    ],
+    [
+      t("contextMove"),
+      move === null || move === undefined
+        ? t("unavailable")
+        : `${move > 0 ? "+" : ""}${decimal(move, 1)}%`,
+      t("volatilityContext"),
+    ],
+    [
+      t("contextHolders"),
+      evidence.holderCount?.toLocaleString(locale()) || t("unavailable"),
+      t(
+        "holderContext",
+        percent(evidence.holderDistribution.top10),
+        percent(evidence.developerHoldingPercentage),
+      ),
+    ],
+  ];
+  document.querySelector("#context-grid").replaceChildren(
+    ...contextRows.map(([label, value, note]) => {
+      const item = el("div");
+      item.append(el("dt", "", label), el("dd", "", value), el("span", "", note));
+      return item;
+    }),
+  );
+  document.querySelector("#checked-scope").textContent = t("checkedScope");
+  document.querySelector("#not-checked-scope").textContent = t("notCheckedScope");
+}
+
 function renderChecklist(evidence, evaluation) {
   const authority = authorityState(evidence);
   const isReference = evaluation.verdict === "reference";
@@ -1186,6 +1395,7 @@ function render() {
             ? t("nextCautionOver", money(evaluation.suggestedMaxUsd))
             : t("nextCaution");
 
+  renderCapitalPanel(evidence, evaluation);
   setDefinitionList("#kpi-strip", [
     [t("price"), price(evidence.priceUsd)],
     [t("marketCap"), money(evidence.marketCapUsd, true)],

@@ -11,7 +11,11 @@ RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
 
 The interface uses a simple two-step flow in English or Indonesian: choose a
 token, enter planned capital, then read one plain-language answer with the
-tradability cap, top reasons, next step, and an explicit not-checked list. A realtime “popular now” strip
+tradability cap, top reasons, next step, a dynamic capital panel, and an
+explicit not-checked list. The capital panel explains maximum loss,
+illustrative low/typical/high buy-plus-sell fee scenarios with break-even
+moves, downside in dollars, size versus cap/liquidity, rough size impact, and
+token context. Fee scenarios are labelled simulations, not live quotes. A realtime “popular now” strip
 uses CoinGecko Solana trending pools, filtered and deduplicated server-side;
 popularity is explicitly not presented as safety. Detailed checklist, formula,
 holder, pool, and RPC evidence stays in collapsed sections. Capital scenarios

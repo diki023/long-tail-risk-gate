@@ -75,10 +75,10 @@
               <span>USD</span>
             </div>
             <div class="capital-chips" aria-label="Quick amounts">
+              <button type="button" data-capital="10">$10</button>
+              <button type="button" data-capital="20">$20</button>
               <button type="button" data-capital="100">$100</button>
               <button type="button" data-capital="500">$500</button>
-              <button type="button" data-capital="1000">$1,000</button>
-              <button type="button" data-capital="5000">$5,000</button>
             </div>
             <p id="capital-helper" class="helper">Changing the amount updates the answer instantly.</p>
           </div>
@@ -147,6 +147,34 @@
             </div>
             <button id="use-max-button" class="primary-button small" type="button" hidden>Use tradability cap</button>
           </div>
+
+          <section class="capital-panel" aria-labelledby="capital-panel-title">
+            <div class="capital-panel-head">
+              <h3 id="capital-panel-title">What this amount means</h3>
+              <span id="capital-panel-badge" class="simulation-badge">Illustrative · Not a quote</span>
+            </div>
+            <p id="max-loss-line" class="max-loss-line"></p>
+            <p id="small-capital-warning" class="small-capital-warning" hidden></p>
+
+            <h4 id="cost-title">Illustrative buy + sell cost</h4>
+            <div id="cost-scenarios" class="cost-scenarios"></div>
+            <p id="cost-note" class="card-note"></p>
+
+            <h4 id="downside-title">If the price drops</h4>
+            <div id="downside-grid" class="downside-grid"></div>
+
+            <h4 id="size-market-title">Your size vs market</h4>
+            <div id="size-market" class="size-market"></div>
+            <p id="impact-note" class="card-note"></p>
+
+            <h4 id="context-title">Token context</h4>
+            <dl id="context-grid" class="context-grid"></dl>
+
+            <div class="scope-box">
+              <p id="checked-scope"></p>
+              <p id="not-checked-scope"></p>
+            </div>
+          </section>
 
           <div class="answer-actions">
             <button id="copy-brief" class="text-button" type="button">Copy summary</button>
