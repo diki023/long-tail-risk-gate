@@ -1,0 +1,76 @@
+# Long Tail Risk Gate
+
+Pre-trade risk and position sizing for Solana long-tail tokens.
+
+Enter a Solana token mint and planned capital in USD. The app uses CoinGecko
+pool, liquidity, volume, holder, and token-security data plus direct Solana
+RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
+**Reference asset**, with a suggested maximum size and numeric evidence.
+
+This is a transparent heuristic. It does not predict prices, guarantee safety,
+or claim exact slippage.
+
+## Run locally
+
+Requirements: Node.js 20 or newer and a CoinGecko Pro/Analyst API key with onchain access.
+
+```bash
+cp .env.example .env
+npm start
+```
+
+Open `http://localhost:4173`.
+
+The API key is read only by the Node server. It is never sent to the browser.
+
+## Test
+
+```bash
+npm test
+```
+
+## Deploy on Vercel
+
+Import this repository into Vercel. The static dashboard is served from
+`public/`, and `api/analyze.mjs` and `api/health.mjs` run as Node.js
+functions. Add `COINGECKO_API_KEY` as a server-side environment variable in
+the Vercel project settings, then redeploy. Never commit the key or expose it
+as a public/browser environment variable.
+
+## How CoinGecko API is used
+
+The server calls these CoinGecko Pro API endpoints for the submitted Solana
+mint:
+
+- `/onchain/networks/solana/tokens/{address}` for token reserve, price, market
+  cap, FDV, and 24-hour volume.
+- `/onchain/networks/solana/tokens/{address}/info` for mint/freeze authority,
+  honeypot status, developer holding, holder count, holder distribution, and
+  GT Score.
+- `/onchain/networks/solana/tokens/{address}/pools` for returned pool reserve,
+  volume, creation time, and price change.
+- `/onchain/networks/solana/tokens/{address}/top_holders` for ranked holder
+  percentages and labels.
+
+CoinGecko data is attributed in the UI. Missing and `unknown` fields are shown
+as data notes or caution reasons, not treated as proof of safety.
+
+## How Solana is used
+
+The server verifies the submitted mint directly through Solana RPC
+`getAccountInfo` with `jsonParsed` encoding. It displays the mint account
+owner program, mint authority, freeze authority, supply, decimals, Token-2022
+extensions when present, and RPC slot.
+
+## Risk formula
+
+See [`RISK_FORMULA_V1.md`](./RISK_FORMULA_V1.md). The formula was calibrated
+against 28 live Solana tokens across reference, mature, long-tail active, and
+new/micro categories.
+
+## Demo presets
+
+- BONK: capital slider changes the verdict as size grows.
+- Pippin: holder concentration triggers caution.
+- ANT: active authority triggers avoid.
+- USDC: reference-asset handling explains issuer authority.

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Long Tail Risk Gate</title>
+    <meta
+      name="description"
+      content="Pre-trade risk and position sizing for Solana long-tail tokens, powered by CoinGecko data and Solana RPC verification."
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">CoinGecko Long Tail · Trading</p>
+          <h1>Long Tail Risk Gate</h1>
+          <p class="lede">
+            Before buying a Solana long-tail token, check whether your planned
+            capital fits its liquidity, holder concentration, and authority risk.
+          </p>
+        </div>
+        <div class="hero-card">
+          <span>Core question</span>
+          <strong>Is this size reasonable for this token?</strong>
+          <small>Not a price prediction. Not a safety guarantee.</small>
+        </div>
+      </header>
+
+      <section class="panel controls" aria-labelledby="check-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Pre-trade check</p>
+            <h2 id="check-title">Token and planned capital</h2>
+          </div>
+          <span id="data-status" class="status">Ready</span>
+        </div>
+
+        <form id="analyze-form">
+          <label class="field mint-field">
+            <span>Solana token mint</span>
+            <input
+              id="mint"
+              name="mint"
+              autocomplete="off"
+              spellcheck="false"
+              value="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+              required
+            />
+          </label>
+          <label class="field capital-field">
+            <span>Planned capital (USD)</span>
+            <input id="capital" name="capital" type="number" min="1" max="10000000" step="1" value="500" required />
+          </label>
+          <button id="analyze-button" type="submit">Analyze live data</button>
+        </form>
+
+        <div class="presets" aria-label="Demo token presets">
+          <button type="button" data-preset="bonk">BONK · sizing changes</button>
+          <button type="button" data-preset="pippin">Pippin · concentration</button>
+          <button type="button" data-preset="ant">ANT · authority gate</button>
+          <button type="button" data-preset="usdc">USDC · reference asset</button>
+        </div>
+
+        <div class="slider-row">
+          <label for="capital-slider">Move capital to see the verdict change</label>
+          <input id="capital-slider" type="range" min="10" max="20000" step="10" value="500" />
+          <output id="capital-output" for="capital-slider">$500</output>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </section>
+
+      <section id="result" class="result" aria-live="polite" hidden>
+        <article class="panel verdict-card">
+          <div>
+            <p class="eyebrow">Verdict</p>
+            <h2 id="token-title">Token</h2>
+            <p id="token-subtitle" class="muted"></p>
+          </div>
+          <div id="verdict-badge" class="verdict-badge">—</div>
+          <div class="verdict-numbers">
+            <div>
+              <span>Suggested maximum</span>
+              <strong id="suggested-max">—</strong>
+              <small id="binding-constraint"></small>
+            </div>
+            <div>
+              <span>Planned capital</span>
+              <strong id="planned-capital">—</strong>
+              <small id="capital-multiple"></small>
+            </div>
+          </div>
+          <div id="reasons" class="reasons"></div>
+        </article>
+
+        <section class="grid">
+          <article class="panel">
+            <p class="eyebrow">CoinGecko evidence</p>
+            <h3>Liquidity and activity</h3>
+            <dl id="liquidity-evidence" class="evidence-list"></dl>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">CoinGecko evidence</p>
+            <h3>Holders and security</h3>
+            <dl id="holder-evidence" class="evidence-list"></dl>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Solana verification</p>
+            <h3>On-chain mint account</h3>
+            <dl id="solana-evidence" class="evidence-list"></dl>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Transparent method</p>
+            <h3>How the size is calculated</h3>
+            <p class="formula">
+              Suggested maximum = smaller of 1% effective liquidity and 5% of
+              24-hour volume.
+            </p>
+            <p class="muted">
+              Effective liquidity is the smaller of token-level total reserve
+              and the largest returned pool reserve. Young returned pools halve
+              the suggested maximum.
+            </p>
+            <p id="source-line" class="source-line"></p>
+          </article>
+        </section>
+      </section>
+
+      <footer>
+        <span>Data: CoinGecko API · Verification: Solana RPC</span>
+        <span>Heuristic only. Always verify the mint address before trading.</span>
+      </footer>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
