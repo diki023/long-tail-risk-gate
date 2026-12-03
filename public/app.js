@@ -57,6 +57,7 @@ const copy = {
     taxonomyAvoid: "Gate result: Avoid",
     taxonomyReference: "Gate result: Reference asset",
     withinLimit: "You are within the suggested limit.",
+    withinLimitCaution: "Your size is within the limit, but other risk flags still need attention.",
     overLimit: (amount) => `You are ${amount} over the suggested limit.`,
     noLimit: "There is not enough reliable data to suggest a maximum.",
     referenceStatus: "This is a major, highly liquid token, so the small-token limit is less relevant.",
@@ -172,6 +173,7 @@ const copy = {
     taxonomyAvoid: "Hasil gate: Avoid",
     taxonomyReference: "Hasil gate: Reference asset",
     withinLimit: "Nominal kamu masih di bawah batas saran.",
+    withinLimitCaution: "Nominal kamu masih di bawah batas, tetapi ada risiko lain yang perlu diperhatikan.",
     overLimit: (amount) => `Nominal kamu ${amount} di atas batas saran.`,
     noLimit: "Data yang cukup andal belum tersedia untuk menyarankan batas maksimum.",
     referenceStatus: "Ini token besar yang sangat likuid, jadi batas token kecil kurang relevan.",
@@ -785,7 +787,9 @@ function render() {
         ? t("noLimit")
         : overBy > 0
           ? t("overLimit", money(overBy))
-          : t("withinLimit");
+          : evaluation.verdict === "caution"
+            ? t("withinLimitCaution")
+            : t("withinLimit");
   const fill = document.querySelector("#limit-fill");
   fill.className = evaluation.verdict;
   fill.style.width =
