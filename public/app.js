@@ -415,9 +415,20 @@ function t(key, ...args) {
   return typeof value === "function" ? value(...args) : value;
 }
 
+function locale() {
+  return lang === "id" ? "id-ID" : "en-US";
+}
+
+function decimal(value, digits = 2) {
+  return new Intl.NumberFormat(locale(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
 function money(value, compact = false) {
   if (value === null || value === undefined || !Number.isFinite(value)) return t("unavailable");
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(locale(), {
     style: "currency",
     currency: "USD",
     notation: compact && Math.abs(value) >= 100_000 ? "compact" : "standard",
@@ -427,7 +438,7 @@ function money(value, compact = false) {
 
 function price(value) {
   if (value === null || value === undefined || !Number.isFinite(value)) return t("unavailable");
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(locale(), {
     style: "currency",
     currency: "USD",
     maximumSignificantDigits: 4,
@@ -437,25 +448,25 @@ function price(value) {
 function percent(value) {
   return value === null || value === undefined || !Number.isFinite(value)
     ? t("unavailable")
-    : `${value.toFixed(2)}%`;
+    : `${decimal(value)}%`;
 }
 
 function ratio(value) {
   return value === null || value === undefined || !Number.isFinite(value)
     ? t("unavailable")
-    : `${value.toFixed(2)}×`;
+    : `${decimal(value)}×`;
 }
 
 function age(value) {
   if (value === null || value === undefined || !Number.isFinite(value)) return t("unavailable");
   if (lang === "id") {
-    if (value < 48) return `${value.toFixed(1)}\u00a0jam`;
-    if (value < 24 * 365) return `${(value / 24).toFixed(1)}\u00a0hari`;
-    return `${(value / (24 * 365)).toFixed(1)}\u00a0tahun`;
+    if (value < 48) return `${decimal(value, 1)}\u00a0jam`;
+    if (value < 24 * 365) return `${decimal(value / 24, 1)}\u00a0hari`;
+    return `${decimal(value / (24 * 365), 1)}\u00a0tahun`;
   }
-  if (value < 48) return `${value.toFixed(1)}\u00a0hours`;
-  if (value < 24 * 365) return `${(value / 24).toFixed(1)}\u00a0days`;
-  return `${(value / (24 * 365)).toFixed(1)}\u00a0years`;
+  if (value < 48) return `${decimal(value, 1)}\u00a0hours`;
+  if (value < 24 * 365) return `${decimal(value / 24, 1)}\u00a0days`;
+  return `${decimal(value / (24 * 365), 1)}\u00a0years`;
 }
 
 function shortAddress(value) {
@@ -637,7 +648,7 @@ function renderPopular() {
           `popular-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`,
           change === null || change === undefined
             ? "—"
-            : `${change > 0 ? "+" : ""}${change.toFixed(1)}%`,
+            : `${change > 0 ? "+" : ""}${decimal(change, 1)}%`,
         ),
       );
       card.append(top, el("span", "popular-name", token.name || token.symbol || "Token"), metrics);
@@ -736,8 +747,8 @@ function bindingArithmetic(evidence, evaluation) {
   if (evaluation.suggestedMaxUsd === 0) return t("reasonLiquidityThin");
   if (evaluation.liquidityCapUsd === null || evaluation.volumeCapUsd === null) return t("noLimit");
   const base = evaluation.liquidityCapUsd <= evaluation.volumeCapUsd
-    ? `0.5% × ${money(evidence.effectiveLiquidityUsd)} = ${money(evaluation.liquidityCapUsd)}`
-    : `2% × ${money(evidence.volumeH24Usd)} = ${money(evaluation.volumeCapUsd)}`;
+    ? `${decimal(0.5, 1)}% × ${money(evidence.effectiveLiquidityUsd)} = ${money(evaluation.liquidityCapUsd)}`
+    : `${decimal(2, 0)}% × ${money(evidence.volumeH24Usd)} = ${money(evaluation.volumeCapUsd)}`;
   return evaluation.ageHaircutFactor < 1
     ? `${base} × ${evaluation.ageHaircutFactor} = ${money(evaluation.suggestedMaxUsd)}`
     : base;
@@ -1005,7 +1016,7 @@ function renderDrilldown(evidence, solana, evaluation) {
             money(pool.reserveUsd, true),
             money(pool.volumeH24Usd, true),
             age(pool.ageHours),
-            pool.priceChangeH24 === null ? t("unavailable") : `${pool.priceChangeH24.toFixed(2)}%`,
+            pool.priceChangeH24 === null ? t("unavailable") : `${decimal(pool.priceChangeH24)}%`,
             explorerLink(pool.address),
           ]),
         )
@@ -1035,7 +1046,6 @@ function renderDrilldown(evidence, solana, evaluation) {
     [t("volumeUsed"), money(evidence.volumeH24Usd)],
     [t("volumeLiquidityRatio"), ratio(evaluation.vlToken)],
     [t("primaryPoolAge"), age(evidence.primaryPool?.ageHours)],
-    [t("poolAge"), age(evidence.oldestReturnedPoolAgeHours)],
     [t("poolsReturned"), String(evidence.poolCountReturned)],
   ]);
   setDefinitionList("#holder-evidence", [
@@ -1046,7 +1056,7 @@ function renderDrilldown(evidence, solana, evaluation) {
     [t("mintAuthorityCg"), evidence.mintAuthority ? localizedBoolean(evidence.mintAuthority) : t("unavailable")],
     [t("freezeAuthorityCg"), evidence.freezeAuthority ? localizedBoolean(evidence.freezeAuthority) : t("unavailable")],
     ["Honeypot", localizedBoolean(evidence.honeypot)],
-    [t("gtScore"), evidence.gtScore === null ? t("unavailable") : evidence.gtScore.toFixed(1)],
+    [t("gtScore"), evidence.gtScore === null ? t("unavailable") : decimal(evidence.gtScore, 1)],
     [t("holderUpdated"), evidence.holderDistribution.lastUpdated ? new Date(evidence.holderDistribution.lastUpdated).toLocaleDateString(lang === "id" ? "id-ID" : "en-US", { day: "numeric", month: "short", year: "numeric" }) : t("unavailable")],
   ]);
   setDefinitionList("#solana-evidence", [
@@ -1182,7 +1192,7 @@ function render() {
     [t("fdv"), money(evidence.fdvUsd, true)],
     [t("liquidity"), money(evidence.effectiveLiquidityUsd, true)],
     [t("volume"), money(evidence.volumeH24Usd, true)],
-    [t("poolAge"), age(evidence.oldestReturnedPoolAgeHours)],
+    [t("poolAge"), age(evidence.primaryPool?.ageHours)],
   ]);
   renderChecklist(evidence, evaluation);
   renderCapBars(evidence, evaluation);
