@@ -143,7 +143,7 @@ const copy = {
     impactNote: "Primary-pool, rough 50/50 constant-product estimate only. Concentrated-pool depth, routing, volatility, MEV, and live slippage can make actual impact higher or lower.",
     contextTitle: "Token context",
     contextLiquidity: "Effective liquidity",
-    contextVolume: "24h volume",
+    contextVolume: "Token volume (24h)",
     contextFdvLiquidity: "FDV / liquidity",
     contextMove: "24h move",
     contextHolders: "Holders",
@@ -174,7 +174,7 @@ const copy = {
     paceLabels: { unknown: "unknown", accelerating: "accelerating", steady: "steady", fading: "fading" },
     windowLabels: { m5: "5m", m15: "15m", m30: "30m", h1: "1h", h6: "6h", h24: "24h" },
     priceChange: "Price",
-    volumeWindow: "Volume",
+    volumeWindow: "Primary-pool volume",
     buyTxShare: "Buy tx share (1h)",
     buyerShare: "Buyer wallet share (1h)",
     uniqueTraders: "Unique traders (1h)",
@@ -408,7 +408,7 @@ const copy = {
     impactNote: "Hanya perkiraan kasar pool utama 50/50. Kedalaman pool terkonsentrasi, rute transaksi, volatilitas, MEV, dan slippage nyata bisa membuat dampak sebenarnya lebih tinggi atau lebih rendah.",
     contextTitle: "Konteks token",
     contextLiquidity: "Likuiditas efektif",
-    contextVolume: "Volume 24 jam",
+    contextVolume: "Volume token (24 jam)",
     contextFdvLiquidity: "FDV / likuiditas",
     contextMove: "Pergerakan 24 jam",
     contextHolders: "Pemegang",
@@ -439,7 +439,7 @@ const copy = {
     paceLabels: { unknown: "tidak diketahui", accelerating: "meningkat", steady: "stabil", fading: "melemah" },
     windowLabels: { m5: "5 menit", m15: "15 menit", m30: "30 menit", h1: "1 jam", h6: "6 jam", h24: "24 jam" },
     priceChange: "Harga",
-    volumeWindow: "Volume",
+    volumeWindow: "Primary-pool volume",
     buyTxShare: "Porsi transaksi beli (1 jam)",
     buyerShare: "Porsi dompet pembeli (1 jam)",
     uniqueTraders: "Trader unik (1 jam)",
@@ -1037,7 +1037,6 @@ function renderCapitalPanel(evidence, evaluation) {
       entry ? `${tokenAmount(entry.snapshotTokens)} ${symbol}` : t("unavailable"),
     ],
     [t("velocity"), velocityLabel],
-    [t("roughImpact"), impact],
   ]);
   document.querySelector("#entry-scenarios").replaceChildren(
     ...(entry?.scenarios ?? []).map((scenario) => {
