@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateRisk, normalizeEvidence } from "../public/risk.js";
-import { createAnalyzer, createRateLimiter } from "../lib/analyze.mjs";
+import { createAnalyzer, createRateLimiter, normalizePopularPools } from "../lib/analyze.mjs";
 
 function evidence(overrides = {}) {
   return {
@@ -134,4 +134,44 @@ test("evidence exposes top pools and holders for drill-down", () => {
   assert.equal(result.pools[0].dex, "raydium");
   assert.equal(result.topHolders[0].label, "LP");
   assert.equal(result.topHolders[0].percentage, 12);
+});
+
+test("popular pools exclude reference tokens, dedupe, and backfill", () => {
+  const token = (id, address, symbol) => ({
+    id,
+    type: "token",
+    attributes: { address, symbol, name: symbol, image_url: null },
+  });
+  const pool = (name, base, quote, reserve, volume) => ({
+    attributes: {
+      name,
+      reserve_in_usd: String(reserve),
+      volume_usd: { h24: String(volume) },
+      base_token_price_usd: "1",
+      quote_token_price_usd: "2",
+      price_change_percentage: { h24: "3" },
+    },
+    relationships: {
+      base_token: { data: { id: base } },
+      quote_token: { data: { id: quote } },
+      dex: { data: { id: "raydium" } },
+    },
+  });
+  const payload = {
+    data: [
+      pool("SOL / USDC", "sol", "usdc", 1_000_000, 10_000_000),
+      pool("AAA / SOL", "aaa", "sol", 60_000, 600_000),
+      pool("AAA / USDC", "aaa", "usdc", 70_000, 700_000),
+      pool("BBB / SOL", "bbb", "sol", 30_000, 150_000),
+    ],
+    included: [
+      token("sol", "So11111111111111111111111111111111111111112", "SOL"),
+      token("usdc", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "USDC"),
+      token("aaa", "Aaa111111111111111111111111111111111111111", "AAA"),
+      token("bbb", "Bbb111111111111111111111111111111111111111", "BBB"),
+    ],
+  };
+  const result = normalizePopularPools(payload);
+  assert.deepEqual(result.map((item) => item.symbol), ["AAA", "BBB"]);
+  assert.equal(result[0].rank, 2);
 });

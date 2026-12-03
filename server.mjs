@@ -24,6 +24,7 @@ const analyzer = createAnalyzer({
     process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
 });
 const allowRequest = createRateLimiter();
+const allowPopularRequest = createRateLimiter({ maxPerKey: 60, maxGlobal: 240 });
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -68,6 +69,18 @@ const server = createServer(async (request, response) => {
       requestUrl.searchParams.get("mint"),
       requestUrl.searchParams.get("capital") || 500,
     );
+    sendJson(response, result.status, result.payload, result.cacheControl);
+    return;
+  }
+
+  if (requestUrl.pathname === "/api/popular") {
+    if (!allowPopularRequest(request.socket.remoteAddress || "unknown")) {
+      sendJson(response, 429, {
+        error: "Too many popular-token requests. Please retry in a minute.",
+      });
+      return;
+    }
+    const result = await analyzer.popular();
     sendJson(response, result.status, result.payload, result.cacheControl);
     return;
   }

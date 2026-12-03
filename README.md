@@ -11,7 +11,9 @@ RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
 
 The interface uses a simple two-step flow in English or Indonesian: choose a
 token, enter planned capital, then read one plain-language answer with the
-suggested maximum, top reasons, and next step. Detailed checklist, formula,
+suggested maximum, top reasons, and next step. A realtime “popular now” strip
+uses CoinGecko Solana trending pools, filtered and deduplicated server-side;
+popularity is explicitly not presented as safety. Detailed checklist, formula,
 holder, pool, and RPC evidence stays in collapsed sections. Capital scenarios
 recompute locally without another API call.
 

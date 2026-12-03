@@ -50,13 +50,17 @@
               />
               <button id="paste-button" class="soft-button" type="button">Paste</button>
             </div>
-            <p id="examples-label" class="helper">Or tap an example:</p>
-            <div class="presets" aria-label="Example tokens">
-              <button type="button" data-preset="bonk"><strong>BONK</strong><span data-preset-label="bonk">Liquid example</span></button>
-              <button type="button" data-preset="pippin"><strong>Pippin</strong><span data-preset-label="pippin">Concentrated holders</span></button>
-              <button type="button" data-preset="ant"><strong>ANT</strong><span data-preset-label="ant">Authority risk</span></button>
-              <button type="button" data-preset="usdc"><strong>USDC</strong><span data-preset-label="usdc">Major token</span></button>
+            <div class="popular-heading">
+              <div>
+                <p id="examples-label" class="popular-title">Popular on Solana right now</p>
+                <p id="popular-note" class="popular-note">Live DEX activity. Popularity is not safety — tap a token to inspect it.</p>
+              </div>
+              <div class="popular-meta">
+                <span id="popular-updated" class="popular-updated">Loading…</span>
+                <button id="popular-refresh" class="text-button" type="button">Refresh</button>
+              </div>
             </div>
+            <div id="popular-tokens" class="presets" aria-label="Popular tokens"></div>
             <div id="recent-checks" class="recent-checks" aria-label="Recent checks"></div>
           </div>
 
@@ -195,15 +199,15 @@
             <div id="tab-holders" class="tab-panel" hidden></div>
             <div id="tab-audit" class="tab-panel" hidden>
               <div class="audit-grid">
-                <div>
+                <div class="audit-card">
                   <h4 id="audit-liquidity-title">Liquidity and activity</h4>
                   <dl id="liquidity-evidence" class="evidence-list"></dl>
                 </div>
-                <div>
+                <div class="audit-card">
                   <h4 id="audit-holders-title">Holders and security</h4>
                   <dl id="holder-evidence" class="evidence-list"></dl>
                 </div>
-                <div>
+                <div class="audit-card audit-card-wide">
                   <h4 id="audit-solana-title">Solana token account</h4>
                   <dl id="solana-evidence" class="evidence-list"></dl>
                 </div>

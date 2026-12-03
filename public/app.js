@@ -18,11 +18,14 @@ const copy = {
     tokenLabel: "Choose a token",
     tokenPlaceholder: "Paste token address",
     paste: "Paste",
-    examples: "Or tap an example:",
-    presetBonk: "Liquid example",
-    presetPippin: "Concentrated holders",
-    presetAnt: "Authority risk",
-    presetUsdc: "Major token",
+    examples: "Popular on Solana right now",
+    popularNote: "Live DEX activity. Popularity is not safety — tap a token to inspect it.",
+    popularRefresh: "Refresh",
+    popularLoading: "Loading…",
+    popularUpdated: (seconds) => `Updated ${seconds}s ago`,
+    popularFallback: "Example tokens",
+    popularFallbackNote: "Live popular feed unavailable, so these are static examples.",
+    volumeShort: "Vol 24h",
     capitalLabel: "How much do you plan to put in?",
     capitalHelper: "Changing the amount updates the answer instantly.",
     checkRisk: "Check risk",
@@ -189,11 +192,14 @@ const copy = {
     tokenLabel: "Pilih token",
     tokenPlaceholder: "Tempel alamat token",
     paste: "Tempel",
-    examples: "Atau ketuk contoh:",
-    presetBonk: "Contoh likuid",
-    presetPippin: "Pemegang terkonsentrasi",
-    presetAnt: "Risiko otoritas",
-    presetUsdc: "Token besar",
+    examples: "Populer di Solana saat ini",
+    popularNote: "Aktivitas DEX langsung. Populer bukan berarti aman — ketuk token untuk memeriksanya.",
+    popularRefresh: "Perbarui",
+    popularLoading: "Memuat…",
+    popularUpdated: (seconds) => `Diperbarui ${seconds} detik lalu`,
+    popularFallback: "Contoh token",
+    popularFallbackNote: "Data populer langsung tidak tersedia, jadi ini contoh statis.",
+    volumeShort: "Volume 24 jam",
     capitalLabel: "Berapa modal yang mau kamu masukkan?",
     capitalHelper: "Mengubah nominal langsung memperbarui jawaban.",
     checkRisk: "Cek risiko",
@@ -367,6 +373,15 @@ let currentCapital = 500;
 let analyzeController = null;
 let toastTimer = null;
 let statusKey = "ready";
+let popularTokens = [];
+let popularLive = false;
+let popularUpdatedAt = null;
+const fallbackTokens = [
+  { mint: presets.bonk, symbol: "BONK", name: "Bonk", rank: null, volumeH24Usd: null, priceChangeH24: null, imageUrl: null },
+  { mint: presets.pippin, symbol: "Pippin", name: "Pippin", rank: null, volumeH24Usd: null, priceChangeH24: null, imageUrl: null },
+  { mint: presets.ant, symbol: "ANT", name: "ANT", rank: null, volumeH24Usd: null, priceChangeH24: null, imageUrl: null },
+  { mint: presets.usdc, symbol: "USDC", name: "USD Coin", rank: null, volumeH24Usd: null, priceChangeH24: null, imageUrl: null },
+];
 
 const initialParams = new URLSearchParams(window.location.search);
 if (initialParams.get("mint")) mintInput.value = initialParams.get("mint");
@@ -416,13 +431,13 @@ function ratio(value) {
 function age(value) {
   if (value === null || value === undefined || !Number.isFinite(value)) return t("unavailable");
   if (lang === "id") {
-    if (value < 48) return `${value.toFixed(1)} jam`;
-    if (value < 24 * 365) return `${(value / 24).toFixed(1)} hari`;
-    return `${(value / (24 * 365)).toFixed(1)} tahun`;
+    if (value < 48) return `${value.toFixed(1)}\u00a0jam`;
+    if (value < 24 * 365) return `${(value / 24).toFixed(1)}\u00a0hari`;
+    return `${(value / (24 * 365)).toFixed(1)}\u00a0tahun`;
   }
-  if (value < 48) return `${value.toFixed(1)} hours`;
-  if (value < 24 * 365) return `${(value / 24).toFixed(1)} days`;
-  return `${(value / (24 * 365)).toFixed(1)} years`;
+  if (value < 48) return `${value.toFixed(1)}\u00a0hours`;
+  if (value < 24 * 365) return `${(value / 24).toFixed(1)}\u00a0days`;
+  return `${(value / (24 * 365)).toFixed(1)}\u00a0years`;
 }
 
 function shortAddress(value) {
@@ -442,7 +457,9 @@ function setDefinitionList(selector, rows) {
   list.replaceChildren(
     ...rows.map(([label, value]) => {
       const row = el("div");
-      row.append(el("dt", "", label), el("dd", "", value));
+      const definition = el("dd", "", value);
+      definition.title = String(value);
+      row.append(el("dt", "", label), definition);
       return row;
     }),
   );
@@ -489,6 +506,8 @@ function applyLanguage() {
     "#token-label": "tokenLabel",
     "#paste-button": "paste",
     "#examples-label": "examples",
+    "#popular-note": "popularNote",
+    "#popular-refresh": "popularRefresh",
     "#capital-label": "capitalLabel",
     "#capital-helper": "capitalHelper",
     "#analyze-button": "checkRisk",
@@ -525,20 +544,112 @@ function applyLanguage() {
   });
   mintInput.placeholder = t("tokenPlaceholder");
   document.querySelector(".lang-toggle").setAttribute("aria-label", t("language"));
-  document.querySelector(".presets").setAttribute("aria-label", t("exampleTokens"));
+  document.querySelector("#popular-tokens").setAttribute("aria-label", t("exampleTokens"));
   document.querySelector("#recent-checks").setAttribute("aria-label", t("recentChecks"));
   document.querySelector(".capital-chips").setAttribute("aria-label", t("quickAmounts"));
   loading.setAttribute("aria-label", t("loadingData"));
   document.querySelector("#holder-bar").setAttribute("aria-label", t("holderDistribution"));
   document.querySelector(".tabs").setAttribute("aria-label", t("evidenceTabs"));
-  document.querySelector('[data-preset-label="bonk"]').textContent = t("presetBonk");
-  document.querySelector('[data-preset-label="pippin"]').textContent = t("presetPippin");
-  document.querySelector('[data-preset-label="ant"]').textContent = t("presetAnt");
-  document.querySelector('[data-preset-label="usdc"]').textContent = t("presetUsdc");
+  renderPopular();
   setStatus(statusKey);
   renderRecent();
   if (current) render();
   syncUrl();
+}
+
+function updatePopularTime() {
+  const node = document.querySelector("#popular-updated");
+  if (!popularLive || !popularUpdatedAt) {
+    node.textContent = popularTokens.length ? "" : t("popularLoading");
+    return;
+  }
+  const seconds = Math.max(0, Math.round((Date.now() - popularUpdatedAt.getTime()) / 1000));
+  node.textContent = t("popularUpdated", seconds);
+}
+
+function renderPopular() {
+  const container = document.querySelector("#popular-tokens");
+  if (!container) return;
+  document.querySelector("#examples-label").textContent =
+    popularLive || !popularTokens.length ? t("examples") : t("popularFallback");
+  document.querySelector("#popular-note").textContent =
+    popularLive || !popularTokens.length ? t("popularNote") : t("popularFallbackNote");
+  if (!popularTokens.length) {
+    container.replaceChildren(
+      ...Array.from({ length: 4 }, () => el("div", "popular-skeleton")),
+    );
+    updatePopularTime();
+    return;
+  }
+  container.replaceChildren(
+    ...popularTokens.map((token) => {
+      const card = el("button", `popular-card${mintInput.value.trim() === token.mint ? " selected" : ""}`);
+      card.type = "button";
+      card.dataset.popularMint = token.mint;
+      card.title = token.mint;
+      const top = el("span", "popular-card-top");
+      const avatar = el("span", "popular-avatar", (token.symbol || "?").slice(0, 2).toUpperCase());
+      if (token.imageUrl) {
+        const image = document.createElement("img");
+        image.src = token.imageUrl;
+        image.alt = "";
+        image.loading = "lazy";
+        image.referrerPolicy = "no-referrer";
+        image.addEventListener("error", () => image.remove());
+        avatar.replaceChildren(image);
+      }
+      top.append(
+        avatar,
+        el("span", "popular-symbol", token.symbol || "Token"),
+        el("span", "popular-rank", token.rank ? `#${token.rank}` : ""),
+      );
+      const metrics = el("span", "popular-metrics");
+      const change = token.priceChangeH24;
+      metrics.append(
+        el(
+          "span",
+          "popular-volume",
+          token.volumeH24Usd === null
+            ? "—"
+            : `${t("volumeShort")} ${money(token.volumeH24Usd, true)}`,
+        ),
+        el(
+          "span",
+          `popular-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`,
+          change === null || change === undefined
+            ? "—"
+            : `${change > 0 ? "+" : ""}${change.toFixed(1)}%`,
+        ),
+      );
+      card.append(top, el("span", "popular-name", token.name || token.symbol || "Token"), metrics);
+      card.addEventListener("click", () => {
+        mintInput.value = token.mint;
+        renderPopular();
+        analyze({ scroll: true });
+      });
+      return card;
+    }),
+  );
+  updatePopularTime();
+}
+
+async function loadPopular() {
+  try {
+    const response = await fetch("/api/popular");
+    const payload = await response.json();
+    if (!response.ok || !Array.isArray(payload.tokens) || !payload.tokens.length) {
+      throw new Error("Popular tokens unavailable.");
+    }
+    popularTokens = payload.tokens;
+    popularLive = true;
+    popularUpdatedAt = new Date(payload.updatedAt || Date.now());
+  } catch {
+    if (!popularLive) {
+      popularTokens = fallbackTokens;
+      popularUpdatedAt = null;
+    }
+  }
+  renderPopular();
 }
 
 function syncCapital(value, source) {
@@ -877,7 +988,7 @@ function renderDrilldown(evidence, solana, evaluation) {
     [t("freezeAuthorityCg"), evidence.freezeAuthority ? localizedBoolean(evidence.freezeAuthority) : t("unavailable")],
     ["Honeypot", localizedBoolean(evidence.honeypot)],
     [t("gtScore"), evidence.gtScore === null ? t("unavailable") : evidence.gtScore.toFixed(1)],
-    [t("holderUpdated"), evidence.holderDistribution.lastUpdated ? new Date(evidence.holderDistribution.lastUpdated).toLocaleString(lang === "id" ? "id-ID" : "en-US") : t("unavailable")],
+    [t("holderUpdated"), evidence.holderDistribution.lastUpdated ? new Date(evidence.holderDistribution.lastUpdated).toLocaleDateString(lang === "id" ? "id-ID" : "en-US", { day: "numeric", month: "short", year: "numeric" }) : t("unavailable")],
   ]);
   setDefinitionList("#solana-evidence", [
     [t("mintExists"), solana.exists === null ? t("unavailable") : solana.exists ? t("yes") : t("no")],
@@ -885,7 +996,15 @@ function renderDrilldown(evidence, solana, evaluation) {
     [t("mintAuthority"), solana.error ? t("rpcUnavailable") : shortAddress(solana.mintAuthority)],
     [t("freezeAuthority"), solana.error ? t("rpcUnavailable") : shortAddress(solana.freezeAuthority)],
     [t("decimals"), solana.decimals ?? t("unavailable")],
-    [t("rawSupply"), solana.supply || t("unavailable")],
+    [
+      t("rawSupply"),
+      solana.supply
+        ? new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-US", {
+            notation: "compact",
+            maximumFractionDigits: 2,
+          }).format(Number(solana.supply))
+        : t("unavailable"),
+    ],
     [t("extensions"), solana.extensions?.length ? solana.extensions.join(", ") : t("noneDetected")],
     [t("rpcSlot"), solana.slot?.toLocaleString(lang === "id" ? "id-ID" : "en-US") || t("unavailable")],
   ]);
@@ -1052,7 +1171,7 @@ async function analyze({ scroll = false } = {}) {
   const controller = analyzeController;
   errorBox.hidden = true;
   button.disabled = true;
-  document.querySelectorAll("[data-preset]").forEach((item) => { item.disabled = true; });
+  document.querySelectorAll("[data-popular-mint]").forEach((item) => { item.disabled = true; });
   setStatus("loading");
   if (!current) loading.hidden = false;
   syncUrl();
@@ -1082,7 +1201,7 @@ async function analyze({ scroll = false } = {}) {
   } finally {
     if (analyzeController === controller) {
       button.disabled = false;
-      document.querySelectorAll("[data-preset]").forEach((item) => { item.disabled = false; });
+      document.querySelectorAll("[data-popular-mint]").forEach((item) => { item.disabled = false; });
     }
   }
 }
@@ -1092,17 +1211,15 @@ form.addEventListener("submit", (event) => {
   analyze({ scroll: true });
 });
 capitalInput.addEventListener("input", () => syncCapital(capitalInput.value, "input"));
-mintInput.addEventListener("input", () => render());
+mintInput.addEventListener("input", () => {
+  render();
+  renderPopular();
+});
+document.querySelector("#popular-refresh").addEventListener("click", loadPopular);
 document.querySelector("#more-reasons").addEventListener("click", () => {
   const details = document.querySelector("#why-details");
   details.open = true;
   details.scrollIntoView({ behavior: "smooth", block: "start" });
-});
-document.querySelectorAll("[data-preset]").forEach((presetButton) => {
-  presetButton.addEventListener("click", () => {
-    mintInput.value = presets[presetButton.dataset.preset];
-    analyze({ scroll: true });
-  });
 });
 document.querySelectorAll("[data-capital]").forEach((chip) => {
   chip.addEventListener("click", () => syncCapital(Number(chip.dataset.capital), "chip"));
@@ -1165,5 +1282,10 @@ document.querySelectorAll("[data-tab]").forEach((tab) => {
 
 applyLanguage();
 syncCapital(currentCapital, "init");
+loadPopular();
 analyze({ scroll: Boolean(initialParams.get("mint")) });
 setInterval(updateFreshness, 15_000);
+setInterval(() => {
+  if (!document.hidden) loadPopular();
+}, 60_000);
+setInterval(updatePopularTime, 15_000);
