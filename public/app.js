@@ -439,7 +439,7 @@ const copy = {
     paceLabels: { unknown: "tidak diketahui", accelerating: "meningkat", steady: "stabil", fading: "melemah" },
     windowLabels: { m5: "5 menit", m15: "15 menit", m30: "30 menit", h1: "1 jam", h6: "6 jam", h24: "24 jam" },
     priceChange: "Harga",
-    volumeWindow: "Primary-pool volume",
+    volumeWindow: "Volume pool utama",
     buyTxShare: "Porsi transaksi beli (1 jam)",
     buyerShare: "Porsi dompet pembeli (1 jam)",
     uniqueTraders: "Trader unik (1 jam)",
