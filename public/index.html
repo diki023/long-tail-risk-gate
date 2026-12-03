@@ -21,8 +21,8 @@
           </div>
         </div>
         <div class="lang-toggle" aria-label="Language">
-          <button type="button" data-lang="id">ID</button>
-          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="id">Indonesia</button>
+          <button type="button" data-lang="en">English</button>
         </div>
       </header>
 
@@ -187,24 +187,24 @@
               <a id="mint-explorer" class="text-button" href="#" target="_blank" rel="noreferrer">Open in Solscan ↗</a>
             </div>
             <div class="tabs" role="tablist" aria-label="Evidence tabs">
-              <button type="button" role="tab" aria-selected="true" data-tab="pools">Top pools</button>
-              <button type="button" role="tab" aria-selected="false" data-tab="holders">Top holders</button>
-              <button type="button" role="tab" aria-selected="false" data-tab="audit">Data & RPC</button>
+              <button id="tab-pools-button" type="button" role="tab" aria-selected="true" data-tab="pools">Top pools</button>
+              <button id="tab-holders-button" type="button" role="tab" aria-selected="false" data-tab="holders">Top holders</button>
+              <button id="tab-audit-button" type="button" role="tab" aria-selected="false" data-tab="audit">Data & RPC</button>
             </div>
             <div id="tab-pools" class="tab-panel"></div>
             <div id="tab-holders" class="tab-panel" hidden></div>
             <div id="tab-audit" class="tab-panel" hidden>
               <div class="audit-grid">
                 <div>
-                  <h4>Liquidity and activity</h4>
+                  <h4 id="audit-liquidity-title">Liquidity and activity</h4>
                   <dl id="liquidity-evidence" class="evidence-list"></dl>
                 </div>
                 <div>
-                  <h4>Holders and security</h4>
+                  <h4 id="audit-holders-title">Holders and security</h4>
                   <dl id="holder-evidence" class="evidence-list"></dl>
                 </div>
                 <div>
-                  <h4>Solana token account</h4>
+                  <h4 id="audit-solana-title">Solana token account</h4>
                   <dl id="solana-evidence" class="evidence-list"></dl>
                 </div>
               </div>
