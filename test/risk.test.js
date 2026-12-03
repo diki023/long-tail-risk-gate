@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateTradeCosts, evaluateRisk, normalizeEvidence } from "../public/risk.js";
+import { analyzeTape, estimateEntry, estimateTradeCosts, evaluateRisk, normalizeEvidence } from "../public/risk.js";
 import { createAnalyzer, createRateLimiter, normalizePopularPools } from "../lib/analyze.mjs";
 
 function evidence(overrides = {}) {
@@ -274,4 +274,70 @@ test("small capital cost scenarios show fee drag and downside", () => {
   const twenty = estimateTradeCosts(20, 20_000, 100);
   assert.ok(Math.abs(twenty.scenarios[2].costUsd - 0.548) < 0.00001);
   assert.equal(twenty.downside[1].lossUsd, 10);
+});
+
+test("entry scenarios use inverse price math", () => {
+  const result = estimateEntry(10, 1);
+  assert.equal(result.snapshotTokens, 10);
+  assert.equal(result.scenarios.at(-1).priceRisePct, 150);
+  assert.equal(result.scenarios.at(-1).tokens, 4);
+  assert.equal(result.scenarios.at(-1).fewerPct, 60);
+});
+
+test("quote-side pool swaps counts but does not fabricate price changes", () => {
+  const mint = "Token1111111111111111111111111111111111111";
+  const raw = {
+    token_data: { status: 200, data: { data: { attributes: { price_usd: "2" } } } },
+    token_info: { status: 200, data: { data: { attributes: {} } } },
+    token_pools: {
+      status: 200,
+      data: {
+        data: [{
+          attributes: {
+            name: "SOL / TOKEN",
+            reserve_in_usd: "100000",
+            quote_token_price_usd: "2",
+            price_change_percentage: { m5: "-50", h1: "25", h24: "100" },
+            volume_usd: { h1: "10000", h24: "100000" },
+            transactions: {
+              h1: { buys: 10, sells: 30, buyers: 5, sellers: 15, unique_traders: 18 },
+            },
+          },
+          relationships: {
+            base_token: { data: { id: "solana_So11111111111111111111111111111111111111112" } },
+            quote_token: { data: { id: `solana_${mint}` } },
+            dex: { data: { id: "raydium" } },
+          },
+        }],
+      },
+    },
+    top_holders: { status: 200, data: { data: { attributes: { holders: [] } } } },
+  };
+  const result = normalizeEvidence(raw, mint, new Date("2026-12-03T00:00:00Z"));
+  assert.equal(result.primaryPool.tokenSide, "quote");
+  assert.equal(result.primaryPool.priceUsd, 2);
+  assert.equal(result.primaryPool.priceChanges.m5, null);
+  assert.equal(result.primaryPool.priceChanges.h24, null);
+  assert.equal(result.primaryPool.transactions.h1.buys, 30);
+  assert.equal(result.primaryPool.transactions.h1.buyers, 15);
+});
+
+test("tape analysis labels velocity pace and bot-like flow descriptively", () => {
+  const result = analyzeTape(evidence({
+    effectiveLiquidityUsd: 100_000,
+    primaryPool: {
+      ageHours: 720,
+      priceChanges: { m5: 12, m15: 18, h1: 30, h24: 80 },
+      volumes: { h1: 50_000, h24: 200_000 },
+      transactions: {
+        h1: { buys: 900, sells: 100, buyers: 40, sellers: 60, uniqueTraders: 100 },
+        h24: { buys: 2_000, sells: 1_000, buyers: 500, sellers: 500, uniqueTraders: 800 },
+      },
+    },
+  }));
+  assert.equal(result.velocity, "fast");
+  assert.equal(result.volumePace, 6);
+  assert.equal(result.paceLabel, "accelerating");
+  assert.ok(result.flags.includes("repeat-wallets"));
+  assert.ok(result.flags.includes("count-divergence"));
 });

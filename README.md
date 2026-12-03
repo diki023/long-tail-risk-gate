@@ -11,11 +11,13 @@ RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
 
 The interface uses a simple two-step flow in English or Indonesian: choose a
 token, enter planned capital, then read one plain-language answer with the
-tradability cap, top reasons, next step, a dynamic capital panel, and an
-explicit not-checked list. The capital panel explains maximum loss,
-illustrative low/typical/high buy-plus-sell fee scenarios with break-even
-moves, downside in dollars, size versus cap/liquidity, rough size impact, and
-token context. Fee scenarios are labelled simulations, not live quotes. A realtime “popular now” strip
+tradability cap, top reasons, next step, and question-led analysis sections.
+They separate entry price-shift scenarios, recent trading activity and flow
+quality, market absorption and exit depth, capital downside and break-even,
+and holder/contract pressure with explicit blind spots. Entry scenarios show
+how many fewer tokens a user would receive if price rises before the
+transaction lands. Activity labels are descriptive only, not pump predictions.
+Fee scenarios are labelled simulations, not live quotes. A realtime “popular now” strip
 uses CoinGecko Solana trending pools, filtered and deduplicated server-side;
 popularity is explicitly not presented as safety. Detailed checklist, formula,
 holder, pool, and RPC evidence stays in collapsed sections. Capital scenarios
@@ -62,7 +64,10 @@ mint:
   honeypot status, developer holding, holder count, holder distribution, and
   GT Score.
 - `/onchain/networks/solana/tokens/{address}/pools` for returned pool reserve,
-  volume, creation time, and price change.
+  creation time, and 5m/15m/30m/1h/6h/24h price-change, volume, and
+  buy/sell transaction and wallet-count windows. When the submitted token is
+  the quote side, buy/sell counts are swapped and base-token price-change
+  windows are shown as unavailable rather than inverted.
 - `/onchain/networks/solana/tokens/{address}/top_holders` for ranked holder
   percentages and labels.
 

@@ -1,4 +1,4 @@
-import { estimateTradeCosts, evaluateRisk } from "./risk.js";
+import { analyzeTape, estimateEntry, estimateTradeCosts, evaluateRisk } from "./risk.js";
 
 const presets = {
   bonk: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
@@ -140,7 +140,7 @@ const copy = {
     sizeVsCap: "Size vs cap",
     sizeVsLiquidity: "Size vs liquidity",
     roughImpact: "Rough size impact",
-    impactNote: "Rough 50/50-pool estimate only. Concentrated-pool depth, routing, volatility, MEV, and live slippage can make actual impact higher or lower.",
+    impactNote: "Primary-pool, rough 50/50 constant-product estimate only. Concentrated-pool depth, routing, volatility, MEV, and live slippage can make actual impact higher or lower.",
     contextTitle: "Token context",
     contextLiquidity: "Effective liquidity",
     contextVolume: "24h volume",
@@ -155,6 +155,56 @@ const copy = {
     holderContext: (top10, dev) => `Top 10 holders ${top10} (raw data, may include LP) · Dev ${dev} (deployer only)`,
     checkedScope: "Checked snapshot: liquidity and pool age, 24h volume, holders, authority, honeypot flag, and Token-2022 extensions.",
     notCheckedScope: "Not checked: live buy/sell quote, actual pool fee, transfer tax, LP burn/lock, bundled/insider wallets, and deployer history.",
+    analysisTitle: (amount) => `Analysis for your ${amount}`,
+    focusSmall: "Small-capital focus: price shifts, volatility, and fixed fees matter most. Market depth and holder control still matter.",
+    focusLarge: "Larger-capital focus: market depth, exit capacity, activity quality, and holder control matter most. Price shifts still matter.",
+    blindSpots: "Blind spots: bundle/insider wallets, LP burn/lock, deployer history, and live buy/sell quote are not checked.",
+    entryTitle: "1. If price moves before you enter",
+    entrySummary: (tokens, symbol, velocity) => `Snapshot ≈ ${tokens} ${symbol} · tape ${velocity}`,
+    snapshotPrice: "Snapshot price",
+    snapshotTokens: "Tokens at snapshot",
+    velocity: "Price speed",
+    velocityLabels: { unknown: "unknown", calm: "calm", active: "active", fast: "fast", extreme: "extreme" },
+    entryScenario: (rise, tokens, symbol, fewer) => `Price +${rise}% before fill → ≈ ${tokens} ${symbol} (${fewer}% fewer)`,
+    entrySnapshotScenario: (tokens, symbol) => `Price unchanged → ≈ ${tokens} ${symbol}`,
+    entryNote: "Illustrative snapshot math before pool fees and your own size impact. CoinGecko data can lag the pool; this is not a live Jupiter quote. Example: receiving 4 instead of 10 tokens means fill price rose about +150%.",
+    slippageNote: "Three different things: other traders can move price before your transaction lands; your own order can move the pool; slippage tolerance is only the worst price your wallet accepts before the swap fails.",
+    tapeTitle: "2. Is trading activity heating up or fading?",
+    tapeSummary: (pace, velocity) => `Volume pace ${pace} · price speed ${velocity}`,
+    paceLabels: { unknown: "unknown", accelerating: "accelerating", steady: "steady", fading: "fading" },
+    windowLabels: { m5: "5m", m15: "15m", m30: "30m", h1: "1h", h6: "6h", h24: "24h" },
+    priceChange: "Price",
+    volumeWindow: "Volume",
+    buyTxShare: "Buy tx share (1h)",
+    buyerShare: "Buyer wallet share (1h)",
+    uniqueTraders: "Unique traders (1h)",
+    averageTrade: "Average trade (1h)",
+    txPerTrader: "Tx per trader (1h)",
+    volumePace: "Volume pace vs baseline",
+    tapeFlags: {
+      "repeat-wallets": "Repeat-wallet flow is high; bots or active traders may dominate.",
+      "micro-transactions": "Many tiny trades; possible bump-bot pattern.",
+      "high-turnover": "Volume is very high versus liquidity; churn or wash volume is possible.",
+      "count-divergence": "Buy transaction share and buyer wallet share diverge; a few wallets may be splitting trades.",
+    },
+    tapeNote: "Primary pool only. Descriptive only — not a pump prediction. Buy/sell data here is transaction and wallet counts, not buy/sell USD flow. Unique traders are wallet addresses, not unique people; bots and bundles can rotate wallets.",
+    absorptionTitle: "3. Can this market absorb your size?",
+    absorptionSummary: (capPct, impact) => `${capPct} of tradability cap · rough own impact ${impact}`,
+    sizeVsHourVolume: "Size vs 1h volume",
+    sizeVsDayVolume: "Size vs 24h volume",
+    downsideSectionTitle: "4. What could you lose?",
+    downsideSummary: (amount, drag) => `Maximum loss ${amount} plus fees · illustrative round-trip drag ${drag}`,
+    recoveryNeeded: (pct) => `Needs +${pct}% to recover`,
+    supplyTitle: "5. Who can pressure the price?",
+    supplySummary: (top10, dev) => `Top 10 ${top10} · labeled dev ${dev} · bundle not checked`,
+    holderCountMetric: "Holder count",
+    top10Metric: "Top 10 holders (raw)",
+    devMetric: "Labeled developer",
+    unlabeledMetric: "Largest unlabeled wallet",
+    authorityMetric: "Mint/freeze authority",
+    honeypotMetric: "Honeypot flag",
+    extensionsMetric: "Token-2022 extensions",
+    supplyNote: "Raw top-10 can include LP, exchange, treasury, and contract wallets. Labeled developer holding does not rule out bundled, sniper, or insider wallets.",
     tokenProgram: "Token program / extensions",
     copiedMint: "Token address copied.",
     copiedShare: "Share URL copied.",
@@ -355,7 +405,7 @@ const copy = {
     sizeVsCap: "Modal vs batas",
     sizeVsLiquidity: "Modal vs likuiditas",
     roughImpact: "Dampak ukuran kasar",
-    impactNote: "Hanya perkiraan kasar pool 50/50. Kedalaman pool terkonsentrasi, rute transaksi, volatilitas, MEV, dan slippage nyata bisa membuat dampak sebenarnya lebih tinggi atau lebih rendah.",
+    impactNote: "Hanya perkiraan kasar pool utama 50/50. Kedalaman pool terkonsentrasi, rute transaksi, volatilitas, MEV, dan slippage nyata bisa membuat dampak sebenarnya lebih tinggi atau lebih rendah.",
     contextTitle: "Konteks token",
     contextLiquidity: "Likuiditas efektif",
     contextVolume: "Volume 24 jam",
@@ -370,6 +420,56 @@ const copy = {
     holderContext: (top10, dev) => `10 pemegang terbesar ${top10} (data mentah, bisa termasuk LP) · Pengembang ${dev} (dompet pembuat saja)`,
     checkedScope: "Sudah diperiksa: likuiditas dan usia pool, volume 24 jam, pemegang, otoritas, tanda honeypot, dan ekstensi Token-2022.",
     notCheckedScope: "Belum diperiksa: kuotasi beli/jual langsung, biaya pool sebenarnya, pajak transfer, LP dibakar/dikunci, dompet bundle/orang dalam, dan riwayat pembuat token.",
+    analysisTitle: (amount) => `Analisis untuk modal ${amount} kamu`,
+    focusSmall: "Fokus modal kecil: pergeseran harga, volatilitas, dan biaya tetap paling terasa. Kedalaman pasar dan kontrol pemegang tetap penting.",
+    focusLarge: "Fokus modal lebih besar: kedalaman pasar, kemampuan keluar, kualitas aktivitas, dan kontrol pemegang paling penting. Pergeseran harga tetap penting.",
+    blindSpots: "Titik buta: dompet bundle/orang dalam, LP dibakar/dikunci, riwayat pembuat token, dan kuotasi beli/jual langsung belum diperiksa.",
+    entryTitle: "1. Jika harga bergerak sebelum kamu masuk",
+    entrySummary: (tokens, symbol, velocity) => `Data saat ini ≈ ${tokens} ${symbol} · kecepatan harga ${velocity}`,
+    snapshotPrice: "Harga saat data diambil",
+    snapshotTokens: "Token pada harga saat ini",
+    velocity: "Kecepatan harga",
+    velocityLabels: { unknown: "tidak diketahui", calm: "tenang", active: "aktif", fast: "cepat", extreme: "ekstrem" },
+    entryScenario: (rise, tokens, symbol, fewer) => `Harga naik +${rise}% sebelum transaksi masuk → ≈ ${tokens} ${symbol} (${fewer}% lebih sedikit)`,
+    entrySnapshotScenario: (tokens, symbol) => `Harga tidak berubah → ≈ ${tokens} ${symbol}`,
+    entryNote: "Simulasi dari data saat ini, sebelum biaya pool dan dampak ukuran modal kamu sendiri. Data CoinGecko bisa tertinggal dari pool; ini bukan kuotasi Jupiter langsung. Contoh: menerima 4 dari yang seharusnya 10 token berarti harga saat transaksi masuk naik sekitar +150%.",
+    slippageNote: "Ada tiga hal berbeda: trader lain bisa menggerakkan harga sebelum transaksimu masuk; order kamu sendiri bisa menggerakkan pool; toleransi slippage hanya batas harga terburuk yang diterima dompet sebelum transaksi gagal.",
+    tapeTitle: "2. Aktivitas perdagangan memanas atau melemah?",
+    tapeSummary: (pace, velocity) => `Kecepatan volume ${pace} · kecepatan harga ${velocity}`,
+    paceLabels: { unknown: "tidak diketahui", accelerating: "meningkat", steady: "stabil", fading: "melemah" },
+    windowLabels: { m5: "5 menit", m15: "15 menit", m30: "30 menit", h1: "1 jam", h6: "6 jam", h24: "24 jam" },
+    priceChange: "Harga",
+    volumeWindow: "Volume",
+    buyTxShare: "Porsi transaksi beli (1 jam)",
+    buyerShare: "Porsi dompet pembeli (1 jam)",
+    uniqueTraders: "Trader unik (1 jam)",
+    averageTrade: "Rata-rata transaksi (1 jam)",
+    txPerTrader: "Transaksi per trader (1 jam)",
+    volumePace: "Kecepatan volume vs rata-rata",
+    tapeFlags: {
+      "repeat-wallets": "Arus dompet berulang tinggi; bot atau trader sangat aktif mungkin mendominasi.",
+      "micro-transactions": "Banyak transaksi sangat kecil; mungkin pola bump bot.",
+      "high-turnover": "Volume sangat tinggi dibanding likuiditas; mungkin perputaran cepat atau volume palsu.",
+      "count-divergence": "Porsi transaksi beli dan porsi dompet pembeli berbeda jauh; sedikit dompet mungkin memecah transaksi.",
+    },
+    tapeNote: "Hanya pool utama. Gambaran aktivitas terbaru — bukan prediksi pump. Data beli/jual di sini adalah jumlah transaksi dan dompet, bukan aliran dolar beli/jual. Trader unik berarti alamat dompet unik, bukan orang unik; bot dan bundle bisa berganti dompet.",
+    absorptionTitle: "3. Apakah pasar ini sanggup menampung modal kamu?",
+    absorptionSummary: (capPct, impact) => `${capPct} dari batas likuiditas transaksi · dampak modal sendiri kasar ${impact}`,
+    sizeVsHourVolume: "Modal vs volume 1 jam",
+    sizeVsDayVolume: "Modal vs volume 24 jam",
+    downsideSectionTitle: "4. Berapa yang bisa kamu rugikan?",
+    downsideSummary: (amount, drag) => `Rugi maksimal ${amount} ditambah biaya · simulasi biaya beli+jual ${drag}`,
+    recoveryNeeded: (pct) => `Butuh naik +${pct}% untuk pulih`,
+    supplyTitle: "5. Siapa yang bisa menekan harga?",
+    supplySummary: (top10, dev) => `10 terbesar ${top10} · pengembang terlabel ${dev} · bundle belum diperiksa`,
+    holderCountMetric: "Jumlah pemegang",
+    top10Metric: "10 pemegang terbesar (data mentah)",
+    devMetric: "Pengembang terlabel",
+    unlabeledMetric: "Dompet terbesar tanpa label",
+    authorityMetric: "Otoritas mint/freeze",
+    honeypotMetric: "Tanda honeypot",
+    extensionsMetric: "Ekstensi Token-2022",
+    supplyNote: "Data mentah 10 terbesar bisa mencakup LP, bursa, kas proyek, dan dompet kontrak. Kepemilikan pengembang terlabel tidak meniadakan dompet bundle, sniper, atau orang dalam.",
     tokenProgram: "Program token / ekstensi",
     copiedMint: "Alamat token disalin.",
     copiedShare: "URL disalin.",
@@ -509,6 +609,18 @@ function price(value) {
   }).format(value);
 }
 
+function tokenAmount(value) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return t("unavailable");
+  return new Intl.NumberFormat(locale(), {
+    maximumSignificantDigits: value >= 1000 ? 6 : 5,
+  }).format(value);
+}
+
+function signedPercent(value) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return t("unavailable");
+  return `${value > 0 ? "+" : ""}${decimal(value, 1)}%`;
+}
+
 function percent(value) {
   return value === null || value === undefined || !Number.isFinite(value)
     ? t("unavailable")
@@ -620,7 +732,6 @@ function applyLanguage() {
     "#limit-title": "limitTitle",
     "#snapshot-title": "snapshotTitle",
     "#holders-title": "holdersTitle",
-    "#not-checked-title": "notCheckedTitle",
     "#holder-note": "holderNote",
     "#copy-mint": "copyMint",
     "#mint-explorer": "openSolscan",
@@ -889,9 +1000,157 @@ function renderCapitalPanel(evidence, evaluation) {
     evaluation.suggestedMaxUsd,
   );
   if (!estimate) return;
+  const tape = analyzeTape(evidence);
+  const entry = estimateEntry(
+    currentCapital,
+    evidence.primaryPool?.priceUsd ?? evidence.priceUsd,
+  );
+  const symbol = evidence.symbol || "token";
+  const velocityLabel = t("velocityLabels")[tape.velocity];
+  const paceLabel = t("paceLabels")[tape.paceLabel];
+  const impact =
+    estimate.roughSizeImpactPct === null
+      ? t("unavailable")
+      : estimate.roughSizeImpactPct < 0.1
+        ? `<${decimal(0.1, 1)}%`
+        : `${decimal(estimate.roughSizeImpactPct)}%`;
+  const capPct =
+    estimate.pctOfCap === null ? t("unavailable") : `${decimal(estimate.pctOfCap, 1)}%`;
+
   document.querySelector("#capital-panel-title").textContent =
-    t("capitalPanelTitle", money(currentCapital));
+    t("analysisTitle", money(currentCapital));
   document.querySelector("#capital-panel-badge").textContent = t("simulationBadge");
+  document.querySelector("#analysis-focus").textContent =
+    currentCapital < 500 || (estimate.pctOfCap !== null && estimate.pctOfCap <= 25)
+      ? t("focusSmall")
+      : t("focusLarge");
+  document.querySelector("#blind-spots-strip").textContent = t("blindSpots");
+
+  document.querySelector("#entry-title").textContent = t("entryTitle");
+  document.querySelector("#entry-summary").textContent = entry
+    ? t("entrySummary", tokenAmount(entry.snapshotTokens), symbol, velocityLabel)
+    : t("unavailable");
+  setDefinitionList("#entry-metrics", [
+    [t("snapshotPrice"), price(entry?.snapshotPriceUsd)],
+    [
+      t("snapshotTokens"),
+      entry ? `${tokenAmount(entry.snapshotTokens)} ${symbol}` : t("unavailable"),
+    ],
+    [t("velocity"), velocityLabel],
+    [t("roughImpact"), impact],
+  ]);
+  document.querySelector("#entry-scenarios").replaceChildren(
+    ...(entry?.scenarios ?? []).map((scenario) => {
+      const row = el("div", "entry-row");
+      row.append(
+        el(
+          "span",
+          "",
+          scenario.priceRisePct === 0
+            ? t("entrySnapshotScenario", tokenAmount(scenario.tokens), symbol)
+            : t(
+                "entryScenario",
+                decimal(scenario.priceRisePct, 0),
+                tokenAmount(scenario.tokens),
+                symbol,
+                decimal(scenario.fewerPct, 1),
+              ),
+        ),
+        el("strong", "", price(scenario.fillPriceUsd)),
+      );
+      return row;
+    }),
+  );
+  document.querySelector("#entry-note").textContent = t("entryNote");
+  document.querySelector("#slippage-note").textContent = t("slippageNote");
+
+  document.querySelector("#tape-title").textContent = t("tapeTitle");
+  document.querySelector("#tape-summary").textContent =
+    t("tapeSummary", paceLabel, velocityLabel);
+  const windows = ["m5", "m15", "m30", "h1", "h6", "h24"];
+  document.querySelector("#tape-windows").replaceChildren(
+    ...windows.map((window) => {
+      const card = el("div", "tape-card");
+      const change = evidence.primaryPool?.priceChanges?.[window];
+      const volume = evidence.primaryPool?.volumes?.[window];
+      card.append(
+        el("span", "", t("windowLabels")[window]),
+        el("strong", change > 0 ? "positive" : change < 0 ? "negative" : "", signedPercent(change)),
+        el("small", "", `${t("volumeWindow")} ${money(volume, true)}`),
+      );
+      return card;
+    }),
+  );
+  setDefinitionList("#tape-metrics", [
+    [t("volumePace"), tape.volumePace === null ? t("unavailable") : `${decimal(tape.volumePace)}× · ${paceLabel}`],
+    [t("buyTxShare"), tape.h1.buyTxSharePct === null ? t("unavailable") : `${decimal(tape.h1.buyTxSharePct, 1)}%`],
+    [t("buyerShare"), tape.h1.buyerSharePct === null ? t("unavailable") : `${decimal(tape.h1.buyerSharePct, 1)}%`],
+    [t("uniqueTraders"), tape.h1.uniqueTraders?.toLocaleString(locale()) ?? t("unavailable")],
+    [t("averageTrade"), money(tape.h1.averageTradeUsd)],
+    [t("txPerTrader"), tape.h1.txPerTrader === null ? t("unavailable") : decimal(tape.h1.txPerTrader, 1)],
+  ]);
+  const flagText = tape.flags.map((flag) => t("tapeFlags")[flag]).join(" ");
+  document.querySelector("#tape-note").textContent =
+    `${flagText ? `${flagText} ` : ""}${t("tapeNote")}`;
+
+  document.querySelector("#absorption-title").textContent = t("absorptionTitle");
+  document.querySelector("#absorption-summary").textContent =
+    t("absorptionSummary", capPct, impact);
+  const hourVolume = evidence.primaryPool?.volumes?.h1;
+  const fdvLiquidity =
+    evidence.fdvUsd && evidence.effectiveLiquidityUsd
+      ? evidence.fdvUsd / evidence.effectiveLiquidityUsd
+      : null;
+  const marketCapFdv =
+    evidence.marketCapUsd && evidence.fdvUsd
+      ? (evidence.marketCapUsd / evidence.fdvUsd) * 100
+      : null;
+  setDefinitionList("#size-market", [
+    [t("sizeVsCap"), capPct],
+    [
+      t("sizeVsLiquidity"),
+      estimate.pctOfLiquidity === null
+        ? t("unavailable")
+        : `${decimal(estimate.pctOfLiquidity)}%`,
+    ],
+    [t("roughImpact"), impact],
+    [
+      t("sizeVsHourVolume"),
+      hourVolume ? `${decimal((currentCapital / hourVolume) * 100, 1)}%` : t("unavailable"),
+    ],
+    [
+      t("sizeVsDayVolume"),
+      evidence.volumeH24Usd
+        ? `${decimal((currentCapital / evidence.volumeH24Usd) * 100, 1)}%`
+        : t("unavailable"),
+    ],
+    [t("contextLiquidity"), money(evidence.effectiveLiquidityUsd, true)],
+    [t("contextVolume"), money(evidence.volumeH24Usd, true)],
+    [
+      t("primaryPool"),
+      `${evidence.primaryPool?.dex || t("unavailable")} · ${age(evidence.primaryPool?.ageHours)}`,
+    ],
+    [
+      t("contextFdvLiquidity"),
+      fdvLiquidity === null ? t("unavailable") : `${decimal(fdvLiquidity, 1)}×`,
+    ],
+    [
+      t("marketCap"),
+      marketCapFdv === null
+        ? money(evidence.marketCapUsd, true)
+        : `${money(evidence.marketCapUsd, true)} · ${decimal(marketCapFdv, 1)}% FDV`,
+    ],
+  ]);
+  document.querySelector("#impact-note").textContent = t("impactNote");
+
+  document.querySelector("#downside-section-title").textContent =
+    t("downsideSectionTitle");
+  const typical = estimate.scenarios[1];
+  document.querySelector("#downside-summary").textContent = t(
+    "downsideSummary",
+    money(currentCapital),
+    `${decimal(estimate.scenarios[0].costPct, 1)}%–${decimal(estimate.scenarios[2].costPct, 1)}%`,
+  );
   document.querySelector("#max-loss-line").textContent =
     t("maxLossLine", money(currentCapital));
   const warning = document.querySelector("#small-capital-warning");
@@ -932,7 +1191,6 @@ function renderCapitalPanel(evidence, evaluation) {
     }),
   );
   document.querySelector("#cost-note").textContent = t("costNote");
-
   document.querySelector("#downside-title").textContent = t("downsideTitle");
   document.querySelector("#downside-grid").replaceChildren(
     ...estimate.downside.map((item) => {
@@ -944,89 +1202,41 @@ function renderCapitalPanel(evidence, evaluation) {
           "",
           item.dropPct === 100
             ? t("downsideTotal", money(item.lossUsd))
-            : t("downsideLeft", money(item.lossUsd), money(item.remainingUsd)),
+            : `${t("downsideLeft", money(item.lossUsd), money(item.remainingUsd))} · ${t("recoveryNeeded", decimal(item.recoveryPct, 0))}`,
         ),
       );
       return card;
     }),
   );
 
-  document.querySelector("#size-market-title").textContent = t("sizeMarketTitle");
-  const impact =
-    estimate.roughSizeImpactPct === null
-      ? t("unavailable")
-      : estimate.roughSizeImpactPct < 0.1
-        ? `<${decimal(0.1, 1)}%`
-        : `${decimal(estimate.roughSizeImpactPct)}%`;
-  setDefinitionList("#size-market", [
-    [
-      t("sizeVsCap"),
-      estimate.pctOfCap === null ? t("unavailable") : `${decimal(estimate.pctOfCap, 1)}%`,
-    ],
-    [
-      t("sizeVsLiquidity"),
-      estimate.pctOfLiquidity === null
-        ? t("unavailable")
-        : `${decimal(estimate.pctOfLiquidity)}%`,
-    ],
-    [t("roughImpact"), impact],
-  ]);
-  document.querySelector("#impact-note").textContent = t("impactNote");
-
-  document.querySelector("#context-title").textContent = t("contextTitle");
-  const fdvLiquidity =
-    evidence.fdvUsd && evidence.effectiveLiquidityUsd
-      ? evidence.fdvUsd / evidence.effectiveLiquidityUsd
-      : null;
-  const move = evidence.primaryPool?.priceChangeH24;
-  const contextRows = [
-    [
-      t("contextLiquidity"),
-      money(evidence.effectiveLiquidityUsd, true),
-      t(
-        "primaryPoolContext",
-        evidence.primaryPool?.dex || t("unavailable"),
-        age(evidence.primaryPool?.ageHours),
-      ),
-    ],
-    [
-      t("contextVolume"),
-      money(evidence.volumeH24Usd, true),
-      evaluation.vlToken === null
-        ? t("unavailable")
-        : t("volumeLiquidityContext", decimal(evaluation.vlToken)),
-    ],
-    [
-      t("contextFdvLiquidity"),
-      fdvLiquidity === null ? t("unavailable") : `${decimal(fdvLiquidity, 1)}×`,
-      fdvLiquidity !== null && fdvLiquidity > 20
-        ? t("thinContext")
-        : t("valuationContext"),
-    ],
-    [
-      t("contextMove"),
-      move === null || move === undefined
-        ? t("unavailable")
-        : `${move > 0 ? "+" : ""}${decimal(move, 1)}%`,
-      t("volatilityContext"),
-    ],
-    [
-      t("contextHolders"),
-      evidence.holderCount?.toLocaleString(locale()) || t("unavailable"),
-      t(
-        "holderContext",
-        percent(evidence.holderDistribution.top10),
-        percent(evidence.developerHoldingPercentage),
-      ),
-    ],
-  ];
-  document.querySelector("#context-grid").replaceChildren(
-    ...contextRows.map(([label, value, note]) => {
-      const item = el("div");
-      item.append(el("dt", "", label), el("dd", "", value), el("span", "", note));
-      return item;
-    }),
+  document.querySelector("#supply-title").textContent = t("supplyTitle");
+  document.querySelector("#supply-summary").textContent = t(
+    "supplySummary",
+    percent(evidence.holderDistribution.top10),
+    percent(evidence.developerHoldingPercentage),
   );
+  const authority = authorityState(evidence);
+  const extensions = evidence.solanaRpc?.extensions ?? [];
+  setDefinitionList("#supply-metrics", [
+    [t("holderCountMetric"), evidence.holderCount?.toLocaleString(locale()) ?? t("unavailable")],
+    [t("top10Metric"), percent(evidence.holderDistribution.top10)],
+    [t("devMetric"), percent(evidence.developerHoldingPercentage)],
+    [t("unlabeledMetric"), percent(evidence.unlabeledMaxHolder)],
+    [
+      t("authorityMetric"),
+      authority === "active"
+        ? t("active")
+        : authority === "none"
+          ? t("noneObserved")
+          : t("unknown"),
+    ],
+    [t("honeypotMetric"), localizedBoolean(evidence.honeypot)],
+    [
+      t("extensionsMetric"),
+      extensions.length ? extensions.join(", ") : t("noneDetected"),
+    ],
+  ]);
+  document.querySelector("#supply-note").textContent = t("supplyNote");
   document.querySelector("#checked-scope").textContent = t("checkedScope");
   document.querySelector("#not-checked-scope").textContent = t("notCheckedScope");
 }
@@ -1149,9 +1359,6 @@ function renderCapBars(evidence, evaluation) {
   );
   document.querySelector("#formula-note").textContent =
     `${bindingArithmetic(evidence, evaluation)}. ${t("formulaNote")}`;
-  document.querySelector("#not-checked-list").replaceChildren(
-    ...t("notCheckedItems").map((item) => el("li", "", item)),
-  );
 }
 
 function renderHolders(evidence) {

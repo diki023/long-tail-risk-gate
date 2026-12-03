@@ -150,30 +150,80 @@
 
           <section class="capital-panel" aria-labelledby="capital-panel-title">
             <div class="capital-panel-head">
-              <h3 id="capital-panel-title">What this amount means</h3>
+              <div>
+                <h3 id="capital-panel-title">Analysis for your capital</h3>
+                <p id="analysis-focus" class="analysis-focus"></p>
+              </div>
               <span id="capital-panel-badge" class="simulation-badge">Illustrative · Not a quote</span>
             </div>
-            <p id="max-loss-line" class="max-loss-line"></p>
-            <p id="small-capital-warning" class="small-capital-warning" hidden></p>
+            <p id="blind-spots-strip" class="blind-spots-strip"></p>
 
-            <h4 id="cost-title">Illustrative buy + sell cost</h4>
-            <div id="cost-scenarios" class="cost-scenarios"></div>
-            <p id="cost-note" class="card-note"></p>
+            <details id="entry-section" class="analysis-section" open>
+              <summary>
+                <span id="entry-title">1. If price moves before you enter</span>
+                <small id="entry-summary"></small>
+              </summary>
+              <div class="analysis-body">
+                <dl id="entry-metrics" class="metric-grid"></dl>
+                <div id="entry-scenarios" class="entry-scenarios"></div>
+                <p id="entry-note" class="card-note"></p>
+                <p id="slippage-note" class="card-note"></p>
+              </div>
+            </details>
 
-            <h4 id="downside-title">If the price drops</h4>
-            <div id="downside-grid" class="downside-grid"></div>
+            <details id="tape-section" class="analysis-section" open>
+              <summary>
+                <span id="tape-title">2. Is trading activity heating up or fading?</span>
+                <small id="tape-summary"></small>
+              </summary>
+              <div class="analysis-body">
+                <div id="tape-windows" class="tape-windows"></div>
+                <dl id="tape-metrics" class="metric-grid"></dl>
+                <p id="tape-note" class="card-note"></p>
+              </div>
+            </details>
 
-            <h4 id="size-market-title">Your size vs market</h4>
-            <div id="size-market" class="size-market"></div>
-            <p id="impact-note" class="card-note"></p>
+            <details id="absorption-section" class="analysis-section" open>
+              <summary>
+                <span id="absorption-title">3. Can this market absorb your size?</span>
+                <small id="absorption-summary"></small>
+              </summary>
+              <div class="analysis-body">
+                <dl id="size-market" class="metric-grid"></dl>
+                <p id="impact-note" class="card-note"></p>
+              </div>
+            </details>
 
-            <h4 id="context-title">Token context</h4>
-            <dl id="context-grid" class="context-grid"></dl>
+            <details id="downside-section" class="analysis-section">
+              <summary>
+                <span id="downside-section-title">4. What could you lose?</span>
+                <small id="downside-summary"></small>
+              </summary>
+              <div class="analysis-body">
+                <p id="max-loss-line" class="max-loss-line"></p>
+                <p id="small-capital-warning" class="small-capital-warning" hidden></p>
+                <h4 id="cost-title">Illustrative buy + sell cost</h4>
+                <div id="cost-scenarios" class="cost-scenarios"></div>
+                <p id="cost-note" class="card-note"></p>
+                <h4 id="downside-title">If the price drops</h4>
+                <div id="downside-grid" class="downside-grid"></div>
+              </div>
+            </details>
 
-            <div class="scope-box">
-              <p id="checked-scope"></p>
-              <p id="not-checked-scope"></p>
-            </div>
+            <details id="supply-section" class="analysis-section" open>
+              <summary>
+                <span id="supply-title">5. Who can pressure the price?</span>
+                <small id="supply-summary"></small>
+              </summary>
+              <div class="analysis-body">
+                <dl id="supply-metrics" class="metric-grid"></dl>
+                <p id="supply-note" class="card-note"></p>
+                <div class="scope-box">
+                  <p id="checked-scope"></p>
+                  <p id="not-checked-scope"></p>
+                </div>
+              </div>
+            </details>
           </section>
 
           <div class="answer-actions">
@@ -200,10 +250,6 @@
             <section class="snapshot">
               <h3 id="snapshot-title">Token snapshot</h3>
               <dl id="kpi-strip" class="kpi-strip"></dl>
-            </section>
-            <section class="snapshot not-checked">
-              <h3 id="not-checked-title">Not checked</h3>
-              <ul id="not-checked-list"></ul>
             </section>
             <section class="snapshot">
               <h3 id="holders-title">Who holds the token?</h3>

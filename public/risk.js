@@ -60,18 +60,79 @@ export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
   const holders =
     raw?.top_holders?.data?.data?.attributes?.holders ?? [];
 
+  const windows = ["m5", "m15", "m30", "h1", "h6", "h24"];
+  const relationshipMint = (value) => {
+    const id = value?.data?.id;
+    return typeof id === "string" && id.includes("_")
+      ? id.slice(id.indexOf("_") + 1)
+      : null;
+  };
+  const orientChange = (value, tokenSide) =>
+    // CoinGecko pool price_change_percentage describes the base token.
+    // Do not invert it for a quote-side token; that would fabricate its USD move.
+    tokenSide === "base" ? toNumber(value) : null;
   const poolRows = pools
     .map((pool) => {
       const attrs = pool?.attributes ?? {};
+      const baseMint = relationshipMint(pool?.relationships?.base_token);
+      const quoteMint = relationshipMint(pool?.relationships?.quote_token);
+      const tokenSide = baseMint === mint ? "base" : quoteMint === mint ? "quote" : null;
+      const priceChanges = Object.fromEntries(
+        windows.map((window) => [
+          window,
+          orientChange(attrs.price_change_percentage?.[window], tokenSide),
+        ]),
+      );
+      const volumes = Object.fromEntries(
+        windows.map((window) => [window, toNumber(attrs.volume_usd?.[window])]),
+      );
+      const transactions = Object.fromEntries(
+        windows.map((window) => {
+          const row = attrs.transactions?.[window] ?? {};
+          const buys = toNumber(row.buys);
+          const sells = toNumber(row.sells);
+          const buyers = toNumber(row.buyers);
+          const sellers = toNumber(row.sellers);
+          return [
+            window,
+            tokenSide === "quote"
+              ? {
+                  buys: sells,
+                  sells: buys,
+                  buyers: sellers,
+                  sellers: buyers,
+                  uniqueTraders: toNumber(row.unique_traders),
+                }
+              : {
+                  buys,
+                  sells,
+                  buyers,
+                  sellers,
+                  uniqueTraders: toNumber(row.unique_traders),
+                },
+          ];
+        }),
+      );
       return {
         name: attrs.name ?? null,
         address: attrs.address ?? null,
         dex: pool?.relationships?.dex?.data?.id ?? null,
+        baseMint,
+        quoteMint,
+        tokenSide,
         reserveUsd: toNumber(attrs.reserve_in_usd),
-        volumeH24Usd: toNumber(attrs.volume_usd?.h24),
+        volumeH24Usd: volumes.h24,
+        volumes,
+        priceChanges,
+        transactions,
+        priceUsd: toNumber(
+          tokenSide === "quote"
+            ? attrs.quote_token_price_usd
+            : attrs.base_token_price_usd,
+        ),
         createdAt: attrs.pool_created_at ?? null,
         ageHours: ageHours(attrs.pool_created_at, now),
-        priceChangeH24: toNumber(attrs.price_change_percentage?.h24),
+        priceChangeH24: priceChanges.h24,
       };
     })
     .filter((pool) => pool.reserveUsd !== null);
@@ -472,11 +533,131 @@ export function estimateTradeCosts(plannedCapitalUsd, effectiveLiquidityUsd, tra
       dropPct,
       lossUsd: planned * dropPct / 100,
       remainingUsd: planned * (1 - dropPct / 100),
+      recoveryPct: dropPct >= 100 ? null : (dropPct / (100 - dropPct)) * 100,
     })),
     pctOfCap: cap && cap > 0 ? (planned / cap) * 100 : null,
     pctOfLiquidity: liquidity && liquidity > 0 ? (planned / liquidity) * 100 : null,
     roughSizeImpactPct:
       liquidity && liquidity > 0 ? (planned / (liquidity / 2 + planned)) * 100 : null,
     smallCapital: planned <= 25 || scenarios[2].costPct >= 3,
+  };
+}
+
+export function estimateEntry(plannedCapitalUsd, snapshotPriceUsd) {
+  const planned = toNumber(plannedCapitalUsd);
+  const price = toNumber(snapshotPriceUsd);
+  if (planned === null || planned <= 0 || price === null || price <= 0) return null;
+  const snapshotTokens = planned / price;
+  return {
+    plannedCapitalUsd: planned,
+    snapshotPriceUsd: price,
+    snapshotTokens,
+    scenarios: [0, 10, 25, 50, 100, 150].map((priceRisePct) => ({
+      priceRisePct,
+      fillPriceUsd: price * (1 + priceRisePct / 100),
+      tokens: snapshotTokens / (1 + priceRisePct / 100),
+      pctOfSnapshot: 100 / (1 + priceRisePct / 100),
+      fewerPct: (1 - 1 / (1 + priceRisePct / 100)) * 100,
+    })),
+  };
+}
+
+export function analyzeTape(evidence) {
+  const pool = evidence?.primaryPool ?? null;
+  const changes = pool?.priceChanges ?? {};
+  const volumes = pool?.volumes ?? {};
+  const transactions = pool?.transactions ?? {};
+  const m5 = toNumber(changes.m5);
+  const m15 = toNumber(changes.m15);
+  const h1Change = toNumber(changes.h1);
+  let velocity = "unknown";
+  if (m5 !== null || m15 !== null || h1Change !== null) {
+    velocity = "calm";
+    if (
+      (m5 !== null && Math.abs(m5) >= 3) ||
+      (h1Change !== null && Math.abs(h1Change) >= 10)
+    ) velocity = "active";
+    if (
+      (m5 !== null && Math.abs(m5) >= 10) ||
+      (m15 !== null && Math.abs(m15) >= 20)
+    ) velocity = "fast";
+    if (
+      (m5 !== null && Math.abs(m5) >= 25) ||
+      (m15 !== null && Math.abs(m15) >= 40)
+    ) velocity = "extreme";
+  }
+
+  const age = toNumber(pool?.ageHours);
+  const volumeH1 = toNumber(volumes.h1);
+  const volumeH24 = toNumber(volumes.h24);
+  const baselineHours = age === null ? null : Math.min(Math.max(age, 0), 24);
+  const volumePace =
+    volumeH1 !== null && volumeH24 !== null && volumeH24 > 0 && baselineHours >= 1
+      ? (volumeH1 * baselineHours) / volumeH24
+      : null;
+  const paceLabel =
+    volumePace === null
+      ? "unknown"
+      : volumePace > 2.5
+        ? "accelerating"
+        : volumePace < 0.3
+          ? "fading"
+          : "steady";
+
+  const flow = (window) => {
+    const row = transactions[window] ?? {};
+    const buys = toNumber(row.buys);
+    const sells = toNumber(row.sells);
+    const buyers = toNumber(row.buyers);
+    const sellers = toNumber(row.sellers);
+    const uniqueTraders = toNumber(row.uniqueTraders);
+    const txCount = buys !== null && sells !== null ? buys + sells : null;
+    const walletCount = buyers !== null && sellers !== null ? buyers + sellers : null;
+    const volume = toNumber(volumes[window]);
+    return {
+      buys,
+      sells,
+      buyers,
+      sellers,
+      uniqueTraders,
+      txCount,
+      buyTxSharePct: txCount ? (buys / txCount) * 100 : null,
+      buyerSharePct: walletCount ? (buyers / walletCount) * 100 : null,
+      txPerTrader:
+        txCount !== null && uniqueTraders ? txCount / uniqueTraders : null,
+      averageTradeUsd: volume !== null && txCount ? volume / txCount : null,
+    };
+  };
+  const h1 = flow("h1");
+  const h24 = flow("h24");
+  const liquidity = toNumber(evidence?.effectiveLiquidityUsd);
+  const turnoverH24 =
+    volumeH24 !== null && liquidity ? volumeH24 / liquidity : null;
+  const flags = [];
+  if (
+    (h1.txPerTrader !== null && h1.txPerTrader > 5) ||
+    (h24.txPerTrader !== null && h24.txPerTrader > 10)
+  ) flags.push("repeat-wallets");
+  if (
+    h1.averageTradeUsd !== null &&
+    h1.averageTradeUsd < 20 &&
+    h1.txCount !== null &&
+    h1.txCount >= 50
+  ) flags.push("micro-transactions");
+  if (turnoverH24 !== null && turnoverH24 > 10) flags.push("high-turnover");
+  if (
+    h1.buyTxSharePct !== null &&
+    h1.buyerSharePct !== null &&
+    Math.abs(h1.buyTxSharePct - h1.buyerSharePct) >= 20
+  ) flags.push("count-divergence");
+
+  return {
+    velocity,
+    volumePace,
+    paceLabel,
+    h1,
+    h24,
+    turnoverH24,
+    flags,
   };
 }
