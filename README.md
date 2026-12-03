@@ -2,6 +2,8 @@
 
 Pre-trade risk and position sizing for Solana long-tail tokens.
 
+Live demo: https://long-tail-risk-gate.vercel.app
+
 Enter a Solana token mint and planned capital in USD. The app uses CoinGecko
 pool, liquidity, volume, holder, and token-security data plus direct Solana
 RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
