@@ -282,7 +282,7 @@ const copy = {
     holderCount: "Jumlah pemegang",
     rest: "Sisanya",
     holderNote: "Data pemegang mentah bisa mencakup pool likuiditas, bursa, kas proyek, dan dompet kontrak.",
-    holdersCaveat: "Akun tanpa label bisa berupa vault pool DEX atau akun program; jangan anggap semuanya dompet orang dalam.",
+    holdersCaveat: "Akun tanpa label bisa berupa brankas pool DEX atau akun program; jangan anggap semuanya dompet orang dalam.",
     copiedMint: "Alamat token disalin.",
     copiedShare: "URL disalin.",
     copiedBrief: "Ringkasan disalin.",
@@ -647,7 +647,7 @@ function localizeReason(text) {
     "Token-level volume was missing, so primary-pool volume was used.": "Volume tingkat token tidak tersedia, jadi volume pool utama yang dipakai.",
     "Liquidity is fragmented across returned pools.": "Likuiditas tersebar di beberapa pool yang ditemukan.",
     "Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors sizing.": "Cadangan pool utama melebihi total cadangan tingkat token; angka yang lebih kecil dipakai untuk batas modal.",
-    "Raw holder concentration can include LP, exchange, treasury, and contract wallets.": "Konsentrasi pemegang mentah bisa mencakup LP, bursa, kas proyek, dan dompet kontrak.",
+    "Raw holder concentration can include LP, exchange, treasury, and contract wallets.": "Konsentrasi pemegang mentah bisa mencakup pool likuiditas, bursa, kas proyek, dan dompet kontrak.",
   };
   return reasons[text] || text;
 }
