@@ -164,9 +164,50 @@
               <dl id="glossary-list" class="glossary-list"></dl>
             </details>
 
-            <details id="full-detail-details" class="full-detail-details">
-              <summary id="full-detail-summary">Full check details (5 sections)</summary>
-              <div class="full-detail-body">
+
+
+          </section>
+
+          <div class="answer-actions">
+            <button id="copy-brief" class="text-button" type="button">Copy summary</button>
+            <button id="copy-share" class="text-button" type="button">Copy share URL</button>
+            <button id="refresh-button" class="text-button" type="button">Refresh data</button>
+          </div>
+        </article>
+
+        <details id="why-details" class="panel accordion">
+          <summary id="why-summary">Why this result?</summary>
+          <div class="accordion-body">
+            <div id="grouped-reasons" class="grouped-reasons"></div>
+            <div class="why-grid">
+              <section>
+                <h3 id="checklist-title">Simple checklist</h3>
+                <div id="risk-checklist" class="checklist"></div>
+              </section>
+              <section>
+                <h3 id="limit-title">What set the limit?</h3>
+                <div id="cap-bars" class="cap-bars"></div>
+                <p id="formula-note" class="card-note"></p>
+              </section>
+            </div>
+
+          </div>
+        </details>
+
+        <details class="panel accordion">
+          <summary id="advanced-summary">Advanced details & proof</summary>
+          <div class="accordion-body">
+            <div class="advanced-actions">
+              <button id="copy-mint" class="text-button" type="button">Copy token address</button>
+              <a id="mint-explorer" class="text-button" href="#" target="_blank" rel="noreferrer">Open in Solscan ↗</a>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Evidence tabs">
+              <button id="tab-market-button" type="button" role="tab" aria-selected="true" data-tab="market">Numbers</button>
+              <button id="tab-pools-button" type="button" role="tab" aria-selected="false" data-tab="pools">Trading markets</button>
+              <button id="tab-holders-button" type="button" role="tab" aria-selected="false" data-tab="holders">Largest wallets</button>
+              <button id="tab-audit-button" type="button" role="tab" aria-selected="false" data-tab="audit">Check evidence</button>
+            </div>
+            <div id="tab-market" class="tab-panel">
             <details id="entry-section" class="analysis-section">
               <summary>
                 <span id="entry-title">1. If price moves before you enter</span>
@@ -233,59 +274,22 @@
               <p id="checked-scope"></p>
               <p id="not-checked-scope"></p>
             </div>
-              </div>
-            </details>
-          </section>
-
-          <div class="answer-actions">
-            <button id="copy-brief" class="text-button" type="button">Copy summary</button>
-            <button id="copy-share" class="text-button" type="button">Copy share URL</button>
-            <button id="refresh-button" class="text-button" type="button">Refresh data</button>
-          </div>
-        </article>
-
-        <details id="why-details" class="panel accordion">
-          <summary id="why-summary">Why this result?</summary>
-          <div class="accordion-body">
-            <div class="why-grid">
-              <section>
-                <h3 id="checklist-title">Simple checklist</h3>
-                <div id="risk-checklist" class="checklist"></div>
-              </section>
-              <section>
-                <h3 id="limit-title">What set the limit?</h3>
-                <div id="cap-bars" class="cap-bars"></div>
-                <p id="formula-note" class="card-note"></p>
-              </section>
-            </div>
             <section class="snapshot">
               <h3 id="snapshot-title">Token snapshot</h3>
               <dl id="kpi-strip" class="kpi-strip"></dl>
             </section>
-            <section class="snapshot">
+            </div>
+            <div id="tab-pools" class="tab-panel" hidden></div>
+            <div id="tab-holders" class="tab-panel" hidden>
+            <section class="snapshot holders-overview">
               <h3 id="holders-title">Who holds the token?</h3>
               <div id="holder-bar" class="holder-bar" aria-label="Holder distribution"></div>
               <div id="holder-legend" class="holder-legend"></div>
               <dl id="holder-callouts" class="callout-list"></dl>
               <p id="holder-note" class="card-note"></p>
             </section>
-          </div>
-        </details>
-
-        <details class="panel accordion">
-          <summary id="advanced-summary">Advanced details & proof</summary>
-          <div class="accordion-body">
-            <div class="advanced-actions">
-              <button id="copy-mint" class="text-button" type="button">Copy token address</button>
-              <a id="mint-explorer" class="text-button" href="#" target="_blank" rel="noreferrer">Open in Solscan ↗</a>
+              <div id="holder-table"></div>
             </div>
-            <div class="tabs" role="tablist" aria-label="Evidence tabs">
-              <button id="tab-pools-button" type="button" role="tab" aria-selected="true" data-tab="pools">Top pools</button>
-              <button id="tab-holders-button" type="button" role="tab" aria-selected="false" data-tab="holders">Top holders</button>
-              <button id="tab-audit-button" type="button" role="tab" aria-selected="false" data-tab="audit">Data & RPC</button>
-            </div>
-            <div id="tab-pools" class="tab-panel"></div>
-            <div id="tab-holders" class="tab-panel" hidden></div>
             <div id="tab-audit" class="tab-panel" hidden>
               <div class="audit-grid">
                 <div class="audit-card">
@@ -301,7 +305,6 @@
                   <dl id="solana-evidence" class="evidence-list"></dl>
                 </div>
               </div>
-              <div id="raw-reasons" class="raw-reasons"></div>
               <p id="source-line" class="source-line"></p>
             </div>
           </div>

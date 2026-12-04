@@ -37,12 +37,17 @@ const copy = {
     copySummary: "Copy summary",
     copyShare: "Copy share URL",
     refresh: "Refresh data",
-    whySummary: "All reasons",
-    advancedSummary: "Technical evidence",
-    checklistTitle: "Simple checklist",
-    limitTitle: "What set the limit?",
-    snapshotTitle: "Token snapshot",
-    holdersTitle: "Who holds the token?",
+    whySummary: "Why this rating",
+    whySummaryCounts: (serious, caution, limits) => `Why this rating · ${serious} serious · ${caution} caution · ${limits} data limits`,
+    turnoverReason: (token, pool) => `Trading value is far larger than the money available for trading (${token} for the token, ${pool} for the main market). Price can move sharply, and fast or bot-driven trading may be involved.`,
+    revoked: "Revoked",
+    classicToken: "Standard Solana token",
+    token2022: "Token-2022",
+    advancedSummary: "Market data & check evidence",
+    checklistTitle: "Main checks",
+    limitTitle: "How the market limit is calculated",
+    snapshotTitle: "Token numbers",
+    holdersTitle: "How holdings are spread",
     copyMint: "Copy token address",
     footerData: "Data: CoinGecko · Checked directly on Solana",
     footerNote: "Estimate only — not a price prediction or safety guarantee.",
@@ -85,39 +90,39 @@ const copy = {
     reasonExtensionCheck: "This token has a special transfer rule that needs checking before buying.",
     reasonReference: "This token has deep, active markets compared with long-tail tokens.",
     reasonMissing: "Some important market data is missing, so the result is less certain.",
-    hardGates: "Main safety checks",
-    context: "Other signals",
-    mintAccount: "Token account",
+    hardGates: "Serious-risk checks",
+    context: "Market context",
+    mintAccount: "Token address confirmed",
     confirmed: "Confirmed",
     notConfirmed: "Not confirmed",
-    rpcUnavailable: "RPC unavailable",
-    liquidityFloor: "Pool size",
-    authority: "Creator control",
-    noneObserved: "None observed",
+    rpcUnavailable: "Direct check unavailable",
+    liquidityFloor: "Trading funds at least $10,000",
+    authority: "Creator can mint/freeze",
+    noneObserved: "Not detected",
     active: "Still active",
     issuerControlled: "Issuer-controlled",
     honeypot: "Sellability check",
     unverified: "Unverified",
-    devHolding: "Developer holding",
-    sizeVsLimit: "Your size vs limit",
+    devHolding: "Creator wallet holding",
+    sizeVsLimit: "Your capital vs market limit",
     top10: "Top 10 wallets",
-    largestUnlabeled: "Largest unlabeled wallet",
-    poolAge: "Primary pool age",
-    volumeLiquidity: "Trading activity vs pool",
-    liquidityCap: "Liquidity limit · 0.5% of pool depth",
-    volumeCap: "Volume limit · 2% of 24h trading",
-    suggestedMaximum: "Tradability cap",
+    largestUnlabeled: "Largest unnamed wallet",
+    poolAge: "Main market age",
+    volumeLiquidity: "Trading value vs trading funds",
+    liquidityCap: "From trading funds · 0.5%",
+    volumeCap: "From 24h trading · 2%",
+    suggestedMaximum: "Market absorption limit",
     plannedCapital: "Your planned capital",
-    formulaNote: "The tradability cap is the smaller of 0.5% effective liquidity and 2% of 24h volume, reduced when the primary pool is under 7 days old or its age is unavailable. It is a liquidity ceiling, not position sizing. Bars use a log scale.",
+    formulaNote: "The limit uses the smaller of 0.5% of trading funds and 2% of 24-hour trading value, reduced when the main market is under 7 days old or its age is unavailable. It estimates where price may start shifting more; it is not a safe buy size. Bars use a log scale.",
     price: "Price",
-    marketCap: "Market cap",
-    fdv: "FDV",
-    liquidity: "Pool depth used",
-    volume: "24h volume",
+    marketCap: "Market value",
+    fdv: "Full token value (FDV)",
+    liquidity: "Trading funds used",
+    volume: "Trading value (24h)",
     holderCount: "Holder count",
     rest: "Rest",
-    holderNote: "Raw holder data can include liquidity pools, exchanges, treasuries, and contract wallets.",
-    holdersCaveat: "Unlabeled accounts may include DEX pool vaults or program-owned accounts; do not read every unlabeled holder as an insider wallet.",
+    holderNote: "The largest wallets may include trading-pool funds, exchanges, project treasuries, or contract wallets, so they are not automatically insiders.",
+    holdersCaveat: "Unnamed wallets may hold trading-pool funds or belong to a program. Do not assume every unnamed wallet is an insider.",
     notCheckedTitle: "Not checked",
     notCheckedItems: [
       "LP burn/lock status",
@@ -156,8 +161,8 @@ const copy = {
     valuationContext: "Compared with valuation",
     volatilityContext: "Volatility signal, not a buy signal",
     holderContext: (top10, dev) => `Top 10 holders ${top10} (raw data, may include LP) · Dev ${dev} (deployer only)`,
-    checkedScope: "Checked snapshot: liquidity and pool age, 24h volume, holders, authority, honeypot flag, and Token-2022 extensions.",
-    notCheckedScope: "Not checked: live buy/sell quote, actual pool fee, transfer tax, LP burn/lock, bundled/insider wallets, and deployer history.",
+    checkedScope: "Checked: trading funds and market age, 24-hour trading, holders, creator controls, hard-to-sell warning, and special token rules.",
+    notCheckedScope: "Not checked: live buy/sell price, actual trading fee, transfer tax, whether pool funds are locked, linked/insider wallets, and creator history.",
     analysisTitle: (amount) => `Summary for your ${amount}`,
     focusSmall: "The four most important points first. Full details are below if you want to inspect them.",
     focusLarge: "The four most important points first. Full details are below if you want to inspect them.",
@@ -193,7 +198,7 @@ const copy = {
       ["FDV / market cap", "Valuation estimates. A high valuation with little trading money can fall very fast."],
       ["Token-2022", "A Solana token type with extra rules, such as transfer fees or special controls."],
     ],
-    fullDetailSummary: "Detailed numbers (5 sections)",
+    marketTab: "Numbers",
     entryTitle: "1. If price moves before you enter",
     entrySummary: (tokens, symbol, velocity) => `Snapshot ≈ ${tokens} ${symbol} · tape ${velocity}`,
     snapshotPrice: "Snapshot price",
@@ -249,64 +254,64 @@ const copy = {
     invalidMint: "Enter a valid Solana token address.",
     analysisFailed: "Live data could not be loaded. Please try again shortly.",
     noCapNeeded: "No cap needed",
-    moreReasons: (count) => `+${count} more risks — see All reasons`,
+    moreReasons: (count) => `+${count} more risks — see Why this rating`,
     staleAnswer: "Token changed — press Check risk to update this answer.",
     usedMax: (amount) => `Plan updated to ${amount}.`,
     openSolscan: "Open in Solscan ↗",
-    topPools: "Top pools",
-    topHolders: "Top holders",
-    dataRpc: "Data & RPC",
-    auditLiquidity: "Liquidity and activity",
-    auditHolders: "Holders and security",
-    auditSolana: "Solana token account",
-    reserve: "Reserve",
-    volume24h: "24h volume",
-    ageLabel: "Age",
+    topPools: "Trading markets",
+    topHolders: "Largest accounts",
+    dataRpc: "Check evidence",
+    auditLiquidity: "Trading funds & activity",
+    auditHolders: "Holders & token controls",
+    auditSolana: "Direct Solana check",
+    reserve: "Trading funds",
+    volume24h: "Trading value (24h)",
+    ageLabel: "Market age",
     change24h: "24h change",
     link: "Link",
-    rank: "Rank",
-    holder: "Holder",
-    label: "Label",
+    rank: "No.",
+    holder: "Account",
+    label: "Type",
     share: "Share",
     value: "Value",
-    unlabeled: "Unlabeled",
-    unnamedPool: "Unnamed pool",
-    effectiveLiquidity: "Effective liquidity",
-    totalReserve: "Token total reserve",
-    primaryPool: "Primary pool",
-    primaryPoolReserve: "Primary pool reserve",
-    volumeUsed: "24h volume used",
-    volumeLiquidityRatio: "Volume / liquidity",
-    primaryPoolAge: "Primary pool age",
-    poolsReturned: "Pools returned",
-    top10Raw: "Top 10 raw concentration",
-    mintAuthorityCg: "Mint authority (CoinGecko)",
-    freezeAuthorityCg: "Freeze authority (CoinGecko)",
-    gtScore: "GT Score (external, not in formula)",
-    holderUpdated: "Holder data updated",
-    mintExists: "Mint account exists",
-    ownerProgram: "Owner program",
-    mintAuthority: "Mint authority",
-    freezeAuthority: "Freeze authority",
-    decimals: "Decimals",
-    rawSupply: "Supply (raw)",
-    extensions: "Extensions",
-    rpcSlot: "RPC slot",
+    unlabeled: "Unnamed",
+    unnamedPool: "Unnamed market",
+    effectiveLiquidity: "Trading funds used",
+    totalReserve: "Total trading funds reported",
+    primaryPool: "Main trading market",
+    primaryPoolReserve: "Funds in main market",
+    volumeUsed: "Trading value used (24h)",
+    volumeLiquidityRatio: "Trading value vs funds",
+    primaryPoolAge: "Main market age",
+    poolsReturned: "Markets found",
+    top10Raw: "Held by 10 largest wallets",
+    mintAuthorityCg: "Can create more tokens? (CoinGecko)",
+    freezeAuthorityCg: "Can freeze wallets? (CoinGecko)",
+    gtScore: "CoinGecko external score (not used)",
+    holderUpdated: "Holder data last updated",
+    mintExists: "Token address confirmed",
+    ownerProgram: "Token type",
+    mintAuthority: "Wallet that can create tokens",
+    freezeAuthority: "Wallet that can freeze wallets",
+    decimals: "Token decimals",
+    rawSupply: "Total token supply",
+    extensions: "Special token rules",
+    rpcSlot: "Checked at Solana slot",
     yes: "Yes",
     no: "No",
     unknown: "Unknown",
     noneDetected: "None detected",
-    avoidLabel: "Avoid",
-    cautionLabel: "Caution",
-    dataNoteLabel: "Data note",
-    sourceLine: "Source: CoinGecko API for token, pool, holder, and security data; Solana RPC for mint-account verification.",
+    avoidLabel: "Serious risks",
+    cautionLabel: "Be careful",
+    dataNoteLabel: "Data limitations",
+    sourceLine: "Sources: CoinGecko for market and holder data; Solana directly for token controls. A live sell test was not run.",
     language: "Language",
     exampleTokens: "Example tokens",
     recentChecks: "Recent checks",
     quickAmounts: "Quick amounts",
     loadingData: "Loading live data",
     holderDistribution: "Holder distribution",
-    evidenceTabs: "Evidence tabs",
+    evidenceTabs: "Market data tabs",
   },
   id: {
     tagline: "Sebelum membeli token Solana kecil, cek apakah modalmu terlalu besar dan apa risiko utamanya.",
@@ -337,12 +342,17 @@ const copy = {
     copySummary: "Salin ringkasan",
     copyShare: "Salin URL",
     refresh: "Perbarui data",
-    whySummary: "Semua alasan",
-    advancedSummary: "Bukti data teknis",
-    checklistTitle: "Daftar periksa sederhana",
-    limitTitle: "Apa yang menentukan batasnya?",
-    snapshotTitle: "Ringkasan token",
-    holdersTitle: "Siapa yang memegang token?",
+    whySummary: "Alasan penilaian",
+    whySummaryCounts: (serious, caution, limits) => `Alasan penilaian · ${serious} serius · ${caution} waspada · ${limits} batas data`,
+    turnoverReason: (token, pool) => `Nilai transaksi jauh lebih besar dari dana yang tersedia untuk jual-beli (${token} untuk token, ${pool} untuk pasar utama). Harga bisa bergerak tajam, dan mungkin ada perdagangan sangat cepat atau bot.`,
+    revoked: "Dicabut",
+    classicToken: "Token Solana standar",
+    token2022: "Token-2022",
+    advancedSummary: "Data pasar & bukti pemeriksaan",
+    checklistTitle: "Pemeriksaan utama",
+    limitTitle: "Cara batas pasar dihitung",
+    snapshotTitle: "Angka token",
+    holdersTitle: "Sebaran pemegang",
     copyMint: "Salin alamat token",
     footerData: "Data: CoinGecko · Dicek langsung di Solana",
     footerNote: "Hanya perkiraan — bukan prediksi harga atau jaminan aman.",
@@ -385,39 +395,39 @@ const copy = {
     reasonExtensionCheck: "Token ini punya aturan transfer khusus yang perlu diperiksa sebelum membeli.",
     reasonReference: "Token ini punya pasar yang dalam dan aktif dibanding token long-tail.",
     reasonMissing: "Sebagian data pasar penting tidak tersedia, jadi hasilnya kurang pasti.",
-    hardGates: "Pemeriksaan keamanan utama",
-    context: "Sinyal lainnya",
-    mintAccount: "Akun token",
+    hardGates: "Pemeriksaan risiko serius",
+    context: "Konteks pasar",
+    mintAccount: "Alamat token terkonfirmasi",
     confirmed: "Terkonfirmasi",
     notConfirmed: "Tidak terkonfirmasi",
-    rpcUnavailable: "RPC tidak tersedia",
-    liquidityFloor: "Ukuran pool",
-    authority: "Kontrol pembuat token",
+    rpcUnavailable: "Pemeriksaan langsung tidak tersedia",
+    liquidityFloor: "Dana jual-beli minimal $10.000",
+    authority: "Pembuat bisa mint/freeze",
     noneObserved: "Tidak terdeteksi",
     active: "Masih aktif",
     issuerControlled: "Dikontrol penerbit",
     honeypot: "Cek bisa dijual",
     unverified: "Belum terverifikasi",
-    devHolding: "Kepemilikan pengembang",
-    sizeVsLimit: "Nominal vs batas",
+    devHolding: "Kepemilikan dompet pembuat",
+    sizeVsLimit: "Modalmu vs batas pasar",
     top10: "10 pemegang terbesar",
-    largestUnlabeled: "Pemegang terbesar tanpa label",
-    poolAge: "Usia pool utama",
-    volumeLiquidity: "Aktivitas perdagangan vs pool",
-    liquidityCap: "Batas likuiditas · 0,5% kedalaman pool",
-    volumeCap: "Batas volume · 2% perdagangan 24 jam",
-    suggestedMaximum: "Batas likuiditas transaksi",
+    largestUnlabeled: "Dompet tanpa nama terbesar",
+    poolAge: "Usia pasar utama",
+    volumeLiquidity: "Nilai transaksi vs dana jual-beli",
+    liquidityCap: "Dari dana jual-beli · 0,5%",
+    volumeCap: "Dari transaksi 24 jam · 2%",
+    suggestedMaximum: "Batas daya serap pasar",
     plannedCapital: "Modal rencana kamu",
-    formulaNote: "Batas likuiditas transaksi adalah yang lebih kecil antara 0,5% likuiditas efektif dan 2% volume 24 jam, lalu dikurangi jika pool utama berusia kurang dari 7 hari atau usianya tidak tersedia. Ini batas likuiditas, bukan penentu ukuran posisi. Bar memakai skala log.",
+    formulaNote: "Batasnya memakai angka yang lebih kecil antara 0,5% dana jual-beli dan 2% nilai transaksi 24 jam, lalu dikurangi jika pasar utama berusia kurang dari 7 hari atau usianya tidak tersedia. Ini perkiraan titik harga mulai lebih mudah bergeser, bukan ukuran beli yang aman. Bar memakai skala log.",
     price: "Harga",
-    marketCap: "Kapitalisasi pasar",
-    fdv: "FDV",
-    liquidity: "Kedalaman pool yang dipakai",
-    volume: "Volume 24 jam",
+    marketCap: "Nilai pasar",
+    fdv: "Nilai penuh token (FDV)",
+    liquidity: "Dana jual-beli yang dipakai",
+    volume: "Nilai transaksi (24 jam)",
     holderCount: "Jumlah pemegang",
     rest: "Sisanya",
-    holderNote: "Data pemegang mentah bisa mencakup pool likuiditas, bursa, kas proyek, dan dompet kontrak.",
-    holdersCaveat: "Akun tanpa label bisa berupa brankas pool DEX atau akun program; jangan anggap semuanya dompet orang dalam.",
+    holderNote: "Dompet terbesar bisa berisi dana pool jual-beli, bursa, kas proyek, atau dompet kontrak, jadi belum tentu orang dalam.",
+    holdersCaveat: "Dompet tanpa nama bisa berisi dana pool jual-beli atau milik program. Jangan anggap semuanya dompet orang dalam.",
     notCheckedTitle: "Belum diperiksa",
     notCheckedItems: [
       "Status LP dibakar/dikunci",
@@ -456,8 +466,8 @@ const copy = {
     valuationContext: "Dibanding valuasi",
     volatilityContext: "Sinyal volatilitas, bukan sinyal beli",
     holderContext: (top10, dev) => `10 pemegang terbesar ${top10} (data mentah, bisa termasuk LP) · Pengembang ${dev} (dompet pembuat saja)`,
-    checkedScope: "Sudah diperiksa: likuiditas dan usia pool, volume 24 jam, pemegang, otoritas, tanda honeypot, dan ekstensi Token-2022.",
-    notCheckedScope: "Belum diperiksa: kuotasi beli/jual langsung, biaya pool sebenarnya, pajak transfer, LP dibakar/dikunci, dompet bundle/orang dalam, dan riwayat pembuat token.",
+    checkedScope: "Sudah diperiksa: dana jual-beli dan usia pasar, transaksi 24 jam, pemegang, kontrol pembuat, peringatan sulit dijual, dan aturan khusus token.",
+    notCheckedScope: "Belum diperiksa: harga beli/jual langsung, biaya transaksi sebenarnya, pajak transfer, apakah dana pool dikunci, dompet terhubung/orang dalam, dan riwayat pembuat.",
     analysisTitle: (amount) => `Ringkasan untuk modal ${amount} kamu`,
     focusSmall: "Empat hal terpenting dulu. Detail lengkap ada di bawah kalau kamu mau memeriksanya.",
     focusLarge: "Empat hal terpenting dulu. Detail lengkap ada di bawah kalau kamu mau memeriksanya.",
@@ -493,7 +503,7 @@ const copy = {
       ["FDV / kapitalisasi pasar", "Perkiraan nilai token. Nilai besar dengan dana jual-beli kecil bisa jatuh sangat cepat."],
       ["Token-2022", "Jenis token Solana dengan aturan tambahan, misalnya biaya transfer atau kontrol khusus."],
     ],
-    fullDetailSummary: "Detail angka (5 bagian)",
+    marketTab: "Angka",
     entryTitle: "1. Jika harga bergerak sebelum kamu masuk",
     entrySummary: (tokens, symbol, velocity) => `Data saat ini ≈ ${tokens} ${symbol} · kecepatan harga ${velocity}`,
     snapshotPrice: "Harga saat data diambil",
@@ -549,64 +559,64 @@ const copy = {
     invalidMint: "Masukkan alamat token Solana yang valid.",
     analysisFailed: "Data langsung gagal dimuat. Coba lagi sebentar lagi.",
     noCapNeeded: "Tanpa batas",
-    moreReasons: (count) => `+${count} risiko lain — lihat Semua alasan`,
+    moreReasons: (count) => `+${count} risiko lain — lihat Alasan penilaian`,
     staleAnswer: "Token berubah — tekan Cek risiko untuk memperbarui jawaban ini.",
     usedMax: (amount) => `Nominal diperbarui menjadi ${amount}.`,
     openSolscan: "Buka di Solscan ↗",
-    topPools: "Pool teratas",
-    topHolders: "Pemegang teratas",
-    dataRpc: "Data & RPC",
-    auditLiquidity: "Likuiditas dan aktivitas",
-    auditHolders: "Pemegang dan keamanan",
-    auditSolana: "Akun token Solana",
-    reserve: "Cadangan",
-    volume24h: "Volume 24 jam",
-    ageLabel: "Usia",
+    topPools: "Pasar jual-beli",
+    topHolders: "Akun terbesar",
+    dataRpc: "Bukti pemeriksaan",
+    auditLiquidity: "Dana jual-beli & aktivitas",
+    auditHolders: "Pemegang & kontrol token",
+    auditSolana: "Pemeriksaan langsung di Solana",
+    reserve: "Dana jual-beli",
+    volume24h: "Nilai transaksi (24 jam)",
+    ageLabel: "Usia pasar",
     change24h: "Perubahan 24 jam",
     link: "Tautan",
-    rank: "Peringkat",
-    holder: "Pemegang",
-    label: "Label",
+    rank: "No.",
+    holder: "Akun",
+    label: "Jenis",
     share: "Porsi",
     value: "Nilai",
-    unlabeled: "Tanpa label",
-    unnamedPool: "Pool tanpa nama",
-    effectiveLiquidity: "Likuiditas efektif",
-    totalReserve: "Total cadangan token",
-    primaryPool: "Pool utama",
-    primaryPoolReserve: "Cadangan pool utama",
-    volumeUsed: "Volume 24 jam yang dipakai",
-    volumeLiquidityRatio: "Volume / likuiditas",
-    primaryPoolAge: "Usia pool utama",
-    poolsReturned: "Pool ditemukan",
-    top10Raw: "Konsentrasi mentah 10 teratas",
-    mintAuthorityCg: "Otoritas mint (CoinGecko)",
-    freezeAuthorityCg: "Otoritas freeze (CoinGecko)",
-    gtScore: "GT Score (eksternal, tidak masuk formula)",
-    holderUpdated: "Data pemegang diperbarui",
-    mintExists: "Akun mint tersedia",
-    ownerProgram: "Program pemilik",
-    mintAuthority: "Otoritas mint",
-    freezeAuthority: "Otoritas freeze",
-    decimals: "Desimal",
-    rawSupply: "Suplai mentah",
-    extensions: "Ekstensi",
-    rpcSlot: "Slot RPC",
+    unlabeled: "Tanpa nama",
+    unnamedPool: "Pasar tanpa nama",
+    effectiveLiquidity: "Dana jual-beli yang dipakai",
+    totalReserve: "Total dana jual-beli tercatat",
+    primaryPool: "Pasar jual-beli utama",
+    primaryPoolReserve: "Dana di pasar utama",
+    volumeUsed: "Nilai transaksi yang dipakai (24 jam)",
+    volumeLiquidityRatio: "Nilai transaksi vs dana",
+    primaryPoolAge: "Usia pasar utama",
+    poolsReturned: "Pasar ditemukan",
+    top10Raw: "Dipegang 10 dompet terbesar",
+    mintAuthorityCg: "Bisa membuat token baru? (CoinGecko)",
+    freezeAuthorityCg: "Bisa membekukan dompet? (CoinGecko)",
+    gtScore: "Skor eksternal CoinGecko (tidak dipakai)",
+    holderUpdated: "Data pemegang terakhir diperbarui",
+    mintExists: "Alamat token terkonfirmasi",
+    ownerProgram: "Jenis token",
+    mintAuthority: "Dompet yang bisa membuat token",
+    freezeAuthority: "Dompet yang bisa membekukan",
+    decimals: "Desimal token",
+    rawSupply: "Total suplai token",
+    extensions: "Aturan khusus token",
+    rpcSlot: "Slot saat pemeriksaan",
     yes: "Ya",
     no: "Tidak",
     unknown: "Tidak diketahui",
     noneDetected: "Tidak terdeteksi",
-    avoidLabel: "Hindari",
-    cautionLabel: "Waspada",
-    dataNoteLabel: "Catatan data",
-    sourceLine: "Sumber: API CoinGecko untuk data token, pool, pemegang, dan keamanan; RPC Solana untuk verifikasi akun mint.",
+    avoidLabel: "Risiko serius",
+    cautionLabel: "Perlu diwaspadai",
+    dataNoteLabel: "Keterbatasan data",
+    sourceLine: "Sumber: CoinGecko untuk data pasar dan pemegang; Solana langsung untuk kontrol token. Tes jual langsung belum dijalankan.",
     language: "Bahasa",
     exampleTokens: "Contoh token",
     recentChecks: "Pemeriksaan terakhir",
     quickAmounts: "Nominal cepat",
     loadingData: "Memuat data langsung",
     holderDistribution: "Distribusi pemegang",
-    evidenceTabs: "Tab bukti",
+    evidenceTabs: "Tab data pasar",
   },
 };
 
@@ -732,8 +742,10 @@ function setDefinitionList(selector, rows) {
   list.replaceChildren(
     ...rows.map(([label, value]) => {
       const row = el("div");
-      const definition = el("dd", "", value);
-      definition.title = String(value);
+      const definition = el("dd");
+      if (value instanceof Node) definition.append(value);
+      else definition.textContent = value;
+      definition.title = value instanceof Node ? value.textContent : String(value);
       row.append(el("dt", "", label), definition);
       return row;
     }),
@@ -805,6 +817,7 @@ function applyLanguage() {
     "#holder-note": "holderNote",
     "#copy-mint": "copyMint",
     "#mint-explorer": "openSolscan",
+    "#tab-market-button": "marketTab",
     "#tab-pools-button": "topPools",
     "#tab-holders-button": "topHolders",
     "#tab-audit-button": "dataRpc",
@@ -1017,61 +1030,175 @@ function bindingArithmetic(evidence, evaluation) {
     : base;
 }
 
-function localizeReason(text) {
-  if (lang === "en") return text;
-  const dangerousExtension = text.match(/^Dangerous Token-2022 extension detected: (.+)\.$/);
-  if (dangerousExtension) {
-    return `Ekstensi Token-2022 berbahaya terdeteksi: ${dangerousExtension[1]}.`;
+const reasonText = {
+  en: {
+    "Solana RPC verification was unavailable.": "The direct Solana check was unavailable, so token controls could not be fully verified.",
+    "Solana RPC does not confirm this address as a mint account.": "Solana does not confirm this address as a token mint. Do not buy from this address.",
+    "CoinGecko and Solana RPC disagree on mint authority; RPC was used.": "CoinGecko and Solana disagree about who can create more tokens; the direct Solana result was used.",
+    "CoinGecko and Solana RPC disagree on freeze authority; RPC was used.": "CoinGecko and Solana disagree about who can freeze wallets; the direct Solana result was used.",
+    "Core pool or liquidity evidence is missing.": "The main trading market or its funds could not be verified.",
+    "Effective liquidity is below $10,000.": "Trading funds are below $10,000, so entering and exiting can move price sharply.",
+    "CoinGecko reports a honeypot.": "This token is flagged as hard or impossible to sell.",
+    "Mint or freeze authority is still active.": "The creator can still create more tokens or freeze wallets.",
+    "Planned capital is more than 3x the tradability cap.": "Your capital is more than 3× the market absorption limit, so it is far too large for this market.",
+    "Developer holding is above 10%.": "The labeled creator wallet holds more than 10%, so one sale could pressure price heavily.",
+    "Top 10 holders exceed 80% with a young primary pool or thin liquidity.": "The 10 largest wallets hold more than 80% while the market is young or thin.",
+    "24-hour volume evidence is unavailable.": "24-hour trading value is unavailable, so market activity could not be verified.",
+    "Planned capital is above the tradability cap.": "Your capital is above the market absorption limit.",
+    "Incomplete data: mint or freeze authority status is unknown.": "Whether the creator can mint or freeze is unknown.",
+    "Incomplete data: primary pool age is unavailable.": "The main market age is unavailable, so the limit was reduced.",
+    "Primary pool is younger than 7 days.": "The main trading market is under 7 days old.",
+    "Primary pool is younger than 24 hours.": "The main trading market is under 24 hours old.",
+    "Incomplete data: holder concentration data is unavailable.": "Holder concentration data is unavailable.",
+    "Top 10 raw holder concentration is above 50%.": "The 10 largest visible wallets hold more than 50%.",
+    "One unlabeled holder exceeds 15%.": "One unnamed wallet holds more than 15%.",
+    "Developer holding is between 5% and 10%.": "The labeled creator wallet holds 5–10%.",
+    "One unlabeled holder exceeds 30%; verify whether it is a pool, lock, exchange, or whale wallet.": "One unnamed wallet holds more than 30%. Check whether it is pool funds, a lock, an exchange, or a large private wallet.",
+    "Honeypot status is unknown and transfer behavior is unverified.": "A live sell test was not run and transfer behavior is not fully verified.",
+    "Token volume/liquidity ratio is above 25.": "Trading value is far larger than trading funds, so price can move sharply.",
+    "Primary-pool volume/liquidity ratio is above 15.": "Trading value in the main market is far larger than its funds, so price can move sharply.",
+    "Token volume/liquidity ratio is below 0.05.": "Trading activity is very low compared with trading funds, so exiting may be slow.",
+    "Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.": "No dangerous transfer control was found and creator powers are revoked, but a live sell test was not run, so sellability is not fully proven.",
+    "Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.": "Creator-wallet holding is unavailable. Linked or insider wallets are not checked.",
+    "Low developer holding does not rule out bundled or insider wallets.": "The labeled creator wallet looks small, but that does not prove holdings are clean; linked or insider wallets may still exist.",
+    "Token-level total reserve was missing, so primary-pool reserve was used.": "Total trading funds were missing, so the main market figure was used.",
+    "Token-level volume was missing, so primary-pool volume was used.": "Total trading value was missing, so the main market figure was used.",
+    "Liquidity is fragmented across returned pools.": "Trading funds are spread across several markets, so the main market is only part of the picture.",
+    "Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors the tradability cap.": "Market-fund figures disagree: the main market is reported larger than the token total. The smaller figure was used to stay conservative.",
+    "Raw holder concentration can include LP, exchange, treasury, and contract wallets.": "Largest-wallet figures may include pool funds, exchanges, project treasuries, or contract wallets.",
+  },
+  id: {
+    "Solana RPC verification was unavailable.": "Pemeriksaan langsung di Solana tidak tersedia, jadi kontrol token belum bisa diverifikasi penuh.",
+    "Solana RPC does not confirm this address as a mint account.": "Solana tidak mengonfirmasi alamat ini sebagai mint token. Jangan membeli dari alamat ini.",
+    "CoinGecko and Solana RPC disagree on mint authority; RPC was used.": "CoinGecko dan Solana berbeda soal siapa yang bisa membuat token baru; hasil pemeriksaan langsung di Solana yang dipakai.",
+    "CoinGecko and Solana RPC disagree on freeze authority; RPC was used.": "CoinGecko dan Solana berbeda soal siapa yang bisa membekukan dompet; hasil pemeriksaan langsung di Solana yang dipakai.",
+    "Core pool or liquidity evidence is missing.": "Pasar jual-beli utama atau dananya belum bisa diverifikasi.",
+    "Effective liquidity is below $10,000.": "Dana jual-beli di bawah $10.000, jadi masuk dan keluar bisa menggeser harga tajam.",
+    "CoinGecko reports a honeypot.": "Token ini terdeteksi sulit atau tidak bisa dijual.",
+    "Mint or freeze authority is still active.": "Pembuatnya masih bisa membuat token baru atau membekukan dompet.",
+    "Planned capital is more than 3x the tradability cap.": "Modalmu lebih dari 3× batas daya serap pasar, jadi jauh terlalu besar untuk pasar ini.",
+    "Developer holding is above 10%.": "Dompet pembuat terlabel memegang lebih dari 10%, jadi satu penjualan bisa menekan harga keras.",
+    "Top 10 holders exceed 80% with a young primary pool or thin liquidity.": "10 dompet terbesar memegang lebih dari 80% saat pasarnya masih muda atau tipis.",
+    "24-hour volume evidence is unavailable.": "Nilai transaksi 24 jam tidak tersedia, jadi aktivitas pasar belum bisa diverifikasi.",
+    "Planned capital is above the tradability cap.": "Modalmu melewati batas daya serap pasar.",
+    "Incomplete data: mint or freeze authority status is unknown.": "Belum diketahui apakah pembuat masih bisa mint atau freeze.",
+    "Incomplete data: primary pool age is unavailable.": "Usia pasar utama tidak tersedia, jadi batas pasar dikurangi.",
+    "Primary pool is younger than 7 days.": "Pasar jual-beli utamanya berusia kurang dari 7 hari.",
+    "Primary pool is younger than 24 hours.": "Pasar jual-beli utamanya berusia kurang dari 24 jam.",
+    "Incomplete data: holder concentration data is unavailable.": "Data penguasaan pemegang tidak tersedia.",
+    "Top 10 raw holder concentration is above 50%.": "10 dompet terbesar yang terlihat memegang lebih dari 50%.",
+    "One unlabeled holder exceeds 15%.": "Satu dompet tanpa nama memegang lebih dari 15%.",
+    "Developer holding is between 5% and 10%.": "Dompet pembuat terlabel memegang 5–10%.",
+    "One unlabeled holder exceeds 30%; verify whether it is a pool, lock, exchange, or whale wallet.": "Satu dompet tanpa nama memegang lebih dari 30%. Periksa apakah itu dana pool, kunci likuiditas, bursa, atau dompet pribadi besar.",
+    "Honeypot status is unknown and transfer behavior is unverified.": "Tes jual langsung belum dijalankan dan perilaku transfer belum terverifikasi penuh.",
+    "Token volume/liquidity ratio is above 25.": "Nilai transaksi jauh lebih besar dari dana jual-beli, jadi harga bisa bergerak tajam.",
+    "Primary-pool volume/liquidity ratio is above 15.": "Nilai transaksi di pasar utama jauh lebih besar dari dananya, jadi harga bisa bergerak tajam.",
+    "Token volume/liquidity ratio is below 0.05.": "Aktivitas transaksi sangat rendah dibanding dana jual-beli, jadi keluar bisa lambat.",
+    "Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.": "Kontrol transfer berbahaya tidak ditemukan dan kuasa pembuat sudah dicabut, tetapi tes jual langsung belum dijalankan, jadi kemampuan menjual belum terbukti penuh.",
+    "Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.": "Kepemilikan dompet pembuat tidak tersedia. Dompet terhubung atau orang dalam belum diperiksa.",
+    "Low developer holding does not rule out bundled or insider wallets.": "Dompet pembuat terlabel terlihat kecil, tetapi itu tidak membuktikan sebaran bersih; dompet terhubung atau orang dalam masih mungkin ada.",
+    "Token-level total reserve was missing, so primary-pool reserve was used.": "Total dana jual-beli tidak tersedia, jadi angka pasar utama yang dipakai.",
+    "Token-level volume was missing, so primary-pool volume was used.": "Total nilai transaksi tidak tersedia, jadi angka pasar utama yang dipakai.",
+    "Liquidity is fragmented across returned pools.": "Dana jual-beli tersebar di beberapa pasar, jadi pasar utama hanya sebagian gambaran.",
+    "Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors the tradability cap.": "Angka dana pasar tidak konsisten: pasar utama tercatat lebih besar dari total token. Angka yang lebih kecil dipakai agar lebih hati-hati.",
+    "Raw holder concentration can include LP, exchange, treasury, and contract wallets.": "Angka dompet terbesar bisa mencakup dana pool, bursa, kas proyek, atau dompet kontrak.",
+  },
+};
+
+function extensionDisplayName(name) {
+  const labels = {
+    metadataPointer: ["Metadata pointer", "Penunjuk metadata"],
+    tokenMetadata: ["Token metadata", "Metadata token"],
+    permanentDelegate: ["Permanent delegate", "Delegasi permanen"],
+    transferHook: ["Transfer hook", "Hook transfer"],
+    pausableConfig: ["Pausable transfers", "Transfer bisa dijeda"],
+    defaultAccountState: ["Default account state", "Status akun bawaan"],
+    transferFeeConfig: ["Transfer fee", "Biaya transfer"],
+    mintCloseAuthority: ["Mint close authority", "Kuasa menutup mint"],
+    nonTransferable: ["Non-transferable", "Tidak bisa ditransfer"],
+    confidentialTransferMint: ["Confidential transfers", "Transfer rahasia"],
+    interestBearingConfig: ["Interest-bearing", "Berbunga"],
+    memoTransfer: ["Memo transfer", "Transfer memo"],
+  };
+  const label = labels[name]?.[lang === "id" ? 1 : 0];
+  return label ? `${label} (${name})` : name;
+}
+
+function extensionChips(extensions) {
+  if (!extensions?.length) return t("noneDetected");
+  const wrap = el("span", "extension-chips");
+  extensions.forEach((name) => wrap.append(el("span", "extension-chip", extensionDisplayName(name))));
+  return wrap;
+}
+
+function displayReason(text) {
+  const dangerous = text.match(/^Dangerous Token-2022 extension detected: (.+)\.$/);
+  if (dangerous) {
+    return lang === "id"
+      ? `Aturan khusus berbahaya terdeteksi: ${extensionDisplayName(dangerous[1])}. Aturan ini bisa membatasi atau mengontrol transfer.`
+      : `Dangerous special rule detected: ${extensionDisplayName(dangerous[1])}. It can restrict or control transfers.`;
   }
-  const cautionExtension = text.match(/^Token-2022 extension needs verification: (.+)\.$/);
-  if (cautionExtension) {
-    return `Ekstensi Token-2022 perlu diverifikasi: ${cautionExtension[1]}.`;
+  const caution = text.match(/^Token-2022 extension needs verification: (.+)\.$/);
+  if (caution) {
+    return lang === "id"
+      ? `Aturan khusus perlu diperiksa: ${extensionDisplayName(caution[1])}.`
+      : `Special rule needs checking: ${extensionDisplayName(caution[1])}.`;
   }
-  const unknownExtension = text.match(/^Unverified Token-2022 extension detected: (.+)\.$/);
-  if (unknownExtension) {
-    return `Ekstensi Token-2022 yang belum terverifikasi terdeteksi: ${unknownExtension[1]}.`;
+  const unknown = text.match(/^Unverified Token-2022 extension detected: (.+)\.$/);
+  if (unknown) {
+    return lang === "id"
+      ? `Aturan khusus yang belum terverifikasi terdeteksi: ${extensionDisplayName(unknown[1])}.`
+      : `Unverified special rule detected: ${extensionDisplayName(unknown[1])}.`;
   }
   const reference = text.match(/^(.+) is a reference asset, not a long-tail token\. Issuer authority is shown for context\.$/);
   if (reference) {
-    return `${reference[1]} adalah aset referensi, bukan token long-tail. Otoritas penerbit ditampilkan sebagai konteks.`;
+    return lang === "id"
+      ? `${reference[1]} adalah token besar/referensi, bukan token long-tail. Kontrol penerbit ditampilkan sebagai konteks.`
+      : `${reference[1]} is a major/reference token, not a long-tail token. Issuer controls are shown for context.`;
   }
-  const reasons = {
-    "Solana RPC verification was unavailable.": "Verifikasi RPC Solana tidak tersedia.",
-    "Solana RPC does not confirm this address as a mint account.": "RPC Solana tidak mengonfirmasi alamat ini sebagai akun mint.",
-    "CoinGecko and Solana RPC disagree on mint authority; RPC was used.": "CoinGecko dan RPC Solana berbeda soal otoritas mint; data RPC yang dipakai.",
-    "CoinGecko and Solana RPC disagree on freeze authority; RPC was used.": "CoinGecko dan RPC Solana berbeda soal otoritas freeze; data RPC yang dipakai.",
-    "Core pool or liquidity evidence is missing.": "Bukti utama pool atau likuiditas tidak tersedia.",
-    "Effective liquidity is below $10,000.": "Likuiditas efektif di bawah $10.000.",
-    "CoinGecko reports a honeypot.": "CoinGecko melaporkan adanya honeypot.",
-    "Mint or freeze authority is still active.": "Otoritas mint atau freeze masih aktif.",
-    "Planned capital is more than 3x the tradability cap.": "Modal rencana lebih dari 3× batas likuiditas transaksi.",
-    "Developer holding is above 10%.": "Kepemilikan pengembang di atas 10%.",
-    "Top 10 holders exceed 80% with a young primary pool or thin liquidity.": "10 pemegang teratas melebihi 80% dengan pool utama muda atau likuiditas tipis.",
-    "24-hour volume evidence is unavailable.": "Bukti volume 24 jam tidak tersedia.",
-    "Planned capital is above the tradability cap.": "Modal rencana di atas batas likuiditas transaksi.",
-    "Incomplete data: mint or freeze authority status is unknown.": "Data tidak lengkap: status otoritas mint atau freeze tidak diketahui.",
-    "Incomplete data: primary pool age is unavailable.": "Data tidak lengkap: usia pool utama tidak tersedia.",
-    "Primary pool is younger than 7 days.": "Pool utama berusia kurang dari 7 hari.",
-    "Primary pool is younger than 24 hours.": "Pool utama berusia kurang dari 24 jam.",
-    "Incomplete data: holder concentration data is unavailable.": "Data tidak lengkap: data konsentrasi pemegang tidak tersedia.",
-    "Top 10 raw holder concentration is above 50%.": "Konsentrasi mentah 10 pemegang teratas di atas 50%.",
-    "One unlabeled holder exceeds 15%.": "Satu pemegang tanpa label melebihi 15%.",
-    "Developer holding is between 5% and 10%.": "Kepemilikan pengembang antara 5% dan 10%.",
-    "One unlabeled holder exceeds 30%; verify whether it is a pool, lock, exchange, or whale wallet.": "Satu pemegang tanpa label melebihi 30%; verifikasi apakah itu pool, kunci likuiditas, bursa, atau dompet paus.",
-    "Honeypot status is unknown and transfer behavior is unverified.": "Status honeypot tidak diketahui dan perilaku transfer belum terverifikasi.",
-    "Token volume/liquidity ratio is above 25.": "Rasio volume/likuiditas token di atas 25.",
-    "Primary-pool volume/liquidity ratio is above 15.": "Rasio volume/likuiditas pool utama di atas 15.",
-    "Token volume/liquidity ratio is below 0.05.": "Rasio volume/likuiditas token di bawah 0,05.",
-    "Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.": "Data honeypot tidak tersedia; otoritas sudah dicabut dan tidak terdeteksi kontrol transfer berbahaya dari program token, tetapi simulasi jual langsung belum dijalankan.",
-    "Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.": "Kepemilikan pengembang tidak tersedia; kepemilikan yang tidak tersedia atau rendah tidak meniadakan dompet bundle atau orang dalam.",
-    "Low developer holding does not rule out bundled or insider wallets.": "Kepemilikan pengembang yang rendah tidak meniadakan dompet bundle atau orang dalam.",
-    "Token-level total reserve was missing, so primary-pool reserve was used.": "Total cadangan tingkat token tidak tersedia, jadi cadangan pool utama yang dipakai.",
-    "Token-level volume was missing, so primary-pool volume was used.": "Volume tingkat token tidak tersedia, jadi volume pool utama yang dipakai.",
-    "Liquidity is fragmented across returned pools.": "Likuiditas tersebar di beberapa pool yang ditemukan.",
-    "Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors the tradability cap.": "Cadangan pool utama melebihi total cadangan tingkat token; angka yang lebih kecil dipakai untuk batas likuiditas transaksi.",
-    "Raw holder concentration can include LP, exchange, treasury, and contract wallets.": "Konsentrasi pemegang mentah bisa mencakup pool likuiditas, bursa, kas proyek, dan dompet kontrak.",
-  };
-  return reasons[text] || text;
+  return reasonText[lang][text] || text;
+}
+
+function groupedReasonItems(evaluation) {
+  const caution = [...evaluation.cautionReasons];
+  const tokenTurnover = "Token volume/liquidity ratio is above 25.";
+  const poolTurnover = "Primary-pool volume/liquidity ratio is above 15.";
+  let cautionItems;
+  if (caution.includes(tokenTurnover) && caution.includes(poolTurnover)) {
+    cautionItems = caution
+      .filter((text) => text !== tokenTurnover && text !== poolTurnover)
+      .map(displayReason);
+    cautionItems.push(t("turnoverReason", ratio(evaluation.vlToken), ratio(evaluation.vlPool)));
+  } else {
+    cautionItems = caution.map(displayReason);
+  }
+  return [
+    ["avoid", t("avoidLabel"), evaluation.avoidReasons.map(displayReason)],
+    ["caution", t("cautionLabel"), cautionItems],
+    ["note", t("dataNoteLabel"), evaluation.notes.map(displayReason)],
+  ];
+}
+
+function renderGroupedReasons(evaluation) {
+  const groups = groupedReasonItems(evaluation);
+  document.querySelector("#why-summary").textContent = t(
+    "whySummaryCounts",
+    groups[0][2].length,
+    groups[1][2].length,
+    groups[2][2].length,
+  );
+  document.querySelector("#grouped-reasons").replaceChildren(
+    ...groups
+      .filter(([, , items]) => items.length)
+      .map(([kind, label, items]) => {
+        const section = el("section", `reason-group ${kind}`);
+        const heading = el("h3", "", `${label} (${items.length})`);
+        const list = el("ul");
+        items.forEach((item) => list.append(el("li", "", item)));
+        section.append(heading, list);
+        return section;
+      }),
+  );
 }
 
 function localizedBoolean(value) {
@@ -1174,13 +1301,10 @@ function renderCapitalPanel(evidence, evaluation) {
       return row;
     }),
   );
-  document.querySelector("#full-detail-summary").textContent =
-    t("fullDetailSummary");
   const detailKey = `${evidence.mint}:${evidence.fetchedAt}`;
-  const fullDetail = document.querySelector("#full-detail-details");
-  if (fullDetail.dataset.evidenceKey !== detailKey) {
-    fullDetail.dataset.evidenceKey = detailKey;
-    fullDetail.open = false;
+  const marketTab = document.querySelector("#tab-market");
+  if (marketTab.dataset.evidenceKey !== detailKey) {
+    marketTab.dataset.evidenceKey = detailKey;
     document.querySelector("#glossary-details").open = false;
     document.querySelector("#entry-section").open =
       tape.velocity === "fast" || tape.velocity === "extreme";
@@ -1403,7 +1527,7 @@ function renderCapitalPanel(evidence, evaluation) {
     [t("honeypotMetric"), localizedBoolean(evidence.honeypot)],
     [
       t("extensionsMetric"),
-      extensions.length ? extensions.join(", ") : t("noneDetected"),
+      extensionChips(extensions),
     ],
   ]);
   document.querySelector("#supply-note").textContent = t("supplyNote");
@@ -1458,7 +1582,7 @@ function renderChecklist(evidence, evaluation) {
             : "unknown",
       t("tokenProgram"),
       evidence.solanaRpc?.extensions?.length
-        ? evidence.solanaRpc.extensions.join(", ")
+        ? evidence.solanaRpc.extensions.map(extensionDisplayName).join(", ")
         : evidence.solanaRpc?.ownerProgram
           ? t("noneDetected")
           : t("unavailable"),
@@ -1599,7 +1723,7 @@ function renderDrilldown(evidence, solana, evaluation) {
   document.querySelector("#tab-pools").replaceChildren(
     evidence.pools?.length
       ? table(
-          ["Pool", "DEX", t("reserve"), t("volume24h"), t("ageLabel"), t("change24h"), t("link")],
+          [t("primaryPool"), "DEX", t("reserve"), t("volume24h"), t("ageLabel"), t("change24h"), t("link")],
           evidence.pools.map((pool) => [
             pool.name || t("unnamedPool"),
             pool.dex || t("unavailable"),
@@ -1612,7 +1736,7 @@ function renderDrilldown(evidence, solana, evaluation) {
         )
       : el("p", "muted", t("unavailable")),
   );
-  document.querySelector("#tab-holders").replaceChildren(
+  document.querySelector("#holder-table").replaceChildren(
     el("p", "muted", t("holdersCaveat")),
     evidence.topHolders?.length
       ? table(
@@ -1645,15 +1769,22 @@ function renderDrilldown(evidence, solana, evaluation) {
     [t("devHolding"), percent(evidence.developerHoldingPercentage)],
     [t("mintAuthorityCg"), evidence.mintAuthority ? localizedBoolean(evidence.mintAuthority) : t("unavailable")],
     [t("freezeAuthorityCg"), evidence.freezeAuthority ? localizedBoolean(evidence.freezeAuthority) : t("unavailable")],
-    ["Honeypot", localizedBoolean(evidence.honeypot)],
+    [t("honeypotMetric"), localizedBoolean(evidence.honeypot)],
     [t("gtScore"), evidence.gtScore === null ? t("unavailable") : decimal(evidence.gtScore, 1)],
     [t("holderUpdated"), evidence.holderDistribution.lastUpdated ? new Date(evidence.holderDistribution.lastUpdated).toLocaleDateString(lang === "id" ? "id-ID" : "en-US", { day: "numeric", month: "short", year: "numeric" }) : t("unavailable")],
   ]);
   setDefinitionList("#solana-evidence", [
     [t("mintExists"), solana.exists === null ? t("unavailable") : solana.exists ? t("yes") : t("no")],
-    [t("ownerProgram"), shortAddress(solana.ownerProgram)],
-    [t("mintAuthority"), solana.error ? t("rpcUnavailable") : shortAddress(solana.mintAuthority)],
-    [t("freezeAuthority"), solana.error ? t("rpcUnavailable") : shortAddress(solana.freezeAuthority)],
+    [
+      t("ownerProgram"),
+      solana.ownerProgram === "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        ? t("classicToken")
+        : solana.ownerProgram === "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+          ? t("token2022")
+          : shortAddress(solana.ownerProgram),
+    ],
+    [t("mintAuthority"), solana.error || solana.exists !== true ? t("rpcUnavailable") : solana.mintAuthority ? shortAddress(solana.mintAuthority) : t("revoked")],
+    [t("freezeAuthority"), solana.error || solana.exists !== true ? t("rpcUnavailable") : solana.freezeAuthority ? shortAddress(solana.freezeAuthority) : t("revoked")],
     [t("decimals"), solana.decimals ?? t("unavailable")],
     [
       t("rawSupply"),
@@ -1664,21 +1795,9 @@ function renderDrilldown(evidence, solana, evaluation) {
           }).format(Number(solana.supply))
         : t("unavailable"),
     ],
-    [t("extensions"), solana.extensions?.length ? solana.extensions.join(", ") : t("noneDetected")],
+    [t("extensions"), extensionChips(solana.extensions)],
     [t("rpcSlot"), solana.slot?.toLocaleString(lang === "id" ? "id-ID" : "en-US") || t("unavailable")],
   ]);
-  const rawRows = [
-    ...evaluation.avoidReasons.map((text) => ["avoid", t("avoidLabel"), localizeReason(text)]),
-    ...evaluation.cautionReasons.map((text) => ["caution", t("cautionLabel"), localizeReason(text)]),
-    ...evaluation.notes.map((text) => ["note", t("dataNoteLabel"), localizeReason(text)]),
-  ];
-  document.querySelector("#raw-reasons").replaceChildren(
-    ...rawRows.map(([kind, label, text]) => {
-      const row = el("div", `reason ${kind}`);
-      row.append(el("strong", "", `${label}: `), document.createTextNode(text));
-      return row;
-    }),
-  );
   document.querySelector("#source-line").textContent = t("sourceLine");
 }
 
@@ -1794,6 +1913,7 @@ function render() {
     [t("volume"), money(evidence.volumeH24Usd, true)],
     [t("poolAge"), age(evidence.primaryPool?.ageHours)],
   ]);
+  renderGroupedReasons(evaluation);
   renderChecklist(evidence, evaluation);
   renderCapBars(evidence, evaluation);
   renderHolders(evidence);
@@ -1943,7 +2063,7 @@ document.querySelectorAll("[data-tab]").forEach((tab) => {
     document.querySelectorAll("[data-tab]").forEach((item) => {
       item.setAttribute("aria-selected", String(item === tab));
     });
-    ["pools", "holders", "audit"].forEach((name) => {
+    ["market", "pools", "holders", "audit"].forEach((name) => {
       document.querySelector(`#tab-${name}`).hidden = name !== tab.dataset.tab;
     });
   });
