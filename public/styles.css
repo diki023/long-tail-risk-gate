@@ -363,3 +363,36 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
   .metric-grid { grid-template-columns: 1fr; }
   .tape-windows { grid-template-columns: 1fr 1fr; }
 }
+
+.beginner-summary { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
+.beginner-summary li {
+  border: 1px solid rgba(41,54,69,0.9); border-radius: 15px;
+  background: rgba(13,19,26,0.45); padding: 14px 15px;
+  color: var(--muted); line-height: 1.6;
+}
+.glossary-details, .full-detail-details {
+  margin-top: 14px; border: 1px solid rgba(41,54,69,0.9);
+  border-radius: 17px; background: rgba(13,19,26,0.32); overflow: hidden;
+}
+.glossary-details summary, .full-detail-details > summary {
+  cursor: pointer; list-style: none; padding: 16px; font-weight: 900;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+}
+.glossary-details summary::-webkit-details-marker,
+.full-detail-details > summary::-webkit-details-marker { display: none; }
+.glossary-details summary::after, .full-detail-details > summary::after {
+  content: "+"; color: var(--muted); font-size: 1.35rem; line-height: 1;
+}
+.glossary-details[open] summary::after,
+.full-detail-details[open] > summary::after { content: "−"; }
+.glossary-list { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line); padding: 6px 16px 12px; }
+.glossary-list div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(41,54,69,0.65); }
+.glossary-list div:last-child { border-bottom: 0; }
+.glossary-list dt { font-weight: 900; }
+.glossary-list dd { margin: 0; color: var(--muted); line-height: 1.55; }
+.full-detail-body { border-top: 1px solid var(--line); padding: 2px 14px 16px; }
+.full-detail-body .analysis-section:first-child { margin-top: 14px; }
+@media (max-width: 560px) {
+  .glossary-list div { grid-template-columns: 1fr; gap: 3px; }
+  .full-detail-body { padding-left: 10px; padding-right: 10px; }
+}

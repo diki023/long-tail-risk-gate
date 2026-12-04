@@ -9,19 +9,22 @@ pool, liquidity, volume, holder, and token-security data plus direct Solana
 RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
 **Reference asset**, with a tradability cap and numeric evidence.
 
-The interface uses a simple two-step flow in English or Indonesian: choose a
-token, enter planned capital, then read one plain-language answer with the
-tradability cap, top reasons, next step, and question-led analysis sections.
-They separate entry price-shift scenarios, recent trading activity and flow
-quality, market absorption and exit depth, capital downside and break-even,
-and holder/contract pressure with explicit blind spots. Entry scenarios show
-how many fewer tokens a user would receive if price rises before the
-transaction lands. Activity labels are descriptive only, not pump predictions.
-Fee scenarios are labelled simulations, not live quotes. A realtime “popular now” strip
-uses CoinGecko Solana trending pools, filtered and deduplicated server-side;
-popularity is explicitly not presented as safety. Detailed checklist, formula,
-holder, pool, and RPC evidence stays in collapsed sections. Capital scenarios
-recompute locally without another API call.
+The interface uses a beginner-first two-step flow in English or Indonesian:
+choose a token, enter planned capital, then read one plain-language answer with
+the market absorption limit, top reasons, next step, and a four-point summary
+covering capital fit and total-loss risk, an entry price-shift example, recent
+activity, and wallet control. A plain-language glossary is available without
+opening the technical evidence. Five question-led detail sections stay
+collapsed by default: entry price-shift scenarios, recent trading activity and
+flow quality, market absorption and exit depth, capital downside and
+break-even, and holder/contract pressure with explicit blind spots. Entry
+scenarios show how many fewer tokens a user would receive if price rises
+before the transaction lands. Activity labels are descriptive only, not pump
+predictions. Fee scenarios are labelled simulations, not live quotes. A
+realtime “popular now” strip uses CoinGecko Solana trending pools, filtered
+and deduplicated server-side; popularity is explicitly not presented as
+safety. Detailed checklist, formula, holder, pool, and RPC evidence also stays
+collapsed. Capital scenarios recompute locally without another API call.
 
 This is a transparent heuristic. It does not predict prices, guarantee safety,
 claim exact slippage, or recommend a position size for a user's bankroll.

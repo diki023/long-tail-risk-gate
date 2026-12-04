@@ -9,7 +9,7 @@ const presets = {
 
 const copy = {
   en: {
-    tagline: "Check a small Solana token before buying: liquidity, control, holders, and tradability.",
+    tagline: "Before buying a small Solana token, check whether your capital is too large and what the main risks are.",
     setupTitle: "Check a token",
     ready: "Ready",
     loading: "Loading live data…",
@@ -31,14 +31,14 @@ const copy = {
     checkRisk: "Check risk",
     answer: "Answer",
     yourPlan: "Your plan",
-    suggestedMax: "Tradability cap",
+    suggestedMax: "Market absorption limit",
     reasonsTitle: "Why?",
     nextStep: "Next step",
     copySummary: "Copy summary",
     copyShare: "Copy share URL",
     refresh: "Refresh data",
-    whySummary: "Why this result?",
-    advancedSummary: "Advanced details & proof",
+    whySummary: "Full reasons",
+    advancedSummary: "Technical data & evidence",
     checklistTitle: "Simple checklist",
     limitTitle: "What set the limit?",
     snapshotTitle: "Token snapshot",
@@ -59,27 +59,30 @@ const copy = {
     taxonomyCaution: "Gate result: Caution",
     taxonomyAvoid: "Gate result: Avoid",
     taxonomyReference: "Gate result: Reference asset",
-    withinLimit: "Your plan is within the tradability cap. This is not a recommended position size.",
-    withinLimitCaution: "Your plan is within the tradability cap, but other risk flags still need attention.",
-    overLimit: (amount) => `Your plan is ${amount} over the tradability cap.`,
-    noLimit: "There is not enough reliable data to calculate a tradability cap.",
+    withinLimit: "Your capital does not exceed the market absorption limit. That limit is not a safe or recommended buy size.",
+    withinLimitCaution: "Your capital does not exceed the market absorption limit, but other risks still need attention. The limit is not a safe buy size.",
+    overLimit: (amount) => `Your capital is ${amount} above the market absorption limit, so it can move the price more easily.`,
+    noLimit: "There is not enough reliable data to calculate a market absorption limit.",
     referenceStatus: "This is a major, highly liquid token, so the small-token limit is less relevant.",
     useMax: (amount) => `Use ${amount}`,
-    nextConsider: "Basic checks passed and your plan fits the tradability cap. This is not a safety guarantee; check the unchecked risks before buying.",
-    nextCautionOver: (amount) => `Reduce your plan to ${amount} or less, or wait for stronger liquidity.`,
+    nextConsider: "No major entry blocker was found and your capital fits the market limit. This is still high risk, not a safety guarantee.",
+    nextCautionOver: (amount) => `Reduce your capital to ${amount} or less, or wait until more money is available for trading.`,
     nextCaution: "Read the caution reasons above before buying. A smaller size may be safer.",
     nextAvoid: "Skip this token for now. Reducing size does not fix every risk flag.",
     nextReference: "Use this as a comparison. This tool is mainly for smaller, riskier tokens.",
-    reasonLiquidityGood: "The trading pool is large enough for your planned amount.",
-    reasonLiquidityThin: "The trading pool is thin, so buying or selling could move the price a lot.",
-    reasonOverLimit: "Your planned amount is larger than the tradability cap for this token.",
-    reasonAuthority: "The token creator may still be able to mint or freeze tokens. That is a serious control risk.",
-    reasonAuthorityGood: "No active mint or freeze authority was observed.",
+    reasonLiquidityGood: "Enough money appears available for trading at your planned amount.",
+    reasonLiquidityThin: "Only a little money is available for trading, so buying or selling could move the price a lot.",
+    reasonOverLimit: "Your capital is larger than this market can absorb comfortably.",
+    reasonAuthority: "The creator may still be able to create more tokens or freeze wallets. That is a serious control risk.",
+    reasonAuthorityGood: "No active power to create more tokens or freeze wallets was detected.",
     reasonConcentration: (value) => `The top 10 wallets hold ${value} of supply, so a few sellers could move the price.`,
     reasonConcentrationGood: "Holder concentration is not above the caution threshold.",
-    reasonYoung: "The primary pool is young or its age is unavailable, so the tradability cap was reduced.",
-    reasonDev: (value) => `The developer wallet holds ${value}, which adds sell-off risk.`,
-    reasonHoneypotUnknown: "A live sell simulation was not run, so sellability is not fully verified.",
+    reasonYoung: "The main trading market is new or its age is unavailable, so the market limit was reduced.",
+    reasonDev: (value) => `The creator wallet holds ${value}, so one large sale could pressure the price.`,
+    reasonHoneypotUnknown: "A live sell test was not run, so being able to sell is not fully verified.",
+    reasonHoneypot: "This token is flagged as hard or impossible to sell. Avoid it.",
+    reasonDangerousExtension: "This token has a special rule that can seriously restrict or control transfers.",
+    reasonExtensionCheck: "This token has a special transfer rule that needs checking before buying.",
     reasonReference: "This token has deep, active markets compared with long-tail tokens.",
     reasonMissing: "Some important market data is missing, so the result is less certain.",
     hardGates: "Main safety checks",
@@ -124,7 +127,7 @@ const copy = {
       "Live sell-quote simulation",
     ],
     capitalPanelTitle: (amount) => `What ${amount} actually means`,
-    simulationBadge: "Illustrative · Not a quote",
+    simulationBadge: "Snapshot estimate · Not a live price",
     maxLossLine: (amount) => `Maximum loss if the token goes to zero: ${amount} plus fees. Small capital limits dollar loss; it does not reduce rug, dump, or unsellable risk.`,
     smallCapitalWarning: (amount, left) => `Small-ticket fee drag: at ${amount}, fixed network fees and first-time token-account rent take a bigger slice. After a 90% drop only ${left} remains, which may not be worth exiting.`,
     costTitle: "Illustrative buy + sell cost",
@@ -137,13 +140,13 @@ const copy = {
     downsideLeft: (loss, left) => `-${loss} · left ${left}`,
     downsideTotal: (loss) => `-${loss} · total loss`,
     sizeMarketTitle: "Your size vs market",
-    sizeVsCap: "Size vs cap",
-    sizeVsLiquidity: "Size vs liquidity",
-    roughImpact: "Rough size impact",
+    sizeVsCap: "Capital vs market limit",
+    sizeVsLiquidity: "Capital vs trading funds",
+    roughImpact: "Estimated price shift from your capital",
     impactNote: "Primary-pool, rough 50/50 constant-product estimate only. Concentrated-pool depth, routing, volatility, MEV, and live slippage can make actual impact higher or lower.",
     contextTitle: "Token context",
-    contextLiquidity: "Effective liquidity",
-    contextVolume: "Token volume (24h)",
+    contextLiquidity: "Trading funds used",
+    contextVolume: "Token trading value (24h)",
     contextFdvLiquidity: "FDV / liquidity",
     contextMove: "24h move",
     contextHolders: "Holders",
@@ -155,32 +158,63 @@ const copy = {
     holderContext: (top10, dev) => `Top 10 holders ${top10} (raw data, may include LP) · Dev ${dev} (deployer only)`,
     checkedScope: "Checked snapshot: liquidity and pool age, 24h volume, holders, authority, honeypot flag, and Token-2022 extensions.",
     notCheckedScope: "Not checked: live buy/sell quote, actual pool fee, transfer tax, LP burn/lock, bundled/insider wallets, and deployer history.",
-    analysisTitle: (amount) => `Analysis for your ${amount}`,
-    focusSmall: "Small-capital focus: price shifts, volatility, and fixed fees matter most. Market depth and holder control still matter.",
-    focusLarge: "Larger-capital focus: market depth, exit capacity, activity quality, and holder control matter most. Price shifts still matter.",
-    blindSpots: "Blind spots: bundle/insider wallets, LP burn/lock, deployer history, and live buy/sell quote are not checked.",
+    analysisTitle: (amount) => `Summary for your ${amount}`,
+    focusSmall: "The four most important points first. Full details are below if you want to inspect them.",
+    focusLarge: "The four most important points first. Full details are below if you want to inspect them.",
+    blindSpots: "Not checked: linked/bundled wallets, whether pool funds can be withdrawn, creator history, and the live buy/sell price. Not checked does not mean safe.",
+    beginnerCapitalWithin: (limit, capital) => `Your capital does not exceed the market absorption limit (${limit}), but that does not make it safe. Worst case, you can lose 100% (${capital}) plus fees.`,
+    beginnerCapitalOver: (limit, capital) => `Your capital is too large for this market. Its absorption limit is about ${limit}. Worst case, you can lose 100% (${capital}) plus fees.`,
+    beginnerCapitalUnknown: (capital) => `The market limit could not be calculated from reliable data. Worst case, you can lose 100% (${capital}) plus fees.`,
+    beginnerCapitalReference: (capital) => `This is a major token, so the small-token market limit is less relevant. Worst case, you can still lose 100% (${capital}) plus fees.`,
+    beginnerCapitalHardAvoid: (capital) => `A serious structural risk was found, so do not use a market limit to justify buying. Worst case, you can lose 100% (${capital}) plus fees.`,
+    noSafeLimit: "Do not use",
+    statusHardAvoid: "A serious structural risk was found. A smaller amount does not make this token suitable.",
+    beginnerPrice: (now, symbol, after) => `Example estimate, not a live price: you would get about ${now} ${symbol} now. If price rises 50% before your transaction lands, you would get about ${after} ${symbol}. Being able to buy does not guarantee an easy sale near the same price.`,
+    beginnerPriceUnknown: "The token amount could not be estimated from the available price. Being able to buy does not guarantee an easy sale near the same price.",
+    beginnerActivity: {
+      accelerating: "Recent trading is busier than the last 24-hour pattern. This describes activity only; it does not predict price.",
+      fading: "Recent trading is quieter than the last 24-hour pattern. This describes activity only; it does not predict price.",
+      steady: "Recent trading is broadly in line with the last 24-hour pattern. This describes activity only; it does not predict price.",
+      unknown: "Recent trading activity could not be compared reliably. Activity alone does not predict price.",
+    },
+    beginnerControl: (top10) => `The 10 largest visible wallets hold ${top10}. Linked/bundled wallets are not checked, so real control could be greater.`,
+    beginnerControlDev: (top10, dev) => `The 10 largest visible wallets hold ${top10}, and the labeled creator wallet holds ${dev}. Linked/bundled wallets are not checked, so real control could be greater.`,
+    glossarySummary: "What do these terms mean?",
+    glossary: [
+      ["Pool", "The place where buyers and sellers trade this token. A small pool means price can move sharply."],
+      ["Liquidity", "Money available in the pool for buying and selling. Less liquidity makes exiting harder."],
+      ["Volume", "The value traded over a period. High volume does not mean price will rise."],
+      ["Slippage", "The gap between the price you saw and the price you actually get."],
+      ["Bundle", "Several wallets controlled by the same person or group. They can look separate while acting together."],
+      ["LP burn/lock", "Whether pool funds are permanently removed or locked. If not, they may be withdrawn."],
+      ["Mint/freeze", "Creator powers to make more tokens or freeze wallets. Either can seriously harm holders."],
+      ["Honeypot", "A token that is easy to buy but hard or impossible to sell."],
+      ["FDV / market cap", "Valuation estimates. A high valuation with little trading money can fall very fast."],
+      ["Token-2022", "A Solana token type with extra rules, such as transfer fees or special controls."],
+    ],
+    fullDetailSummary: "Full check details (5 sections)",
     entryTitle: "1. If price moves before you enter",
     entrySummary: (tokens, symbol, velocity) => `Snapshot ≈ ${tokens} ${symbol} · tape ${velocity}`,
     snapshotPrice: "Snapshot price",
     snapshotTokens: "Tokens at snapshot",
-    velocity: "Price speed",
+    velocity: "How fast price is moving",
     velocityLabels: { unknown: "unknown", calm: "calm", active: "active", fast: "fast", extreme: "extreme" },
     entryScenario: (rise, tokens, symbol, fewer) => `Price +${rise}% before fill → ≈ ${tokens} ${symbol} (${fewer}% fewer)`,
     entrySnapshotScenario: (tokens, symbol) => `Price unchanged → ≈ ${tokens} ${symbol}`,
     entryNote: "Illustrative snapshot math before pool fees and your own size impact. CoinGecko data can lag the pool; this is not a live Jupiter quote. Example: receiving 4 instead of 10 tokens means fill price rose about +150%.",
     slippageNote: "Three different things: other traders can move price before your transaction lands; your own order can move the pool; slippage tolerance is only the worst price your wallet accepts before the swap fails.",
-    tapeTitle: "2. Is trading activity heating up or fading?",
+    tapeTitle: "2. Recent trading activity",
     tapeSummary: (pace, velocity) => `Volume pace ${pace} · price speed ${velocity}`,
     paceLabels: { unknown: "unknown", accelerating: "accelerating", steady: "steady", fading: "fading" },
     windowLabels: { m5: "5m", m15: "15m", m30: "30m", h1: "1h", h6: "6h", h24: "24h" },
     priceChange: "Price",
     volumeWindow: "Primary-pool volume",
-    buyTxShare: "Buy tx share (1h)",
-    buyerShare: "Buyer wallet share (1h)",
-    uniqueTraders: "Unique traders (1h)",
-    averageTrade: "Average trade (1h)",
-    txPerTrader: "Tx per trader (1h)",
-    volumePace: "Volume pace vs baseline",
+    buyTxShare: "Buy share of transactions (1h)",
+    buyerShare: "Buyer share of wallets (1h)",
+    uniqueTraders: "Wallets that traded (1h)",
+    averageTrade: "Average transaction value (1h)",
+    txPerTrader: "Transactions per wallet (1h)",
+    volumePace: "Activity vs 24h pattern",
     tapeFlags: {
       "repeat-wallets": "Repeat-wallet flow is high; bots or active traders may dominate.",
       "micro-transactions": "Many tiny trades; possible bump-bot pattern.",
@@ -188,22 +222,22 @@ const copy = {
       "count-divergence": "Buy transaction share and buyer wallet share diverge; a few wallets may be splitting trades.",
     },
     tapeNote: "Primary pool only. Descriptive only — not a pump prediction. Buy/sell data here is transaction and wallet counts, not buy/sell USD flow. Unique traders are wallet addresses, not unique people; bots and bundles can rotate wallets.",
-    absorptionTitle: "3. Can this market absorb your size?",
-    absorptionSummary: (capPct, impact) => `${capPct} of tradability cap · rough own impact ${impact}`,
-    sizeVsHourVolume: "Size vs 1h volume",
-    sizeVsDayVolume: "Size vs 24h volume",
-    downsideSectionTitle: "4. What could you lose?",
+    absorptionTitle: "3. Is your capital too large for this market?",
+    absorptionSummary: (capPct, impact) => `${capPct} of market limit · estimated price shift from your capital ${impact}`,
+    sizeVsHourVolume: "Capital vs 1h trading",
+    sizeVsDayVolume: "Capital vs 24h trading",
+    downsideSectionTitle: "4. If price falls, how much could you lose?",
     downsideSummary: (amount, drag) => `Maximum loss ${amount} plus fees · illustrative round-trip drag ${drag}`,
     recoveryNeeded: (pct) => `Needs +${pct}% to recover`,
-    supplyTitle: "5. Who can pressure the price?",
-    supplySummary: (top10, dev) => `Top 10 ${top10} · labeled dev ${dev} · bundle not checked`,
+    supplyTitle: "5. Is the token controlled by a few wallets?",
+    supplySummary: (top10, dev) => `10 largest wallets ${top10} · creator wallet ${dev} · linked wallets not checked`,
     holderCountMetric: "Holder count",
-    top10Metric: "Top 10 holders (raw)",
-    devMetric: "Labeled developer",
-    unlabeledMetric: "Largest unlabeled wallet",
-    authorityMetric: "Mint/freeze authority",
-    honeypotMetric: "Honeypot flag",
-    extensionsMetric: "Token-2022 extensions",
+    top10Metric: "Held by 10 largest wallets",
+    devMetric: "Held by labeled creator wallet",
+    unlabeledMetric: "Largest unnamed wallet",
+    authorityMetric: "Creator can still mint/freeze?",
+    honeypotMetric: "Hard-to-sell warning",
+    extensionsMetric: "Special Token-2022 rules",
     supplyNote: "Raw top-10 can include LP, exchange, treasury, and contract wallets. Labeled developer holding does not rule out bundled, sniper, or insider wallets.",
     tokenProgram: "Token program / extensions",
     copiedMint: "Token address copied.",
@@ -214,7 +248,7 @@ const copy = {
     invalidMint: "Enter a valid Solana token address.",
     analysisFailed: "Live data could not be loaded. Please try again shortly.",
     noCapNeeded: "No cap needed",
-    moreReasons: (count) => `+${count} more in Why this result?`,
+    moreReasons: (count) => `+${count} more risks — see Full reasons`,
     staleAnswer: "Token changed — press Check risk to update this answer.",
     usedMax: (amount) => `Plan updated to ${amount}.`,
     openSolscan: "Open in Solscan ↗",
@@ -274,7 +308,7 @@ const copy = {
     evidenceTabs: "Evidence tabs",
   },
   id: {
-    tagline: "Cek token Solana kecil sebelum membeli: likuiditas, kontrol, pemegang, dan kemampuan diperdagangkan.",
+    tagline: "Sebelum membeli token Solana kecil, cek apakah modalmu terlalu besar dan apa risiko utamanya.",
     setupTitle: "Cek token",
     ready: "Siap",
     loading: "Mengambil data langsung…",
@@ -296,14 +330,14 @@ const copy = {
     checkRisk: "Cek risiko",
     answer: "Jawaban",
     yourPlan: "Rencana kamu",
-    suggestedMax: "Batas likuiditas transaksi",
+    suggestedMax: "Batas daya serap pasar",
     reasonsTitle: "Kenapa?",
     nextStep: "Langkah berikutnya",
     copySummary: "Salin ringkasan",
     copyShare: "Salin URL",
     refresh: "Perbarui data",
-    whySummary: "Kenapa hasilnya begitu?",
-    advancedSummary: "Detail lanjutan & bukti",
+    whySummary: "Alasan lengkap",
+    advancedSummary: "Data teknis & bukti",
     checklistTitle: "Daftar periksa sederhana",
     limitTitle: "Apa yang menentukan batasnya?",
     snapshotTitle: "Ringkasan token",
@@ -324,27 +358,30 @@ const copy = {
     taxonomyCaution: "Hasil evaluasi: Waspada",
     taxonomyAvoid: "Hasil evaluasi: Hindari",
     taxonomyReference: "Hasil evaluasi: Aset referensi",
-    withinLimit: "Nominal kamu masih di bawah batas likuiditas transaksi. Ini bukan rekomendasi ukuran posisi.",
-    withinLimitCaution: "Nominal kamu masih di bawah batas likuiditas transaksi, tetapi ada risiko lain yang perlu diperhatikan.",
-    overLimit: (amount) => `Nominal kamu ${amount} di atas batas likuiditas transaksi.`,
-    noLimit: "Data yang cukup andal belum tersedia untuk menghitung batas likuiditas transaksi.",
+    withinLimit: "Modalmu tidak melewati batas daya serap pasar. Batas itu bukan ukuran beli yang aman atau disarankan.",
+    withinLimitCaution: "Modalmu tidak melewati batas daya serap pasar, tetapi ada risiko lain yang perlu diperhatikan. Batas itu bukan ukuran beli yang aman.",
+    overLimit: (amount) => `Modalmu ${amount} di atas batas daya serap pasar, jadi lebih mudah menggeser harga.`,
+    noLimit: "Data yang cukup andal belum tersedia untuk menghitung batas daya serap pasar.",
     referenceStatus: "Ini token besar yang sangat likuid, jadi batas token kecil kurang relevan.",
     useMax: (amount) => `Pakai ${amount}`,
-    nextConsider: "Pemeriksaan dasar lolos dan nominal kamu cocok dengan batas likuiditas transaksi. Ini bukan jaminan aman; cek risiko yang belum diperiksa sebelum membeli.",
-    nextCautionOver: (amount) => `Turunkan nominal ke ${amount} atau kurang, atau tunggu likuiditas lebih kuat.`,
+    nextConsider: "Belum terlihat hambatan masuk besar dan modalmu cocok dengan batas pasar. Ini tetap berisiko tinggi, bukan jaminan aman.",
+    nextCautionOver: (amount) => `Turunkan modal ke ${amount} atau kurang, atau tunggu sampai dana jual-beli lebih besar.`,
     nextCaution: "Baca alasan kehati-hatian di atas sebelum membeli. Nominal lebih kecil mungkin lebih aman.",
     nextAvoid: "Lewati token ini dulu. Mengecilkan nominal tidak memperbaiki semua risiko.",
     nextReference: "Pakai ini sebagai pembanding. Alat ini terutama untuk token kecil yang lebih berisiko.",
-    reasonLiquidityGood: "Pool perdagangannya cukup besar untuk nominal rencana kamu.",
-    reasonLiquidityThin: "Pool perdagangannya tipis, jadi beli atau jual bisa menggerakkan harga cukup besar.",
-    reasonOverLimit: "Nominal rencana kamu lebih besar dari batas likuiditas transaksi untuk token ini.",
-    reasonAuthority: "Pembuat token mungkin masih bisa mencetak atau membekukan token. Itu risiko kontrol yang serius.",
-    reasonAuthorityGood: "Tidak terdeteksi otoritas mint atau freeze yang aktif.",
+    reasonLiquidityGood: "Dana yang tersedia untuk jual-beli terlihat cukup untuk nominal rencanamu.",
+    reasonLiquidityThin: "Dana jual-belinya sedikit, jadi membeli atau menjual bisa menggerakkan harga cukup besar.",
+    reasonOverLimit: "Modalmu lebih besar daripada yang sanggup diserap pasar ini dengan nyaman.",
+    reasonAuthority: "Pembuatnya mungkin masih bisa membuat token baru atau membekukan dompet. Itu risiko kontrol yang serius.",
+    reasonAuthorityGood: "Tidak terdeteksi kuasa aktif untuk membuat token baru atau membekukan dompet.",
     reasonConcentration: (value) => `10 pemegang terbesar memegang ${value} suplai, jadi sedikit penjual bisa menggerakkan harga.`,
     reasonConcentrationGood: "Konsentrasi pemegang tidak melewati ambang kehati-hatian.",
-    reasonYoung: "Pool utama masih muda atau usianya tidak tersedia, jadi batas likuiditas transaksi dikurangi.",
-    reasonDev: (value) => `Dompet pengembang memegang ${value}, sehingga risiko jual besar bertambah.`,
-    reasonHoneypotUnknown: "Simulasi jual langsung belum dijalankan, jadi kemampuan menjual belum terverifikasi penuh.",
+    reasonYoung: "Pasar jual-beli utamanya masih baru atau usianya tidak tersedia, jadi batas pasar dikurangi.",
+    reasonDev: (value) => `Dompet pembuatnya memegang ${value}, jadi satu penjualan besar bisa menekan harga.`,
+    reasonHoneypotUnknown: "Tes jual langsung belum dijalankan, jadi kemampuan menjual belum terverifikasi penuh.",
+    reasonHoneypot: "Token ini terdeteksi sulit atau tidak bisa dijual. Hindari.",
+    reasonDangerousExtension: "Token ini punya aturan khusus yang bisa sangat membatasi atau mengontrol transfer.",
+    reasonExtensionCheck: "Token ini punya aturan transfer khusus yang perlu diperiksa sebelum membeli.",
     reasonReference: "Token ini punya pasar yang dalam dan aktif dibanding token long-tail.",
     reasonMissing: "Sebagian data pasar penting tidak tersedia, jadi hasilnya kurang pasti.",
     hardGates: "Pemeriksaan keamanan utama",
@@ -389,7 +426,7 @@ const copy = {
       "Simulasi kuotasi jual langsung",
     ],
     capitalPanelTitle: (amount) => `Arti modal ${amount} ini`,
-    simulationBadge: "Simulasi · Bukan kuotasi",
+    simulationBadge: "Estimasi data saat ini · Bukan harga langsung",
     maxLossLine: (amount) => `Rugi maksimal jika token jadi nol: ${amount} ditambah biaya. Modal kecil hanya membatasi rugi dalam dolar; risiko rug, dump, atau gagal jual tidak berkurang.`,
     smallCapitalWarning: (amount, left) => `Biaya terasa besar di modal kecil: pada ${amount}, biaya jaringan tetap dan sewa akun token pertama memakan porsi lebih besar. Setelah turun 90%, sisa hanya ${left} dan mungkin tidak sebanding dengan biaya keluar.`,
     costTitle: "Simulasi biaya beli + jual",
@@ -402,13 +439,13 @@ const copy = {
     downsideLeft: (loss, left) => `-${loss} · sisa ${left}`,
     downsideTotal: (loss) => `-${loss} · hilang semua`,
     sizeMarketTitle: "Ukuran modal vs pasar",
-    sizeVsCap: "Modal vs batas",
-    sizeVsLiquidity: "Modal vs likuiditas",
-    roughImpact: "Dampak ukuran kasar",
+    sizeVsCap: "Modal vs batas pasar",
+    sizeVsLiquidity: "Modal vs dana jual-beli",
+    roughImpact: "Perkiraan geseran harga karena modalmu",
     impactNote: "Hanya perkiraan kasar pool utama 50/50. Kedalaman pool terkonsentrasi, rute transaksi, volatilitas, MEV, dan slippage nyata bisa membuat dampak sebenarnya lebih tinggi atau lebih rendah.",
     contextTitle: "Konteks token",
-    contextLiquidity: "Likuiditas efektif",
-    contextVolume: "Volume token (24 jam)",
+    contextLiquidity: "Dana jual-beli yang dipakai",
+    contextVolume: "Nilai transaksi token (24 jam)",
     contextFdvLiquidity: "FDV / likuiditas",
     contextMove: "Pergerakan 24 jam",
     contextHolders: "Pemegang",
@@ -420,32 +457,63 @@ const copy = {
     holderContext: (top10, dev) => `10 pemegang terbesar ${top10} (data mentah, bisa termasuk LP) · Pengembang ${dev} (dompet pembuat saja)`,
     checkedScope: "Sudah diperiksa: likuiditas dan usia pool, volume 24 jam, pemegang, otoritas, tanda honeypot, dan ekstensi Token-2022.",
     notCheckedScope: "Belum diperiksa: kuotasi beli/jual langsung, biaya pool sebenarnya, pajak transfer, LP dibakar/dikunci, dompet bundle/orang dalam, dan riwayat pembuat token.",
-    analysisTitle: (amount) => `Analisis untuk modal ${amount} kamu`,
-    focusSmall: "Fokus modal kecil: pergeseran harga, volatilitas, dan biaya tetap paling terasa. Kedalaman pasar dan kontrol pemegang tetap penting.",
-    focusLarge: "Fokus modal lebih besar: kedalaman pasar, kemampuan keluar, kualitas aktivitas, dan kontrol pemegang paling penting. Pergeseran harga tetap penting.",
-    blindSpots: "Titik buta: dompet bundle/orang dalam, LP dibakar/dikunci, riwayat pembuat token, dan kuotasi beli/jual langsung belum diperiksa.",
+    analysisTitle: (amount) => `Ringkasan untuk modal ${amount} kamu`,
+    focusSmall: "Empat hal terpenting dulu. Detail lengkap ada di bawah kalau kamu mau memeriksanya.",
+    focusLarge: "Empat hal terpenting dulu. Detail lengkap ada di bawah kalau kamu mau memeriksanya.",
+    blindSpots: "Belum diperiksa: dompet terhubung/bundle, apakah dana pool bisa ditarik, riwayat pembuat, dan harga beli/jual langsung. Belum diperiksa bukan berarti aman.",
+    beginnerCapitalWithin: (limit, capital) => `Modalmu tidak melewati batas daya serap pasar (${limit}), tetapi itu tidak berarti aman. Risiko terburuk tetap rugi 100% (${capital}) ditambah biaya.`,
+    beginnerCapitalOver: (limit, capital) => `Modalmu terlalu besar untuk pasar ini. Batas daya serapnya sekitar ${limit}. Risiko terburuk tetap rugi 100% (${capital}) ditambah biaya.`,
+    beginnerCapitalUnknown: (capital) => `Batas pasar belum bisa dihitung dari data yang andal. Risiko terburuk tetap rugi 100% (${capital}) ditambah biaya.`,
+    beginnerCapitalReference: (capital) => `Ini token besar, jadi batas pasar token kecil kurang relevan. Risiko terburuk tetap rugi 100% (${capital}) ditambah biaya.`,
+    beginnerCapitalHardAvoid: (capital) => `Ada risiko struktural serius, jadi jangan pakai batas pasar sebagai alasan membeli. Risiko terburuk tetap rugi 100% (${capital}) ditambah biaya.`,
+    noSafeLimit: "Jangan dipakai",
+    statusHardAvoid: "Ada risiko struktural serius. Nominal yang lebih kecil tidak membuat token ini layak dibeli.",
+    beginnerPrice: (now, symbol, after) => `Contoh estimasi, bukan harga langsung: sekarang kamu dapat sekitar ${now} ${symbol}. Kalau harga naik 50% sebelum transaksimu masuk, kamu hanya dapat sekitar ${after} ${symbol}. Bisa membeli tidak menjamin mudah menjual di harga yang dekat.`,
+    beginnerPriceUnknown: "Jumlah token belum bisa diperkirakan dari harga yang tersedia. Bisa membeli tidak menjamin mudah menjual di harga yang dekat.",
+    beginnerActivity: {
+      accelerating: "Transaksi terbaru lebih ramai dibanding pola 24 jam terakhir. Ini hanya gambaran aktivitas, bukan prediksi harga.",
+      fading: "Transaksi terbaru lebih sepi dibanding pola 24 jam terakhir. Ini hanya gambaran aktivitas, bukan prediksi harga.",
+      steady: "Transaksi terbaru kurang lebih sama dengan pola 24 jam terakhir. Ini hanya gambaran aktivitas, bukan prediksi harga.",
+      unknown: "Aktivitas transaksi terbaru belum bisa dibandingkan dengan andal. Aktivitas saja tidak memprediksi harga.",
+    },
+    beginnerControl: (top10) => `10 dompet terbesar yang terlihat memegang ${top10}. Dompet terhubung/bundle belum diperiksa, jadi penguasaan sebenarnya bisa lebih besar.`,
+    beginnerControlDev: (top10, dev) => `10 dompet terbesar yang terlihat memegang ${top10}, dan dompet pembuat terlabel memegang ${dev}. Dompet terhubung/bundle belum diperiksa, jadi penguasaan sebenarnya bisa lebih besar.`,
+    glossarySummary: "Apa arti istilah-istilah ini?",
+    glossary: [
+      ["Pool", "Tempat orang membeli dan menjual token ini. Pool kecil membuat harga mudah bergerak tajam."],
+      ["Likuiditas", "Dana yang tersedia di pool untuk jual-beli. Likuiditas kecil membuat keluar lebih sulit."],
+      ["Volume", "Nilai transaksi dalam periode tertentu. Volume besar tidak berarti harga akan naik."],
+      ["Slippage", "Selisih antara harga yang kamu lihat dan harga yang benar-benar kamu dapat."],
+      ["Bundle", "Beberapa dompet yang dikendalikan orang atau kelompok yang sama. Terlihat terpisah, tetapi bisa bergerak bersama."],
+      ["LP dibakar/dikunci", "Apakah dana pool dihilangkan permanen atau dikunci. Jika tidak, dana itu mungkin ditarik."],
+      ["Mint/freeze", "Kuasa pembuat untuk membuat token baru atau membekukan dompet. Keduanya bisa sangat merugikan pemegang."],
+      ["Honeypot", "Token yang mudah dibeli, tetapi sulit atau tidak bisa dijual."],
+      ["FDV / kapitalisasi pasar", "Perkiraan nilai token. Nilai besar dengan dana jual-beli kecil bisa jatuh sangat cepat."],
+      ["Token-2022", "Jenis token Solana dengan aturan tambahan, misalnya biaya transfer atau kontrol khusus."],
+    ],
+    fullDetailSummary: "Detail pemeriksaan lengkap (5 bagian)",
     entryTitle: "1. Jika harga bergerak sebelum kamu masuk",
     entrySummary: (tokens, symbol, velocity) => `Data saat ini ≈ ${tokens} ${symbol} · kecepatan harga ${velocity}`,
     snapshotPrice: "Harga saat data diambil",
     snapshotTokens: "Token pada harga saat ini",
-    velocity: "Kecepatan harga",
+    velocity: "Seberapa cepat harga bergerak",
     velocityLabels: { unknown: "tidak diketahui", calm: "tenang", active: "aktif", fast: "cepat", extreme: "ekstrem" },
     entryScenario: (rise, tokens, symbol, fewer) => `Harga naik +${rise}% sebelum transaksi masuk → ≈ ${tokens} ${symbol} (${fewer}% lebih sedikit)`,
     entrySnapshotScenario: (tokens, symbol) => `Harga tidak berubah → ≈ ${tokens} ${symbol}`,
     entryNote: "Simulasi dari data saat ini, sebelum biaya pool dan dampak ukuran modal kamu sendiri. Data CoinGecko bisa tertinggal dari pool; ini bukan kuotasi Jupiter langsung. Contoh: menerima 4 dari yang seharusnya 10 token berarti harga saat transaksi masuk naik sekitar +150%.",
     slippageNote: "Ada tiga hal berbeda: trader lain bisa menggerakkan harga sebelum transaksimu masuk; order kamu sendiri bisa menggerakkan pool; toleransi slippage hanya batas harga terburuk yang diterima dompet sebelum transaksi gagal.",
-    tapeTitle: "2. Aktivitas perdagangan memanas atau melemah?",
+    tapeTitle: "2. Aktivitas transaksi terbaru",
     tapeSummary: (pace, velocity) => `Kecepatan volume ${pace} · kecepatan harga ${velocity}`,
     paceLabels: { unknown: "tidak diketahui", accelerating: "meningkat", steady: "stabil", fading: "melemah" },
     windowLabels: { m5: "5 menit", m15: "15 menit", m30: "30 menit", h1: "1 jam", h6: "6 jam", h24: "24 jam" },
     priceChange: "Harga",
     volumeWindow: "Volume pool utama",
-    buyTxShare: "Porsi transaksi beli (1 jam)",
-    buyerShare: "Porsi dompet pembeli (1 jam)",
-    uniqueTraders: "Trader unik (1 jam)",
-    averageTrade: "Rata-rata transaksi (1 jam)",
-    txPerTrader: "Transaksi per trader (1 jam)",
-    volumePace: "Kecepatan volume vs rata-rata",
+    buyTxShare: "Porsi beli dari transaksi (1 jam)",
+    buyerShare: "Porsi pembeli dari dompet (1 jam)",
+    uniqueTraders: "Dompet yang bertransaksi (1 jam)",
+    averageTrade: "Rata-rata nilai transaksi (1 jam)",
+    txPerTrader: "Transaksi per dompet (1 jam)",
+    volumePace: "Aktivitas vs pola 24 jam",
     tapeFlags: {
       "repeat-wallets": "Arus dompet berulang tinggi; bot atau trader sangat aktif mungkin mendominasi.",
       "micro-transactions": "Banyak transaksi sangat kecil; mungkin pola bump bot.",
@@ -453,22 +521,22 @@ const copy = {
       "count-divergence": "Porsi transaksi beli dan porsi dompet pembeli berbeda jauh; sedikit dompet mungkin memecah transaksi.",
     },
     tapeNote: "Hanya pool utama. Gambaran aktivitas terbaru — bukan prediksi pump. Data beli/jual di sini adalah jumlah transaksi dan dompet, bukan aliran dolar beli/jual. Trader unik berarti alamat dompet unik, bukan orang unik; bot dan bundle bisa berganti dompet.",
-    absorptionTitle: "3. Apakah pasar ini sanggup menampung modal kamu?",
-    absorptionSummary: (capPct, impact) => `${capPct} dari batas likuiditas transaksi · dampak modal sendiri kasar ${impact}`,
-    sizeVsHourVolume: "Modal vs volume 1 jam",
-    sizeVsDayVolume: "Modal vs volume 24 jam",
-    downsideSectionTitle: "4. Berapa yang bisa kamu rugikan?",
+    absorptionTitle: "3. Apakah modalmu terlalu besar untuk pasar ini?",
+    absorptionSummary: (capPct, impact) => `${capPct} dari batas pasar · perkiraan geseran harga karena modalmu ${impact}`,
+    sizeVsHourVolume: "Modal vs transaksi 1 jam",
+    sizeVsDayVolume: "Modal vs transaksi 24 jam",
+    downsideSectionTitle: "4. Kalau harga turun, rugi berapa?",
     downsideSummary: (amount, drag) => `Rugi maksimal ${amount} ditambah biaya · simulasi biaya beli+jual ${drag}`,
     recoveryNeeded: (pct) => `Butuh naik +${pct}% untuk pulih`,
-    supplyTitle: "5. Siapa yang bisa menekan harga?",
-    supplySummary: (top10, dev) => `10 terbesar ${top10} · pengembang terlabel ${dev} · bundle belum diperiksa`,
+    supplyTitle: "5. Apakah token dikuasai sedikit dompet?",
+    supplySummary: (top10, dev) => `10 dompet terbesar ${top10} · dompet pembuat ${dev} · dompet terhubung belum diperiksa`,
     holderCountMetric: "Jumlah pemegang",
-    top10Metric: "10 pemegang terbesar (data mentah)",
-    devMetric: "Pengembang terlabel",
-    unlabeledMetric: "Dompet terbesar tanpa label",
-    authorityMetric: "Otoritas mint/freeze",
-    honeypotMetric: "Tanda honeypot",
-    extensionsMetric: "Ekstensi Token-2022",
+    top10Metric: "Dipegang 10 dompet terbesar",
+    devMetric: "Dipegang dompet pembuat terlabel",
+    unlabeledMetric: "Dompet tanpa nama terbesar",
+    authorityMetric: "Pembuat masih bisa mint/freeze?",
+    honeypotMetric: "Peringatan sulit dijual",
+    extensionsMetric: "Aturan khusus Token-2022",
     supplyNote: "Data mentah 10 terbesar bisa mencakup LP, bursa, kas proyek, dan dompet kontrak. Kepemilikan pengembang terlabel tidak meniadakan dompet bundle, sniper, atau orang dalam.",
     tokenProgram: "Program token / ekstensi",
     copiedMint: "Alamat token disalin.",
@@ -479,7 +547,7 @@ const copy = {
     invalidMint: "Masukkan alamat token Solana yang valid.",
     analysisFailed: "Data langsung gagal dimuat. Coba lagi sebentar lagi.",
     noCapNeeded: "Tanpa batas",
-    moreReasons: (count) => `+${count} lainnya di Kenapa hasilnya begitu?`,
+    moreReasons: (count) => `+${count} risiko lain — lihat Alasan lengkap`,
     staleAnswer: "Token berubah — tekan Cek risiko untuk memperbarui jawaban ini.",
     usedMax: (amount) => `Nominal diperbarui menjadi ${amount}.`,
     openSolscan: "Buka di Solscan ↗",
@@ -891,6 +959,24 @@ function plainReasons(evidence, evaluation) {
   if (authority === "active" && evaluation.verdict !== "reference") {
     reasons.push(t("reasonAuthority"));
   }
+  if (
+    evaluation.avoidReasons.some((reason) =>
+      reason.startsWith("Dangerous Token-2022 extension"),
+    )
+  ) {
+    reasons.push(t("reasonDangerousExtension"));
+  } else if (
+    evaluation.cautionReasons.some(
+      (reason) =>
+        reason.startsWith("Token-2022 extension needs verification") ||
+        reason.startsWith("Unverified Token-2022 extension"),
+    )
+  ) {
+    reasons.push(t("reasonExtensionCheck"));
+  }
+  if (String(evidence.honeypot).toLowerCase() === "true") {
+    reasons.unshift(t("reasonHoneypot"));
+  }
   if (evaluation.suggestedMaxUsd !== null && currentCapital > evaluation.suggestedMaxUsd) {
     reasons.push(t("reasonOverLimit"));
   }
@@ -1025,6 +1111,89 @@ function renderCapitalPanel(evidence, evaluation) {
       ? t("focusSmall")
       : t("focusLarge");
   document.querySelector("#blind-spots-strip").textContent = t("blindSpots");
+  const hardAvoid = evaluation.avoidReasons.some(
+    (reason) => !reason.includes("more than 3x"),
+  );
+  const beginnerCapital = hardAvoid
+    ? t("beginnerCapitalHardAvoid", money(currentCapital))
+    : evaluation.verdict === "reference"
+      ? t("beginnerCapitalReference", money(currentCapital))
+      : evaluation.suggestedMaxUsd === null
+        ? t("beginnerCapitalUnknown", money(currentCapital))
+        : currentCapital > evaluation.suggestedMaxUsd
+          ? t(
+              "beginnerCapitalOver",
+              money(evaluation.suggestedMaxUsd),
+              money(currentCapital),
+            )
+          : t(
+              "beginnerCapitalWithin",
+              money(evaluation.suggestedMaxUsd),
+              money(currentCapital),
+            );
+  const priceRiseScenario = entry?.scenarios.find(
+    (scenario) => scenario.priceRisePct === 50,
+  );
+  const beginnerPrice =
+    entry && priceRiseScenario
+      ? t(
+          "beginnerPrice",
+          tokenAmount(entry.snapshotTokens),
+          symbol,
+          tokenAmount(priceRiseScenario.tokens),
+        )
+      : t("beginnerPriceUnknown");
+  const beginnerControl =
+    evidence.developerHoldingPercentage !== null &&
+    evidence.developerHoldingPercentage >= 5
+      ? t(
+          "beginnerControlDev",
+          percent(evidence.holderDistribution.top10),
+          percent(evidence.developerHoldingPercentage),
+        )
+      : t(
+          "beginnerControl",
+          percent(evidence.holderDistribution.top10),
+        );
+  document.querySelector("#beginner-summary").replaceChildren(
+    ...[
+      beginnerCapital,
+      beginnerPrice,
+      t("beginnerActivity")[tape.paceLabel],
+      beginnerControl,
+    ].map((text) => el("li", "", text)),
+  );
+  document.querySelector("#glossary-summary").textContent =
+    t("glossarySummary");
+  document.querySelector("#glossary-list").replaceChildren(
+    ...t("glossary").map(([term, meaning]) => {
+      const row = el("div");
+      row.append(el("dt", "", term), el("dd", "", meaning));
+      return row;
+    }),
+  );
+  document.querySelector("#full-detail-summary").textContent =
+    t("fullDetailSummary");
+  const detailKey = `${evidence.mint}:${evidence.fetchedAt}`;
+  const fullDetail = document.querySelector("#full-detail-details");
+  if (fullDetail.dataset.evidenceKey !== detailKey) {
+    fullDetail.dataset.evidenceKey = detailKey;
+    fullDetail.open = false;
+    document.querySelector("#glossary-details").open = false;
+    document.querySelector("#entry-section").open =
+      tape.velocity === "fast" || tape.velocity === "extreme";
+    document.querySelector("#tape-section").open = tape.flags.length > 0;
+    document.querySelector("#absorption-section").open =
+      evaluation.suggestedMaxUsd !== null &&
+      currentCapital > evaluation.suggestedMaxUsd;
+    document.querySelector("#downside-section").open = false;
+    document.querySelector("#supply-section").open =
+      authorityState(evidence) === "active" ||
+      String(evidence.honeypot).toLowerCase() === "true" ||
+      (evidence.holderDistribution.top10 ?? 0) > 50 ||
+      (evidence.developerHoldingPercentage ?? 0) >= 5 ||
+      (evidence.solanaRpc?.extensions?.length ?? 0) > 0;
+  }
 
   document.querySelector("#entry-title").textContent = t("entryTitle");
   document.querySelector("#entry-summary").textContent = entry
@@ -1553,13 +1722,22 @@ function render() {
     reference: "i",
   }[evaluation.verdict];
   document.querySelector("#planned-capital").textContent = money(currentCapital);
+  const hardAvoidForLimit = evaluation.avoidReasons.some(
+    (reason) => !reason.includes("more than 3x"),
+  );
   document.querySelector("#suggested-max").textContent =
-    evaluation.verdict === "reference" ? t("noCapNeeded") : money(evaluation.suggestedMaxUsd);
-  document.querySelector("#limit-visual").hidden = evaluation.verdict === "reference";
+    evaluation.verdict === "reference"
+      ? t("noCapNeeded")
+      : hardAvoidForLimit
+        ? t("noSafeLimit")
+        : money(evaluation.suggestedMaxUsd);
+  document.querySelector("#limit-visual").hidden =
+    evaluation.verdict === "reference" || hardAvoidForLimit;
 
   const overBy = evaluation.suggestedMaxUsd === null ? null : currentCapital - evaluation.suggestedMaxUsd;
-  document.querySelector("#status-sentence").textContent =
-    evaluation.verdict === "reference"
+  document.querySelector("#status-sentence").textContent = hardAvoidForLimit
+    ? t("statusHardAvoid")
+    : evaluation.verdict === "reference"
       ? t("referenceStatus")
       : evaluation.suggestedMaxUsd === null
         ? t("noLimit")

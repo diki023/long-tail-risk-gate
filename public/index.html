@@ -113,7 +113,7 @@
             <div>
               <p id="answer-label" class="eyebrow">Answer</p>
               <h2 id="verdict-title">—</h2>
-              <p id="verdict-taxonomy" class="taxonomy"></p>
+              <p id="verdict-taxonomy" class="taxonomy" hidden></p>
             </div>
           </div>
 
@@ -123,7 +123,7 @@
               <strong id="planned-capital">—</strong>
             </div>
             <div>
-              <span id="suggested-max-label">Tradability cap</span>
+              <span id="suggested-max-label">Market absorption limit</span>
               <strong id="suggested-max">—</strong>
             </div>
           </div>
@@ -131,7 +131,7 @@
           <p id="status-sentence" class="status-sentence"></p>
           <div id="limit-visual">
             <div class="limit-bar" aria-hidden="true"><div id="limit-fill"></div></div>
-            <div class="limit-labels"><span id="limit-left">Your plan</span><span id="limit-right">Tradability cap</span></div>
+            <div class="limit-labels"><span id="limit-left">Your plan</span><span id="limit-right">Market absorption limit</span></div>
           </div>
 
           <div class="reasons-block">
@@ -145,7 +145,7 @@
               <span id="next-label">Next step</span>
               <p id="next-action-text"></p>
             </div>
-            <button id="use-max-button" class="primary-button small" type="button" hidden>Use tradability cap</button>
+            <button id="use-max-button" class="primary-button small" type="button" hidden>Use market limit</button>
           </div>
 
           <section class="capital-panel" aria-labelledby="capital-panel-title">
@@ -157,8 +157,17 @@
               <span id="capital-panel-badge" class="simulation-badge">Illustrative · Not a quote</span>
             </div>
             <p id="blind-spots-strip" class="blind-spots-strip"></p>
+            <ul id="beginner-summary" class="beginner-summary"></ul>
 
-            <details id="entry-section" class="analysis-section" open>
+            <details id="glossary-details" class="glossary-details">
+              <summary id="glossary-summary">What do these terms mean?</summary>
+              <dl id="glossary-list" class="glossary-list"></dl>
+            </details>
+
+            <details id="full-detail-details" class="full-detail-details">
+              <summary id="full-detail-summary">Full check details (5 sections)</summary>
+              <div class="full-detail-body">
+            <details id="entry-section" class="analysis-section">
               <summary>
                 <span id="entry-title">1. If price moves before you enter</span>
                 <small id="entry-summary"></small>
@@ -171,7 +180,7 @@
               </div>
             </details>
 
-            <details id="tape-section" class="analysis-section" open>
+            <details id="tape-section" class="analysis-section">
               <summary>
                 <span id="tape-title">2. Is trading activity heating up or fading?</span>
                 <small id="tape-summary"></small>
@@ -183,7 +192,7 @@
               </div>
             </details>
 
-            <details id="absorption-section" class="analysis-section" open>
+            <details id="absorption-section" class="analysis-section">
               <summary>
                 <span id="absorption-title">3. Can this market absorb your size?</span>
                 <small id="absorption-summary"></small>
@@ -210,7 +219,7 @@
               </div>
             </details>
 
-            <details id="supply-section" class="analysis-section" open>
+            <details id="supply-section" class="analysis-section">
               <summary>
                 <span id="supply-title">5. Who can pressure the price?</span>
                 <small id="supply-summary"></small>
@@ -224,6 +233,8 @@
               <p id="checked-scope"></p>
               <p id="not-checked-scope"></p>
             </div>
+              </div>
+            </details>
           </section>
 
           <div class="answer-actions">
