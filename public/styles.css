@@ -421,3 +421,12 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
   .check-row { grid-template-columns: 28px minmax(0, 1fr); }
   .check-detail { grid-column: 2; max-width: none; text-align: left; }
 }
+.analysis-section summary { grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; }
+.analysis-section summary > span, .analysis-section summary > small { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.analysis-section summary::after { grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: end; margin-top: 0; }
+table { min-width: 0; }
+th, td { padding: 10px 7px; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  th, td { padding: 9px 5px; font-size: 0.82rem; }
+}

@@ -41,6 +41,8 @@ const copy = {
     whySummaryCounts: (serious, caution, limits) => `Why this rating · ${serious} serious · ${caution} caution · ${limits} data limits`,
     turnoverReason: (token, pool) => `Trading value is far larger than the money available for trading (${token} for the token, ${pool} for the main market). Price can move sharply, and fast or bot-driven trading may be involved.`,
     revoked: "Revoked",
+    noSpecialRules: "No special rules",
+    minimumFunds: "minimum $10,000",
     classicToken: "Standard Solana token",
     token2022: "Token-2022",
     advancedSummary: "Market data & check evidence",
@@ -96,7 +98,7 @@ const copy = {
     confirmed: "Confirmed",
     notConfirmed: "Not confirmed",
     rpcUnavailable: "Direct check unavailable",
-    liquidityFloor: "Trading funds at least $10,000",
+    liquidityFloor: "Trading funds",
     authority: "Creator can mint/freeze",
     noneObserved: "Not detected",
     active: "Still active",
@@ -245,7 +247,7 @@ const copy = {
     honeypotMetric: "Hard-to-sell warning",
     extensionsMetric: "Special Token-2022 rules",
     supplyNote: "Raw top-10 can include LP, exchange, treasury, and contract wallets. Labeled developer holding does not rule out bundled, sniper, or insider wallets.",
-    tokenProgram: "Token program / extensions",
+    tokenProgram: "Special token rules",
     copiedMint: "Token address copied.",
     copiedShare: "Share URL copied.",
     copiedBrief: "Summary copied.",
@@ -254,7 +256,7 @@ const copy = {
     invalidMint: "Enter a valid Solana token address.",
     analysisFailed: "Live data could not be loaded. Please try again shortly.",
     noCapNeeded: "No cap needed",
-    moreReasons: (count) => `+${count} more risks — see Why this rating`,
+    moreReasons: (count) => `+${count} more points — see Why this rating`,
     staleAnswer: "Token changed — press Check risk to update this answer.",
     usedMax: (amount) => `Plan updated to ${amount}.`,
     openSolscan: "Open in Solscan ↗",
@@ -346,6 +348,8 @@ const copy = {
     whySummaryCounts: (serious, caution, limits) => `Alasan penilaian · ${serious} serius · ${caution} waspada · ${limits} batas data`,
     turnoverReason: (token, pool) => `Nilai transaksi jauh lebih besar dari dana yang tersedia untuk jual-beli (${token} untuk token, ${pool} untuk pasar utama). Harga bisa bergerak tajam, dan mungkin ada perdagangan sangat cepat atau bot.`,
     revoked: "Dicabut",
+    noSpecialRules: "Tidak ada aturan khusus",
+    minimumFunds: "minimal $10.000",
     classicToken: "Token Solana standar",
     token2022: "Token-2022",
     advancedSummary: "Data pasar & bukti pemeriksaan",
@@ -401,7 +405,7 @@ const copy = {
     confirmed: "Terkonfirmasi",
     notConfirmed: "Tidak terkonfirmasi",
     rpcUnavailable: "Pemeriksaan langsung tidak tersedia",
-    liquidityFloor: "Dana jual-beli minimal $10.000",
+    liquidityFloor: "Dana jual-beli",
     authority: "Pembuat bisa mint/freeze",
     noneObserved: "Tidak terdeteksi",
     active: "Masih aktif",
@@ -550,7 +554,7 @@ const copy = {
     honeypotMetric: "Peringatan sulit dijual",
     extensionsMetric: "Aturan khusus Token-2022",
     supplyNote: "Data mentah 10 terbesar bisa mencakup LP, bursa, kas proyek, dan dompet kontrak. Kepemilikan pengembang terlabel tidak meniadakan dompet bundle, sniper, atau orang dalam.",
-    tokenProgram: "Program token / ekstensi",
+    tokenProgram: "Aturan khusus token",
     copiedMint: "Alamat token disalin.",
     copiedShare: "URL disalin.",
     copiedBrief: "Ringkasan disalin.",
@@ -559,7 +563,7 @@ const copy = {
     invalidMint: "Masukkan alamat token Solana yang valid.",
     analysisFailed: "Data langsung gagal dimuat. Coba lagi sebentar lagi.",
     noCapNeeded: "Tanpa batas",
-    moreReasons: (count) => `+${count} risiko lain — lihat Alasan penilaian`,
+    moreReasons: (count) => `+${count} poin lain — lihat Alasan penilaian`,
     staleAnswer: "Token berubah — tekan Cek risiko untuk memperbarui jawaban ini.",
     usedMax: (amount) => `Nominal diperbarui menjadi ${amount}.`,
     openSolscan: "Buka di Solscan ↗",
@@ -1531,8 +1535,6 @@ function renderCapitalPanel(evidence, evaluation) {
     ],
   ]);
   document.querySelector("#supply-note").textContent = t("supplyNote");
-  document.querySelector("#checked-scope").textContent = t("checkedScope");
-  document.querySelector("#not-checked-scope").textContent = t("notCheckedScope");
 }
 
 function renderChecklist(evidence, evaluation) {
@@ -1555,12 +1557,12 @@ function renderChecklist(evidence, evaluation) {
     [
       evidence.effectiveLiquidityUsd === null ? "unknown" : evidence.effectiveLiquidityUsd >= 10_000 ? "pass" : "fail",
       t("liquidityFloor"),
-      money(evidence.effectiveLiquidityUsd, true),
+      `${money(evidence.effectiveLiquidityUsd, true)} · ${t("minimumFunds")}`,
     ],
     [
       isReference ? "unknown" : authority === "none" ? "pass" : authority === "active" ? "fail" : "unknown",
       t("authority"),
-      isReference ? t("issuerControlled") : authority === "none" ? t("noneObserved") : authority === "active" ? t("active") : t("unavailable"),
+      isReference ? t("issuerControlled") : authority === "none" ? t("revoked") : authority === "active" ? t("active") : t("unavailable"),
     ],
     [
       honeypot === "true" ? "fail" : honeypot === "false" ? "pass" : "unknown",
@@ -1584,7 +1586,7 @@ function renderChecklist(evidence, evaluation) {
       evidence.solanaRpc?.extensions?.length
         ? evidence.solanaRpc.extensions.map(extensionDisplayName).join(", ")
         : evidence.solanaRpc?.ownerProgram
-          ? t("noneDetected")
+          ? t("noSpecialRules")
           : t("unavailable"),
     ],
     ["group", t("context")],
@@ -1737,7 +1739,6 @@ function renderDrilldown(evidence, solana, evaluation) {
       : el("p", "muted", t("unavailable")),
   );
   document.querySelector("#holder-table").replaceChildren(
-    el("p", "muted", t("holdersCaveat")),
     evidence.topHolders?.length
       ? table(
           [t("rank"), t("holder"), t("label"), t("share"), t("value"), t("link")],
