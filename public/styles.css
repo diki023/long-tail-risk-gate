@@ -534,3 +534,4 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
 @media (min-width: 1024px) and (min-height: 760px) {
   .setup-card { overflow-x: clip; }
 }
+.result-tabs { background: #0d131a; }
