@@ -26,6 +26,7 @@
         </div>
       </header>
 
+      <div class="layout">
       <section class="panel setup-card" aria-labelledby="setup-title">
         <div class="setup-heading">
           <h2 id="setup-title">Check a token</h2>
@@ -88,6 +89,7 @@
         <p id="error" class="error" role="alert" hidden></p>
       </section>
 
+      <div class="result-column">
       <section id="loading" class="loading panel" aria-label="Loading live data" hidden>
         <div class="skeleton wide"></div>
         <div class="skeleton"></div>
@@ -134,6 +136,13 @@
             <div class="limit-labels"><span id="limit-left">Your plan</span><span id="limit-right">Market absorption limit</span></div>
           </div>
 
+          <nav class="result-tabs" role="tablist" aria-label="Result panels">
+            <button id="result-tab-summary" type="button" role="tab" aria-selected="true" aria-controls="panel-summary" data-result-tab="summary">Summary</button>
+            <button id="result-tab-reasons" type="button" role="tab" aria-selected="false" aria-controls="panel-reasons" data-result-tab="reasons">Reasons</button>
+            <button id="result-tab-data" type="button" role="tab" aria-selected="false" aria-controls="panel-data" data-result-tab="data">Data</button>
+          </nav>
+
+          <div id="panel-summary" class="result-panel" role="tabpanel" aria-labelledby="result-tab-summary">
           <div class="reasons-block">
             <h3 id="reasons-title">Why?</h3>
             <ul id="plain-reasons" class="plain-reasons"></ul>
@@ -173,10 +182,10 @@
             <button id="copy-share" class="text-button" type="button">Copy share URL</button>
             <button id="refresh-button" class="text-button" type="button">Refresh data</button>
           </div>
-        </article>
+          </div>
 
-        <details id="why-details" class="panel accordion">
-          <summary id="why-summary">Why this result?</summary>
+        <section id="panel-reasons" class="result-panel" role="tabpanel" aria-labelledby="result-tab-reasons" hidden>
+          <h3 id="why-summary" class="panel-heading">Why this result?</h3>
           <div class="accordion-body">
             <div id="grouped-reasons" class="grouped-reasons"></div>
             <div class="why-grid">
@@ -192,10 +201,10 @@
             </div>
 
           </div>
-        </details>
+        </section>
 
-        <details class="panel accordion">
-          <summary id="advanced-summary">Advanced details & proof</summary>
+        <section id="panel-data" class="result-panel" role="tabpanel" aria-labelledby="result-tab-data" hidden>
+          <h3 id="advanced-summary" class="panel-heading">Market data & check evidence</h3>
           <div class="accordion-body">
             <div class="advanced-actions">
               <button id="copy-mint" class="text-button" type="button">Copy token address</button>
@@ -304,8 +313,12 @@
               <p id="source-line" class="source-line"></p>
             </div>
           </div>
-        </details>
+        </section>
+        </article>
+
       </section>
+      </div>
+      </div>
 
       <footer>
         <span id="footer-data">Data: CoinGecko API · Verification: Solana RPC</span>

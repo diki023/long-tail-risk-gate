@@ -14,11 +14,12 @@ choose a token, enter planned capital, then read one plain-language answer with
 the market absorption limit, top reasons, next step, and a four-point summary
 covering capital fit and total-loss risk, an entry price-shift example, recent
 activity, and wallet control. A plain-language glossary is available without
-opening the detail. Two collapsed drawers keep the rest organized: “Why this
-rating” groups serious risks, cautions, and data limitations in plain language
-with the main checklist and market-limit calculation; “Market data & check
-evidence” contains five question-led number sections, trading markets, largest
-wallets, and direct Solana evidence. Entry scenarios show how many fewer
+opening the detail. On desktop the setup stays in a compact left column beside
+the result; result tabs switch between Summary, Reasons, and Data instead of
+extending one long page. Reasons groups serious risks, cautions, and data
+limitations in plain language with the main checklist and market-limit
+calculation; Data contains five question-led number sections, trading markets,
+largest accounts, and direct Solana evidence. Entry scenarios show how many fewer
 tokens a user would receive if price rises before the transaction lands.
 Activity labels are descriptive only, not pump predictions. Fee scenarios are
 labelled simulations, not live quotes. A realtime “popular now” strip uses
