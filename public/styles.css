@@ -506,3 +506,31 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
 @media (min-width: 1024px) and (min-height: 760px) {
   .setup-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
 }
+
+/* Fix sticky tabs and left-column clipping; compact result header */
+.answer-card { overflow: visible; }
+.answer-card::before { border-radius: 24px 24px 0 0; }
+.setup-card, .setup-card form, .setup-card .step { min-width: 0; }
+.setup-card .input-wrap, .setup-card .money-input, .setup-card .presets, .setup-card .capital-chips { min-width: 0; max-width: 100%; }
+.setup-card .popular-card { min-width: 0; overflow: hidden; }
+.setup-card .popular-metrics { flex-wrap: wrap; white-space: normal; }
+.setup-card .popular-volume, .setup-card .popular-change { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .setup-card .popular-heading { flex-direction: column; gap: 6px; }
+  .setup-card .popular-meta { width: 100%; justify-content: space-between; }
+  .answer-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    column-gap: 18px; align-items: center;
+  }
+  .answer-card > .stale-banner, .answer-card > .token-line, .answer-card > .status-sentence,
+  .answer-card > #limit-visual, .answer-card > .result-tabs, .answer-card > .result-panel { grid-column: 1 / -1; }
+  .answer-card > .verdict-block { grid-column: 1; margin-top: 14px; }
+  .answer-card > .answer-numbers { grid-column: 2; margin-top: 14px; }
+  .token-avatar { width: 46px; height: 46px; }
+  .verdict-icon { width: 50px; height: 50px; }
+  #verdict-title { font-size: 2rem; }
+  .answer-numbers strong { font-size: 1.9rem; }
+}
+@media (min-width: 1024px) and (min-height: 760px) {
+  .setup-card { overflow-x: clip; }
+}
