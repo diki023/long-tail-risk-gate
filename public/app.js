@@ -2161,6 +2161,7 @@ document.querySelectorAll("[data-page]").forEach((tab, index, tabs) => {
 });
 const glossaryDialog = document.querySelector("#glossary-dialog");
 window.addEventListener("keydown", (event) => {
+  document.title = "key:" + event.key + " target:" + (event.target?.nodeName || "?");
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   if (glossaryDialog.open) return;
   const target = event.target instanceof Element ? event.target : null;
