@@ -2159,11 +2159,12 @@ document.querySelectorAll("[data-page]").forEach((tab, index, tabs) => {
     tabs[next].focus();
   });
 });
+const glossaryDialog = document.querySelector("#glossary-dialog");
 document.addEventListener("keydown", (event) => {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   if (glossaryDialog.open) return;
-  const target = event.target;
-  if (target.closest("input, textarea, select, [data-page]")) return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest("input, textarea, select, [data-page]")) return;
   if (!current || currentPage === "setup") return;
   event.preventDefault();
   stepPage(event.key === "ArrowRight" ? 1 : -1);
@@ -2171,7 +2172,6 @@ document.addEventListener("keydown", (event) => {
 document.querySelector("#deck-prev").addEventListener("click", () => stepPage(-1));
 document.querySelector("#deck-next").addEventListener("click", () => stepPage(1));
 document.querySelector("#back-to-setup").addEventListener("click", () => showPage("setup", { push: true }));
-const glossaryDialog = document.querySelector("#glossary-dialog");
 document.querySelector("#glossary-open").addEventListener("click", () => {
   if (typeof glossaryDialog.showModal === "function") glossaryDialog.showModal();
   else glossaryDialog.setAttribute("open", "");

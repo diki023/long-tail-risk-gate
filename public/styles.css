@@ -666,3 +666,18 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   #page-data .audit-card-wide .evidence-list { grid-template-columns: minmax(0, 1fr); }
   #page-reasons .grouped-reasons { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Fit fixes round 2 (2026-12-06): Bukti + Akun still overflowed at 1920x1000 */
+@media (min-width: 1024px) and (min-height: 600px) {
+  #page-data.panel { padding: 14px 20px; }
+  #page-data .tabs { margin: 8px 0; }
+  #page-data .audit-card { padding: 11px 14px; }
+  #page-data .audit-card h4 { margin: 0 0 8px; }
+  #page-data .evidence-list div { padding: 6px 0; }
+  #page-data .audit-grid { margin-bottom: 10px; }
+  #page-data th, #page-data td { padding: 7px 8px; }
+  #page-data .holders-overview { margin-bottom: 12px; }
+  #page-data .holder-legend { margin-top: 10px; }
+  #page-data .holder-bar { height: 24px; }
+  #page-data .card-note { margin-top: 8px; }
+}
