@@ -386,8 +386,8 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
 .glossary-details[open] summary::after,
 .full-detail-details[open] > summary::after { content: "−"; }
 /* Two columns so all 11 terms fit without scrolling inside the dialog. */
-.glossary-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 0; border-top: 1px solid var(--line); padding: 6px 16px 12px; }
-.glossary-list div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(41,54,69,0.65); }
+.glossary-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 0; border-top: 1px solid var(--line); padding: 4px 16px 8px; }
+.glossary-list div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 6px 0; border-bottom: 1px solid rgba(41,54,69,0.65); }
 .glossary-list div:last-child { border-bottom: 0; }
 .glossary-list dt { font-weight: 900; }
 .glossary-list dd { margin: 0; color: var(--muted); line-height: 1.55; }
