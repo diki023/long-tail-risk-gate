@@ -696,7 +696,6 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
     gap: 8px 28px;
     align-items: start;
   }
-  #page-setup #analyze-button { grid-column: 2; }
   #page-setup #error { grid-column: 1 / -1; }
 }
 
@@ -704,6 +703,10 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
    narrow+center fix made it look worse — but the content no longer stretches
    as bare full-width strips. Each page composes as bento cards instead. */
 @media (min-width: 1024px) and (min-height: 600px) {
+  /* display:grid on a page beats the [hidden] UA rule, so hidden grid pages
+     must be forced off explicitly — otherwise every report page stacks and
+     the deck scrolls. */
+  #page-summary[hidden], #page-modal[hidden] { display: none; }
   /* Ringkasan: hero row of two cards (verdict | numbers), sentence under the
      verdict, limit bar under the numbers, footer row (next step | actions). */
   #page-summary {
@@ -733,7 +736,9 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
     gap: 18px; align-items: start; align-content: start;
   }
   #page-modal .capital-panel { margin-top: 0; }
-  #page-modal .beginner-summary { grid-template-columns: 1fr; }
+  #page-modal .capital-panel-head { flex-wrap: wrap; }
+  /* 2x2 tiles keep the left card close to the right card's height. */
+  #page-modal .beginner-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #page-modal .cap-section {
     margin-top: 0; border: 1px solid var(--line); border-radius: 20px;
     background: rgba(255,255,255,0.025); padding: 20px;
@@ -743,9 +748,15 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
      and its bullets split into two columns so lines stay short. */
   #page-reasons .grouped-reasons {
     grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    align-items: start;
   }
   #page-reasons .grouped-reasons.single-group { grid-template-columns: 1fr; }
   #page-reasons .grouped-reasons.single-group .reason-group ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* The submit button moved inside step 2 (so it sits right under the chips
+   instead of below the tall left column); it needs its own top margin now
+   that it is no longer a form-grid item. */
+#analyze-button { margin-top: 16px; }
