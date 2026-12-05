@@ -535,3 +535,21 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   .setup-card { overflow-x: clip; }
 }
 .result-tabs { background: #0d131a; }
+
+/* Screenshot fix 2026-12-05: single-column popular list, no clipped input, human age */
+.input-wrap { flex-wrap: wrap; }
+.input-wrap input { flex: 1 1 180px; }
+.input-wrap .soft-button { flex: 0 0 auto; }
+.setup-card .popular-volume { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-card .popular-change { flex: 0 0 auto; }
+@media (min-width: 1024px) {
+  .layout { grid-template-columns: 340px minmax(0, 1fr); }
+  .presets { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .popular-card { min-height: 0; }
+  .popular-metrics { font-size: 0.78rem; }
+}
+@media (min-width: 1200px) {
+  .layout { grid-template-columns: 380px minmax(0, 1fr); }
+}
+.setup-card .popular-metrics { min-width: 0; }
+.setup-card .popular-volume { min-width: 0; }

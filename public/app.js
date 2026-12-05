@@ -22,7 +22,7 @@ const copy = {
     popularNote: "Live trading activity. Popularity is not safety — tap a token to inspect it.",
     popularRefresh: "Refresh",
     popularLoading: "Loading…",
-    popularUpdated: (seconds) => `Updated ${seconds}s ago`,
+    popularUpdated: (seconds) => `Updated ${formatAge(seconds)}`,
     popularFallback: "Example tokens",
     popularFallbackNote: "Live popular feed unavailable, so these are static examples.",
     volumeShort: "Vol 24h",
@@ -61,6 +61,10 @@ const copy = {
     liveSnapshot: "Live snapshot",
     staleSnapshot: "Stale snapshot — refresh",
     secondsAgo: "s ago",
+    ageNow: "just now",
+    ageMinutes: (n) => `${n} min ago`,
+    ageHours: (n) => `${n} h ago`,
+    ageDays: (n) => `${n} d ago`,
     unavailable: "Unavailable",
     consider: "No major blocker found",
     caution: "Be careful",
@@ -333,7 +337,7 @@ const copy = {
     popularNote: "Aktivitas jual-beli langsung. Populer bukan berarti aman — ketuk token untuk memeriksanya.",
     popularRefresh: "Perbarui",
     popularLoading: "Memuat…",
-    popularUpdated: (seconds) => `Diperbarui ${seconds} detik lalu`,
+    popularUpdated: (seconds) => `Diperbarui ${formatAge(seconds)}`,
     popularFallback: "Contoh token",
     popularFallbackNote: "Data populer langsung tidak tersedia, jadi ini contoh statis.",
     volumeShort: "Volume 24 jam",
@@ -372,6 +376,10 @@ const copy = {
     liveSnapshot: "Data langsung",
     staleSnapshot: "Data sudah lama — perbarui",
     secondsAgo: " detik lalu",
+    ageNow: "baru saja",
+    ageMinutes: (n) => `${n} mnt lalu`,
+    ageHours: (n) => `${n} jam lalu`,
+    ageDays: (n) => `${n} hari lalu`,
     unavailable: "Tidak tersedia",
     consider: "Belum terlihat hambatan besar",
     caution: "Hati-hati",
@@ -860,6 +868,12 @@ function applyLanguage() {
   syncUrl();
 }
 
+function formatAge(seconds) {
+  if (seconds < 60) return t("ageNow");
+  if (seconds < 3600) return t("ageMinutes", Math.floor(seconds / 60));
+  if (seconds < 86400) return t("ageHours", Math.floor(seconds / 3600));
+  return t("ageDays", Math.floor(seconds / 86400));
+}
 function updatePopularTime() {
   const node = document.querySelector("#popular-updated");
   if (!popularLive || !popularUpdatedAt) {
@@ -937,7 +951,11 @@ function renderPopular() {
   updatePopularTime();
 }
 
+let popularLoading = false;
 async function loadPopular() {
+  if (popularLoading) return;
+  if (popularUpdatedAt && Date.now() - popularUpdatedAt.getTime() < 45_000) return;
+  popularLoading = true;
   try {
     const response = await fetch("/api/popular");
     const payload = await response.json();
@@ -952,6 +970,8 @@ async function loadPopular() {
       popularTokens = fallbackTokens;
       popularUpdatedAt = null;
     }
+  } finally {
+    popularLoading = false;
   }
   renderPopular();
 }
@@ -1823,8 +1843,8 @@ function updateFreshness() {
   const seconds = Math.max(0, Math.round((Date.now() - new Date(current.evidence.fetchedAt).getTime()) / 1000));
   const node = document.querySelector("#freshness");
   node.textContent = seconds < 75
-    ? `${t("liveSnapshot")} · ${seconds}${t("secondsAgo")}`
-    : `${t("staleSnapshot")} · ${seconds}${t("secondsAgo")}`;
+    ? `${t("liveSnapshot")} · ${formatAge(seconds)}`
+    : `${t("staleSnapshot")} · ${formatAge(seconds)}`;
   node.classList.toggle("stale", seconds >= 75);
 }
 
@@ -2119,4 +2139,14 @@ setInterval(updateFreshness, 15_000);
 setInterval(() => {
   if (!document.hidden) loadPopular();
 }, 60_000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  loadPopular();
+  updateFreshness();
+  updatePopularTime();
+  if (current && mintInput.value.trim() === current.evidence.mint) {
+    const ageSeconds = Math.max(0, Math.round((Date.now() - new Date(current.evidence.fetchedAt).getTime()) / 1000));
+    if (ageSeconds > 300) analyze({ scroll: false });
+  }
+});
 setInterval(updatePopularTime, 15_000);
