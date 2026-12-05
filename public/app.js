@@ -1845,7 +1845,7 @@ function updateFreshness() {
   node.textContent = seconds < 75
     ? `${t("liveSnapshot")} · ${formatAge(seconds)}`
     : `${t("staleSnapshot")} · ${formatAge(seconds)}`;
-  node.classList.toggle("stale", seconds >= 75);
+  node.classList.toggle("stale", seconds >= 300);
 }
 
 function render() {
