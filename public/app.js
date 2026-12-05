@@ -1177,7 +1177,7 @@ function extensionDisplayName(name) {
     memoTransfer: ["Memo transfer", "Transfer memo"],
   };
   const label = labels[name]?.[lang === "id" ? 1 : 0];
-  return label ? `${label} (${name})` : name;
+  return label || name;
 }
 
 function extensionChips(extensions) {
@@ -1890,7 +1890,7 @@ function updateFreshness() {
   if (!current) return;
   const seconds = Math.max(0, Math.round((Date.now() - new Date(current.evidence.fetchedAt).getTime()) / 1000));
   const node = document.querySelector("#freshness");
-  node.textContent = seconds < 75
+  node.textContent = seconds < 300
     ? `${t("liveSnapshot")} · ${formatAge(seconds)}`
     : `${t("staleSnapshot")} · ${formatAge(seconds)}`;
   node.classList.toggle("stale", seconds >= 300);
