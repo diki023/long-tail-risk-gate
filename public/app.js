@@ -2141,6 +2141,10 @@ function renderReasonFilter(groups) {
         document.querySelectorAll("#grouped-reasons .reason-group").forEach((section) => {
           section.hidden = reasonFilter !== "all" && section.dataset.kind !== reasonFilter;
         });
+        const visibleGroups = [...document.querySelectorAll("#grouped-reasons .reason-group")].filter(
+          (section) => !section.hidden,
+        ).length;
+        document.querySelector("#grouped-reasons").classList.toggle("single-group", visibleGroups === 1);
       });
       return pill;
     }),

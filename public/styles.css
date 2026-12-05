@@ -700,23 +700,52 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   #page-setup #error { grid-column: 1 / -1; }
 }
 
-/* Placement fix (2026-12-06): report pages stretched the full 1240px shell
-   and filled the whole height, so short pages looked like a wide empty card.
-   Pages now size to their content, cap their width per page, and center
-   themselves in the deck area; tall pages still cap at 100% and scroll. */
+/* Inner card layout (2026-12-06): full 1240px width is kept — the previous
+   narrow+center fix made it look worse — but the content no longer stretches
+   as bare full-width strips. Each page composes as bento cards instead. */
 @media (min-width: 1024px) and (min-height: 600px) {
-  .layout { display: flex; flex-direction: column; }
-  .page { height: auto; max-height: 100%; margin: auto; width: 100%; }
-  #page-setup { margin: auto; }
-  #page-summary { max-width: 920px; }
-  #page-modal { max-width: 1000px; }
-  #page-reasons { max-width: 1000px; }
-  #page-checklist { max-width: 1000px; }
-  /* Data stays full-height, top-aligned: it is tall and interactive
-     (sub-tabs/pagination), so it must not re-center when it changes. */
-  #page-data { height: 100%; margin: 0; }
-  #page-modal .cap-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
-  /* Pin each bar track to the bottom of its grid cell so a wrapped label
-     in one column cannot misalign the tracks across the row. */
-  #page-modal .cap-bar { display: flex; flex-direction: column; justify-content: space-between; }
+  /* Ringkasan: hero row of two cards (verdict | numbers), sentence under the
+     verdict, limit bar under the numbers, footer row (next step | actions). */
+  #page-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    column-gap: 18px; row-gap: 14px; align-content: start;
+  }
+  #page-summary > .stale-banner, #page-summary > .token-line,
+  #page-summary > .reasons-block { grid-column: 1 / -1; }
+  #page-summary > .verdict-block {
+    grid-column: 1; margin-top: 0; align-self: stretch;
+    border: 1px solid var(--line); border-radius: 18px;
+    background: rgba(255,255,255,0.03); padding: 18px;
+  }
+  #page-summary > .answer-numbers { grid-column: 2; margin-top: 0; align-self: stretch; }
+  #page-summary > .status-sentence { grid-column: 1; margin: 0; align-self: start; }
+  #page-summary > #limit-visual { grid-column: 2; align-self: start; }
+  #page-summary > .next-action { grid-column: 1; margin-top: 0; }
+  #page-summary > .answer-actions {
+    grid-column: 2; margin-top: 0; align-self: center; justify-content: flex-end;
+  }
+  /* Modal: split page — left card (4-point list + blind spots), right card
+     (cap bars stacked + formula). Keeps tile lines short and fills width. */
+  #page-modal {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 18px; align-items: start; align-content: start;
+  }
+  #page-modal .capital-panel { margin-top: 0; }
+  #page-modal .beginner-summary { grid-template-columns: 1fr; }
+  #page-modal .cap-section {
+    margin-top: 0; border: 1px solid var(--line); border-radius: 20px;
+    background: rgba(255,255,255,0.025); padding: 20px;
+  }
+  #page-modal .cap-section h3 { margin: 0 0 12px; }
+  /* Alasan: groups side by side; a lone filtered group spans full width
+     and its bullets split into two columns so lines stay short. */
+  #page-reasons .grouped-reasons {
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  }
+  #page-reasons .grouped-reasons.single-group { grid-template-columns: 1fr; }
+  #page-reasons .grouped-reasons.single-group .reason-group ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
