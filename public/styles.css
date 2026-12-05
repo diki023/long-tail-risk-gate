@@ -699,3 +699,24 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   #page-setup #analyze-button { grid-column: 2; }
   #page-setup #error { grid-column: 1 / -1; }
 }
+
+/* Placement fix (2026-12-06): report pages stretched the full 1240px shell
+   and filled the whole height, so short pages looked like a wide empty card.
+   Pages now size to their content, cap their width per page, and center
+   themselves in the deck area; tall pages still cap at 100% and scroll. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .layout { display: flex; flex-direction: column; }
+  .page { height: auto; max-height: 100%; margin: auto; width: 100%; }
+  #page-setup { margin: auto; }
+  #page-summary { max-width: 920px; }
+  #page-modal { max-width: 1000px; }
+  #page-reasons { max-width: 1000px; }
+  #page-checklist { max-width: 1000px; }
+  /* Data stays full-height, top-aligned: it is tall and interactive
+     (sub-tabs/pagination), so it must not re-center when it changes. */
+  #page-data { height: 100%; margin: 0; }
+  #page-modal .cap-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
+  /* Pin each bar track to the bottom of its grid cell so a wrapped label
+     in one column cannot misalign the tracks across the row. */
+  #page-modal .cap-bar { display: flex; flex-direction: column; justify-content: space-between; }
+}
