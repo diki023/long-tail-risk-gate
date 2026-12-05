@@ -2160,7 +2160,7 @@ document.querySelectorAll("[data-page]").forEach((tab, index, tabs) => {
   });
 });
 const glossaryDialog = document.querySelector("#glossary-dialog");
-document.addEventListener("keydown", (event) => {
+window.addEventListener("keydown", (event) => {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   if (glossaryDialog.open) return;
   const target = event.target instanceof Element ? event.target : null;
@@ -2168,7 +2168,7 @@ document.addEventListener("keydown", (event) => {
   if (!current || currentPage === "setup") return;
   event.preventDefault();
   stepPage(event.key === "ArrowRight" ? 1 : -1);
-});
+}, true);
 document.querySelector("#deck-prev").addEventListener("click", () => stepPage(-1));
 document.querySelector("#deck-next").addEventListener("click", () => stepPage(1));
 document.querySelector("#back-to-setup").addEventListener("click", () => showPage("setup", { push: true }));
