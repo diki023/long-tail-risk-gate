@@ -41,7 +41,11 @@ const copy = {
     summaryTab: "Summary",
     reasonsTab: (count) => `Reasons (${count})`,
     dataTab: "Data",
-    resultPanels: "Result panels",
+    modalTab: "Capital & math",
+    backToSetup: "Check another token",
+    glossaryButton: "Terms",
+    filterAll: "All",
+    resultPanels: "Result pages",
     whySummaryCounts: (serious, caution, limits) => `Why this rating · ${serious} serious · ${caution} caution · ${limits} data limits`,
     turnoverReason: (token, pool) => `Trading value is far larger than the money available for trading (${token} for the token, ${pool} for the main market). Price can move sharply, and fast or bot-driven trading may be involved.`,
     revoked: "Revoked",
@@ -356,7 +360,11 @@ const copy = {
     summaryTab: "Ringkasan",
     reasonsTab: (count) => `Alasan (${count})`,
     dataTab: "Data",
-    resultPanels: "Panel hasil",
+    modalTab: "Modal & hitungan",
+    backToSetup: "Cek token lain",
+    glossaryButton: "Istilah",
+    filterAll: "Semua",
+    resultPanels: "Halaman laporan",
     whySummaryCounts: (serious, caution, limits) => `Alasan penilaian · ${serious} serius · ${caution} waspada · ${limits} batas data`,
     turnoverReason: (token, pool) => `Nilai transaksi jauh lebih besar dari dana yang tersedia untuk jual-beli (${token} untuk token, ${pool} untuk pasar utama). Harga bisa bergerak tajam, dan mungkin ada perdagangan sangat cepat atau bot.`,
     revoked: "Dicabut",
@@ -646,12 +654,17 @@ const capitalInput = document.querySelector("#capital");
 const button = document.querySelector("#analyze-button");
 const status = document.querySelector("#data-status");
 const errorBox = document.querySelector("#error");
-const result = document.querySelector("#result");
 const loading = document.querySelector("#loading");
 const toast = document.querySelector("#toast");
 
 let current = null;
 let currentCapital = 500;
+let currentPage = "setup";
+let reasonFilter = "all";
+let dataTab = "market";
+let drilldownContext = null;
+let poolsPage = 0;
+let holdersPage = 0;
 let analyzeController = null;
 let toastTimer = null;
 let statusKey = "ready";
@@ -788,13 +801,17 @@ async function copyText(text, message) {
   }
 }
 
-function syncUrl() {
+function syncUrl({ push = false } = {}) {
   const params = new URLSearchParams({
     mint: mintInput.value.trim(),
     capital: String(Math.round(currentCapital)),
     lang,
+    view: currentPage,
   });
-  window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
+  if (current) params.set("sub", dataTab);
+  const url = `${window.location.pathname}?${params}`;
+  if (push) window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
 }
 
 function setStatus(key) {
@@ -828,8 +845,11 @@ function applyLanguage() {
     "#copy-brief": "copySummary",
     "#copy-share": "copyShare",
     "#refresh-button": "refresh",
-    "#result-tab-summary": "summaryTab",
-    "#result-tab-data": "dataTab",
+    "#deck-page-summary": "summaryTab",
+    "#deck-page-modal": "modalTab",
+    "#deck-page-data": "dataTab",
+    "#back-label": "backToSetup",
+    "#glossary-button-label": "glossaryButton",
     "#why-summary": "whySummary",
     "#advanced-summary": "advancedSummary",
     "#checklist-title": "checklistTitle",
@@ -860,7 +880,7 @@ function applyLanguage() {
   loading.setAttribute("aria-label", t("loadingData"));
   document.querySelector("#holder-bar").setAttribute("aria-label", t("holderDistribution"));
   document.querySelector(".tabs").setAttribute("aria-label", t("evidenceTabs"));
-  document.querySelector(".result-tabs").setAttribute("aria-label", t("resultPanels"));
+  document.querySelector("#deck-nav").setAttribute("aria-label", t("resultPanels"));
   renderPopular();
   setStatus(statusKey);
   renderRecent();
@@ -1223,15 +1243,18 @@ function renderGroupedReasons(evaluation) {
     groups[1][2].length,
     groups[2][2].length,
   );
-  document.querySelector("#result-tab-reasons").textContent = t(
+  document.querySelector("#deck-page-reasons").textContent = t(
     "reasonsTab",
     groups.reduce((total, [, , items]) => total + items.length, 0),
   );
+  renderReasonFilter(groups);
   document.querySelector("#grouped-reasons").replaceChildren(
     ...groups
       .filter(([, , items]) => items.length)
       .map(([kind, label, items]) => {
         const section = el("section", `reason-group ${kind}`);
+        section.dataset.kind = kind;
+        section.hidden = reasonFilter !== "all" && reasonFilter !== kind;
         const heading = el("h3", "", `${label} (${items.length})`);
         const list = el("ul");
         items.forEach((item) => list.append(el("li", "", item)));
@@ -1345,7 +1368,6 @@ function renderCapitalPanel(evidence, evaluation) {
   const marketTab = document.querySelector("#tab-market");
   if (marketTab.dataset.evidenceKey !== detailKey) {
     marketTab.dataset.evidenceKey = detailKey;
-    document.querySelector("#glossary-details").open = false;
     document.querySelector("#entry-section").open =
       tape.velocity === "fast" || tape.velocity === "extreme";
     document.querySelector("#tape-section").open = tape.flags.length > 0;
@@ -1757,10 +1779,32 @@ function explorerLink(address) {
   return link;
 }
 
+function pagedTable(headers, rows, page, setPage) {
+  const pageSize = 6;
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.max(0, Math.min(page, totalPages - 1));
+  const wrap = el("div", "paged-table");
+  wrap.append(table(headers, rows.slice(safePage * pageSize, safePage * pageSize + pageSize)));
+  if (totalPages > 1) {
+    const pager = el("div", "table-pager");
+    const prev = el("button", "text-button", "‹");
+    prev.type = "button";
+    prev.disabled = safePage === 0;
+    prev.addEventListener("click", () => setPage(safePage - 1));
+    const next = el("button", "text-button", "›");
+    next.type = "button";
+    next.disabled = safePage === totalPages - 1;
+    next.addEventListener("click", () => setPage(safePage + 1));
+    pager.append(prev, el("span", "pager-label", `${safePage + 1} / ${totalPages}`), next);
+    wrap.append(pager);
+  }
+  return wrap;
+}
 function renderDrilldown(evidence, solana, evaluation) {
+  drilldownContext = { evidence, solana, evaluation };
   document.querySelector("#tab-pools").replaceChildren(
     evidence.pools?.length
-      ? table(
+      ? pagedTable(
           [t("primaryPool"), "DEX", t("reserve"), t("volume24h"), t("ageLabel"), t("change24h"), t("link")],
           evidence.pools.map((pool) => [
             pool.name || t("unnamedPool"),
@@ -1771,12 +1815,14 @@ function renderDrilldown(evidence, solana, evaluation) {
             pool.priceChangeH24 === null ? t("unavailable") : `${decimal(pool.priceChangeH24)}%`,
             explorerLink(pool.address),
           ]),
+          poolsPage,
+          (page) => { poolsPage = page; renderDrilldown(evidence, solana, evaluation); },
         )
       : el("p", "muted", t("unavailable")),
   );
   document.querySelector("#holder-table").replaceChildren(
     evidence.topHolders?.length
-      ? table(
+      ? pagedTable(
           [t("rank"), t("holder"), t("label"), t("share"), t("value"), t("link")],
           evidence.topHolders.map((holder) => [
             String(holder.rank),
@@ -1786,6 +1832,8 @@ function renderDrilldown(evidence, solana, evaluation) {
             money(holder.valueUsd, true),
             explorerLink(holder.address),
           ]),
+          holdersPage,
+          (page) => { holdersPage = page; renderDrilldown(evidence, solana, evaluation); },
         )
       : el("p", "muted", t("unavailable")),
   );
@@ -1852,7 +1900,6 @@ function render() {
   if (!current) return;
   const evidence = current.evidence;
   const evaluation = evaluateRisk(evidence, currentCapital);
-  result.hidden = false;
   loading.hidden = true;
 
   document.querySelector("#token-avatar").textContent =
@@ -1863,10 +1910,11 @@ function render() {
   document.querySelector("#token-subtitle").title = evidence.mint;
   document.querySelector("#mint-explorer").href = `https://solscan.io/token/${evidence.mint}`;
   updateFreshness();
+  updateDeckChip();
 
-  const card = document.querySelector("#verdict-card");
+  const card = document.querySelector("#page-summary");
   const isStale = mintInput.value.trim() !== evidence.mint;
-  card.className = `panel answer-card ${evaluation.verdict}${isStale ? " stale" : ""}`;
+  card.className = `page panel answer-card ${evaluation.verdict}${isStale ? " stale" : ""}`;
   const staleBanner = document.querySelector("#stale-banner");
   staleBanner.hidden = !isStale;
   staleBanner.textContent = t("staleAnswer");
@@ -1991,7 +2039,7 @@ function renderRecent(items = null) {
   );
 }
 
-async function analyze({ scroll = false } = {}) {
+async function analyze({ showSummary = false } = {}) {
   analyzeController?.abort();
   analyzeController = new AbortController();
   const controller = analyzeController;
@@ -2015,15 +2063,16 @@ async function analyze({ scroll = false } = {}) {
     setStatus("loaded");
     render();
     saveRecent(payload.evidence);
-    if (scroll) {
-      document.querySelector("#verdict-card").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (showSummary) showPage(typeof showSummary === "string" ? showSummary : "summary");
   } catch (error) {
     if (error?.name === "AbortError") return;
     setStatus("needsAttention");
-    errorBox.textContent = error instanceof Error ? error.message : t("analysisFailed");
+    const message = error instanceof Error ? error.message : t("analysisFailed");
+    errorBox.textContent = message;
     errorBox.hidden = false;
     loading.hidden = true;
+    if (current) showToast(message);
+    else showPage("setup");
   } finally {
     if (analyzeController === controller) {
       button.disabled = false;
@@ -2034,7 +2083,7 @@ async function analyze({ scroll = false } = {}) {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  analyze({ scroll: true });
+  analyze({ showSummary: true });
 });
 capitalInput.addEventListener("input", () => syncCapital(capitalInput.value, "input"));
 mintInput.addEventListener("input", () => {
@@ -2042,22 +2091,68 @@ mintInput.addEventListener("input", () => {
   renderPopular();
 });
 document.querySelector("#popular-refresh").addEventListener("click", loadPopular);
-function showResultPanel(name, { scroll = false } = {}) {
-  document.querySelectorAll("[data-result-tab]").forEach((tab) => {
-    const selected = tab.dataset.resultTab === name;
+
+const PAGES = ["setup", "summary", "modal", "reasons", "data"];
+const REPORT_PAGES = ["summary", "modal", "reasons", "data"];
+function updateDeckChip() {
+  const chip = document.querySelector("#deck-chip");
+  if (!current) { chip.textContent = ""; return; }
+  const evaluation = evaluateRisk(current.evidence, currentCapital);
+  chip.textContent = `${current.evidence.symbol || "Token"} · ${t(evaluation.verdict)} · ${money(currentCapital)}`;
+}
+function showPage(name, { push = false } = {}) {
+  if (!PAGES.includes(name)) name = "setup";
+  if (name !== "setup" && !current) name = "setup";
+  currentPage = name;
+  document.body.dataset.mode = name === "setup" ? "cek" : "deck";
+  document.body.dataset.page = name;
+  PAGES.forEach((page) => {
+    document.querySelector(`#page-${page}`).hidden = page !== name;
+  });
+  document.querySelector("#deck-nav").hidden = !current;
+  document.querySelectorAll("[data-page]").forEach((tab) => {
+    const selected = tab.dataset.page === name;
     tab.setAttribute("aria-selected", String(selected));
     tab.tabIndex = selected ? 0 : -1;
   });
-  ["summary", "reasons", "data"].forEach((panel) => {
-    document.querySelector(`#panel-${panel}`).hidden = panel !== name;
-  });
-  if (scroll) {
-    document.querySelector("#verdict-card").scrollIntoView({ behavior: "smooth", block: "start" });
-    document.querySelector(`#result-tab-${name}`).focus({ preventScroll: true });
-  }
+  document.querySelector("#deck-prev").disabled = name === "setup" || name === "summary";
+  document.querySelector("#deck-next").disabled = name === "setup" || name === "data";
+  updateDeckChip();
+  syncUrl({ push });
+  window.scrollTo(0, 0);
 }
-document.querySelectorAll("[data-result-tab]").forEach((tab, index, tabs) => {
-  tab.addEventListener("click", () => showResultPanel(tab.dataset.resultTab, { scroll: true }));
+function stepPage(direction) {
+  if (currentPage === "setup") { if (direction > 0 && current) showPage("summary", { push: true }); return; }
+  const index = REPORT_PAGES.indexOf(currentPage);
+  const next = index + direction;
+  if (next < 0) showPage("setup", { push: true });
+  else if (next < REPORT_PAGES.length) showPage(REPORT_PAGES[next], { push: true });
+}
+function renderReasonFilter(groups) {
+  const container = document.querySelector("#reason-filters");
+  const total = groups.reduce((sum, [, , items]) => sum + items.length, 0);
+  const pills = [{ kind: "all", label: t("filterAll"), count: total }];
+  groups.forEach(([kind, label, items]) => {
+    if (items.length) pills.push({ kind, label, count: items.length });
+  });
+  container.replaceChildren(
+    ...pills.map(({ kind, label, count }) => {
+      const pill = el("button", "filter-pill", `${label} (${count})`);
+      pill.type = "button";
+      pill.setAttribute("aria-pressed", String(reasonFilter === kind));
+      pill.addEventListener("click", () => {
+        reasonFilter = kind;
+        renderReasonFilter(groups);
+        document.querySelectorAll("#grouped-reasons .reason-group").forEach((section) => {
+          section.hidden = reasonFilter !== "all" && section.dataset.kind !== reasonFilter;
+        });
+      });
+      return pill;
+    }),
+  );
+}
+document.querySelectorAll("[data-page]").forEach((tab, index, tabs) => {
+  tab.addEventListener("click", () => showPage(tab.dataset.page, { push: true }));
   tab.addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -2065,12 +2160,24 @@ document.querySelectorAll("[data-result-tab]").forEach((tab, index, tabs) => {
       event.key === "Home" ? 0 :
       event.key === "End" ? tabs.length - 1 :
       (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-    showResultPanel(tabs[next].dataset.resultTab);
+    showPage(tabs[next].dataset.page, { push: true });
     tabs[next].focus();
   });
 });
+document.querySelector("#deck-prev").addEventListener("click", () => stepPage(-1));
+document.querySelector("#deck-next").addEventListener("click", () => stepPage(1));
+document.querySelector("#back-to-setup").addEventListener("click", () => showPage("setup", { push: true }));
+const glossaryDialog = document.querySelector("#glossary-dialog");
+document.querySelector("#glossary-open").addEventListener("click", () => {
+  if (typeof glossaryDialog.showModal === "function") glossaryDialog.showModal();
+  else glossaryDialog.setAttribute("open", "");
+});
+document.querySelector("#glossary-close").addEventListener("click", () => glossaryDialog.close());
+glossaryDialog.addEventListener("click", (event) => {
+  if (event.target === glossaryDialog) glossaryDialog.close();
+});
 document.querySelector("#more-reasons").addEventListener("click", () => {
-  showResultPanel("reasons", { scroll: true });
+  showPage("reasons", { push: true });
 });
 document.querySelectorAll("[data-capital]").forEach((chip) => {
   chip.addEventListener("click", () => syncCapital(Number(chip.dataset.capital), "chip"));
@@ -2090,7 +2197,7 @@ document.querySelector("#use-max-button").addEventListener("click", () => {
     showToast(t("usedMax", money(evaluation.suggestedMaxUsd)));
   }
 });
-document.querySelector("#refresh-button").addEventListener("click", analyze);
+document.querySelector("#refresh-button").addEventListener("click", () => analyze({ showSummary: true }));
 document.querySelector("#paste-button").addEventListener("click", async () => {
   try {
     mintInput.value = (await navigator.clipboard.readText()).trim();
@@ -2122,19 +2229,46 @@ document.querySelector("#copy-brief").addEventListener("click", () => {
 });
 document.querySelectorAll("[data-tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
+    dataTab = tab.dataset.tab;
     document.querySelectorAll("[data-tab]").forEach((item) => {
       item.setAttribute("aria-selected", String(item === tab));
     });
     ["market", "pools", "holders", "audit"].forEach((name) => {
       document.querySelector(`#tab-${name}`).hidden = name !== tab.dataset.tab;
     });
+    syncUrl();
   });
 });
 
 applyLanguage();
 syncCapital(currentCapital, "init");
 loadPopular();
-analyze({ scroll: Boolean(initialParams.get("mint")) });
+const initialView = initialParams.get("view");
+const initialPage = ["summary", "modal", "reasons", "data"].includes(initialView) ? initialView : "summary";
+if (["market", "pools", "holders", "audit"].includes(initialParams.get("sub"))) {
+  dataTab = initialParams.get("sub");
+  document.querySelectorAll("[data-tab]").forEach((item) => {
+    item.setAttribute("aria-selected", String(item.dataset.tab === dataTab));
+  });
+  ["market", "pools", "holders", "audit"].forEach((name) => {
+    document.querySelector(`#tab-${name}`).hidden = name !== dataTab;
+  });
+}
+analyze({ showSummary: initialParams.get("mint") ? initialPage : false });
+if (!initialParams.get("mint")) showPage("setup");
+window.addEventListener("popstate", () => {
+  const params = new URLSearchParams(window.location.search);
+  if (["market", "pools", "holders", "audit"].includes(params.get("sub"))) {
+    dataTab = params.get("sub");
+    document.querySelectorAll("[data-tab]").forEach((item) => {
+      item.setAttribute("aria-selected", String(item.dataset.tab === dataTab));
+    });
+    ["market", "pools", "holders", "audit"].forEach((name) => {
+      document.querySelector(`#tab-${name}`).hidden = name !== dataTab;
+    });
+  }
+  showPage(params.get("view") || "setup");
+});
 setInterval(updateFreshness, 15_000);
 setInterval(() => {
   if (!document.hidden) loadPopular();

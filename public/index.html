@@ -8,7 +8,7 @@
       name="description"
       content="Check whether your planned capital fits a Solana long-tail token before buying, using CoinGecko data and Solana RPC verification."
     />
-    <link rel="stylesheet" href="/styles.css?v=20261205" />
+    <link rel="stylesheet" href="/styles.css?v=20261206" />
   </head>
   <body>
     <main class="shell">
@@ -26,8 +26,24 @@
         </div>
       </header>
 
+      <nav id="deck-nav" class="deck-nav" aria-label="Report pages" hidden>
+        <button id="back-to-setup" class="text-button" type="button">← <span id="back-label">Cek token lain</span></button>
+        <span id="deck-chip" class="deck-chip"></span>
+        <div class="deck-pages" role="tablist" aria-label="Report pages">
+          <button id="deck-page-summary" type="button" role="tab" aria-selected="true" data-page="summary">Summary</button>
+          <button id="deck-page-modal" type="button" role="tab" aria-selected="false" data-page="modal">Modal &amp; hitungan</button>
+          <button id="deck-page-reasons" type="button" role="tab" aria-selected="false" data-page="reasons">Reasons</button>
+          <button id="deck-page-data" type="button" role="tab" aria-selected="false" data-page="data">Data</button>
+        </div>
+        <div class="deck-tools">
+          <button id="deck-prev" class="deck-arrow" type="button" aria-label="Previous page">‹</button>
+          <button id="deck-next" class="deck-arrow" type="button" aria-label="Next page">›</button>
+          <button id="glossary-open" class="text-button" type="button">? <span id="glossary-button-label">Istilah</span></button>
+        </div>
+      </nav>
+
       <div class="layout">
-      <section class="panel setup-card" aria-labelledby="setup-title">
+      <section id="page-setup" class="page panel setup-card" aria-labelledby="setup-title">
         <div class="setup-heading">
           <h2 id="setup-title">Check a token</h2>
           <span id="data-status" class="status">Ready</span>
@@ -89,15 +105,13 @@
         <p id="error" class="error" role="alert" hidden></p>
       </section>
 
-      <div class="result-column">
-      <section id="loading" class="loading panel" aria-label="Loading live data" hidden>
+      <section id="loading" class="page loading panel" aria-label="Loading live data" hidden>
         <div class="skeleton wide"></div>
         <div class="skeleton"></div>
         <div class="skeleton tall"></div>
       </section>
 
-      <section id="result" class="result" aria-live="polite" hidden>
-        <article id="verdict-card" class="panel answer-card">
+      <section id="page-summary" class="page panel answer-card" aria-live="polite" hidden>
           <p id="stale-banner" class="stale-banner" hidden></p>
           <div class="token-line">
             <div class="token-identity">
@@ -136,13 +150,6 @@
             <div class="limit-labels"><span id="limit-left">Your plan</span><span id="limit-right">Market absorption limit</span></div>
           </div>
 
-          <nav class="result-tabs" role="tablist" aria-label="Result panels">
-            <button id="result-tab-summary" type="button" role="tab" aria-selected="true" aria-controls="panel-summary" data-result-tab="summary">Summary</button>
-            <button id="result-tab-reasons" type="button" role="tab" aria-selected="false" aria-controls="panel-reasons" data-result-tab="reasons">Reasons</button>
-            <button id="result-tab-data" type="button" role="tab" aria-selected="false" aria-controls="panel-data" data-result-tab="data">Data</button>
-          </nav>
-
-          <div id="panel-summary" class="result-panel" role="tabpanel" aria-labelledby="result-tab-summary">
           <div class="reasons-block">
             <h3 id="reasons-title">Why?</h3>
             <ul id="plain-reasons" class="plain-reasons"></ul>
@@ -157,6 +164,14 @@
             <button id="use-max-button" class="primary-button small" type="button" hidden>Use market limit</button>
           </div>
 
+          <div class="answer-actions">
+            <button id="copy-brief" class="text-button" type="button">Copy summary</button>
+            <button id="copy-share" class="text-button" type="button">Copy share URL</button>
+            <button id="refresh-button" class="text-button" type="button">Refresh data</button>
+          </div>
+      </section>
+
+      <section id="page-modal" class="page panel" hidden>
           <section class="capital-panel" aria-labelledby="capital-panel-title">
             <div class="capital-panel-head">
               <div>
@@ -167,56 +182,37 @@
             </div>
             <ul id="beginner-summary" class="beginner-summary"></ul>
             <p id="blind-spots-strip" class="blind-spots-strip"></p>
-
-            <details id="glossary-details" class="glossary-details">
-              <summary id="glossary-summary">What do these terms mean?</summary>
-              <dl id="glossary-list" class="glossary-list"></dl>
-            </details>
-
-
-
           </section>
+          <section class="cap-section">
+            <h3 id="limit-title">What set the limit?</h3>
+            <div id="cap-bars" class="cap-bars"></div>
+            <p id="formula-note" class="card-note"></p>
+          </section>
+      </section>
 
-          <div class="answer-actions">
-            <button id="copy-brief" class="text-button" type="button">Copy summary</button>
-            <button id="copy-share" class="text-button" type="button">Copy share URL</button>
-            <button id="refresh-button" class="text-button" type="button">Refresh data</button>
-          </div>
-          </div>
-
-        <section id="panel-reasons" class="result-panel" role="tabpanel" aria-labelledby="result-tab-reasons" hidden>
+      <section id="page-reasons" class="page panel" hidden>
           <h3 id="why-summary" class="panel-heading">Why this result?</h3>
-          <div class="accordion-body">
-            <div id="grouped-reasons" class="grouped-reasons"></div>
-            <div class="why-grid">
-              <section>
-                <h3 id="checklist-title">Simple checklist</h3>
-                <div id="risk-checklist" class="checklist"></div>
-              </section>
-              <section>
-                <h3 id="limit-title">What set the limit?</h3>
-                <div id="cap-bars" class="cap-bars"></div>
-                <p id="formula-note" class="card-note"></p>
-              </section>
-            </div>
+          <div id="reason-filters" class="reason-filters" role="group" aria-label="Filter reasons"></div>
+          <div id="grouped-reasons" class="grouped-reasons"></div>
+          <section class="checklist-section">
+            <h3 id="checklist-title">Simple checklist</h3>
+            <div id="risk-checklist" class="checklist"></div>
+          </section>
+      </section>
 
+      <section id="page-data" class="page panel" hidden>
+          <h3 id="advanced-summary" class="panel-heading">Market data &amp; check evidence</h3>
+          <div class="advanced-actions">
+            <button id="copy-mint" class="text-button" type="button">Copy token address</button>
+            <a id="mint-explorer" class="text-button" href="#" target="_blank" rel="noreferrer">Open in Solscan ↗</a>
           </div>
-        </section>
-
-        <section id="panel-data" class="result-panel" role="tabpanel" aria-labelledby="result-tab-data" hidden>
-          <h3 id="advanced-summary" class="panel-heading">Market data & check evidence</h3>
-          <div class="accordion-body">
-            <div class="advanced-actions">
-              <button id="copy-mint" class="text-button" type="button">Copy token address</button>
-              <a id="mint-explorer" class="text-button" href="#" target="_blank" rel="noreferrer">Open in Solscan ↗</a>
-            </div>
-            <div class="tabs" role="tablist" aria-label="Evidence tabs">
-              <button id="tab-market-button" type="button" role="tab" aria-selected="true" data-tab="market">Numbers</button>
-              <button id="tab-pools-button" type="button" role="tab" aria-selected="false" data-tab="pools">Trading markets</button>
-              <button id="tab-holders-button" type="button" role="tab" aria-selected="false" data-tab="holders">Largest wallets</button>
-              <button id="tab-audit-button" type="button" role="tab" aria-selected="false" data-tab="audit">Check evidence</button>
-            </div>
-            <div id="tab-market" class="tab-panel">
+          <div class="tabs" role="tablist" aria-label="Evidence tabs">
+            <button id="tab-market-button" type="button" role="tab" aria-selected="true" data-tab="market">Numbers</button>
+            <button id="tab-pools-button" type="button" role="tab" aria-selected="false" data-tab="pools">Trading markets</button>
+            <button id="tab-holders-button" type="button" role="tab" aria-selected="false" data-tab="holders">Largest wallets</button>
+            <button id="tab-audit-button" type="button" role="tab" aria-selected="false" data-tab="audit">Check evidence</button>
+          </div>
+          <div id="tab-market" class="tab-panel">
             <details id="entry-section" class="analysis-section">
               <summary>
                 <span id="entry-title">1. If price moves before you enter</span>
@@ -283,9 +279,9 @@
               <h3 id="snapshot-title">Token snapshot</h3>
               <dl id="kpi-strip" class="kpi-strip"></dl>
             </section>
-            </div>
-            <div id="tab-pools" class="tab-panel" hidden></div>
-            <div id="tab-holders" class="tab-panel" hidden>
+          </div>
+          <div id="tab-pools" class="tab-panel" hidden></div>
+          <div id="tab-holders" class="tab-panel" hidden>
             <section class="snapshot holders-overview">
               <h3 id="holders-title">Who holds the token?</h3>
               <div id="holder-bar" class="holder-bar" aria-label="Holder distribution"></div>
@@ -293,31 +289,26 @@
               <dl id="holder-callouts" class="callout-list"></dl>
               <p id="holder-note" class="card-note"></p>
             </section>
-              <div id="holder-table"></div>
-            </div>
-            <div id="tab-audit" class="tab-panel" hidden>
-              <div class="audit-grid">
-                <div class="audit-card">
-                  <h4 id="audit-liquidity-title">Liquidity and activity</h4>
-                  <dl id="liquidity-evidence" class="evidence-list"></dl>
-                </div>
-                <div class="audit-card">
-                  <h4 id="audit-holders-title">Holders and security</h4>
-                  <dl id="holder-evidence" class="evidence-list"></dl>
-                </div>
-                <div class="audit-card audit-card-wide">
-                  <h4 id="audit-solana-title">Solana token account</h4>
-                  <dl id="solana-evidence" class="evidence-list"></dl>
-                </div>
-              </div>
-              <p id="source-line" class="source-line"></p>
-            </div>
+            <div id="holder-table"></div>
           </div>
-        </section>
-        </article>
-
+          <div id="tab-audit" class="tab-panel" hidden>
+            <div class="audit-grid">
+              <div class="audit-card">
+                <h4 id="audit-liquidity-title">Liquidity and activity</h4>
+                <dl id="liquidity-evidence" class="evidence-list"></dl>
+              </div>
+              <div class="audit-card">
+                <h4 id="audit-holders-title">Holders and security</h4>
+                <dl id="holder-evidence" class="evidence-list"></dl>
+              </div>
+              <div class="audit-card audit-card-wide">
+                <h4 id="audit-solana-title">Solana token account</h4>
+                <dl id="solana-evidence" class="evidence-list"></dl>
+              </div>
+            </div>
+            <p id="source-line" class="source-line"></p>
+          </div>
       </section>
-      </div>
       </div>
 
       <footer>
@@ -325,7 +316,14 @@
         <span id="footer-note">Heuristic only — not a price prediction or safety guarantee.</span>
       </footer>
     </main>
+    <dialog id="glossary-dialog" class="glossary-dialog">
+      <div class="dialog-head">
+        <h3 id="glossary-summary">What do these terms mean?</h3>
+        <button id="glossary-close" class="text-button" type="button">✕</button>
+      </div>
+      <dl id="glossary-list" class="glossary-list"></dl>
+    </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=20261205"></script>
+    <script type="module" src="/app.js?v=20261206"></script>
   </body>
 </html>
