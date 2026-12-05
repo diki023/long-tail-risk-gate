@@ -591,7 +591,7 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
 .pager-label { color: var(--muted); font-weight: 800; font-size: 0.86rem; }
 .glossary-dialog {
   border: 1px solid var(--line); border-radius: 20px; background: var(--panel-2);
-  color: var(--text); padding: 16px; max-width: min(880px, calc(100vw - 32px)); max-height: 84dvh; overflow-y: auto;
+  color: var(--text); padding: 16px; max-width: min(1080px, calc(100vw - 32px)); max-height: 84dvh; overflow-y: auto;
 }
 .glossary-dialog .glossary-details { margin-top: 10px; }
 .glossary-dialog::backdrop { background: rgba(0,0,0,0.6); }
