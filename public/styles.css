@@ -1073,7 +1073,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     display: grid;
     grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
     grid-template-rows: auto;
-    gap: 18px; align-items: stretch;
+    gap: 18px; align-items: start; /* QA 2026-12-06: stretch left a ~150px void between cap bars and formula note; cards wrap their own content instead */
   }
   #page-modal .capital-panel {
     margin: 0; padding: 20px 22px; border-radius: var(--r-card);
@@ -1216,7 +1216,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
   /* Tab 4: Check evidence */
   #page-data .audit-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px; align-items: stretch; margin-bottom: 12px;
+    gap: 14px; align-items: start; margin-bottom: 12px; /* QA 2026-12-06: stretch left ~165px voids inside the two shorter audit cards */
   }
   #page-data .audit-card {
     padding: 16px 18px; border-radius: var(--r-card);
