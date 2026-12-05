@@ -1197,3 +1197,14 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
 .kpi-strip dt, .callout-list dd, .evidence-list dd, .metric-grid dt, .size-market dt, .context-grid dt { font-weight: 600; }
 .metric-grid dd, .size-market dd, .context-grid dd { font-weight: 700; }
 .money-input input { font-weight: 700; }
+
+/* Cek defect fix (QA 2026-12-06): leftover `.setup-card .popular-meta { width: 100% }`
+   squeezed the popular heading to min-content and pushed the Perbarui button
+   under the right card (only "Pe" visible). */
+#page-setup .popular-meta { width: auto; }
+#page-setup .popular-heading > div:first-child { flex: 1; min-width: 0; }
+
+/* Ringkasan fix (QA 2026-12-06): leftover `.answer-card { align-items: center }`
+   centered the reasons block in its tall grid row (~150px void above, ~140px
+   below); agy set align-self: stretch on the other rows but not this one. */
+#page-summary > .reasons-block { align-self: stretch; }
