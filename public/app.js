@@ -2149,23 +2149,19 @@ function renderReasonFilter(groups) {
 document.querySelectorAll("[data-page]").forEach((tab, index, tabs) => {
   tab.addEventListener("click", () => showPage(tab.dataset.page, { push: true }));
   tab.addEventListener("keydown", (event) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    if (event.key !== "Home" && event.key !== "End") return;
     event.preventDefault();
-    const next =
-      event.key === "Home" ? 0 :
-      event.key === "End" ? tabs.length - 1 :
-      (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    const next = event.key === "Home" ? 0 : tabs.length - 1;
     showPage(tabs[next].dataset.page, { push: true });
     tabs[next].focus();
   });
 });
 const glossaryDialog = document.querySelector("#glossary-dialog");
 window.addEventListener("keydown", (event) => {
-  document.title = "k:" + event.key + " cur:" + (current ? 1 : 0) + " pg:" + currentPage + " dlg:" + (glossaryDialog.open ? 1 : 0) + " dp:" + (event.target instanceof Element && event.target.closest("[data-page]") ? 1 : 0);
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   if (glossaryDialog.open) return;
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest("input, textarea, select, [data-page]")) return;
+  if (target?.closest("input, textarea, select")) return;
   if (!current || currentPage === "setup") return;
   event.preventDefault();
   stepPage(event.key === "ArrowRight" ? 1 : -1);
