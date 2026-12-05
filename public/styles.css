@@ -646,3 +646,23 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
 @media (min-width: 1024px) and (min-height: 600px) {
   .page { min-height: 0; }
 }
+
+/* Fit fixes 2026-12-06: every deck page must fit without scrolling */
+.limit-labels { gap: 12px; flex-wrap: wrap; }
+.deck-chip { max-width: 300px; }
+#page-checklist .checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+@media (min-width: 1024px) and (min-height: 600px) {
+  footer { display: none; }
+  #page-setup { padding-top: 14px; padding-bottom: 14px; }
+  #page-setup form { gap: 12px; }
+  #page-setup .step-label { margin-bottom: 8px; }
+  #page-setup .helper { display: none; }
+  #page-setup .popular-card { padding: 8px 12px; }
+  #page-setup .money-input input { padding: 10px 0; }
+  #page-setup .capital-chips button { min-height: 44px; }
+  #page-setup .setup-heading { margin-bottom: 10px; }
+  #page-data .audit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #page-data .audit-card-wide { grid-column: auto; }
+  #page-data .audit-card-wide .evidence-list { grid-template-columns: minmax(0, 1fr); }
+  #page-reasons .grouped-reasons { grid-template-columns: minmax(0, 1fr); }
+}

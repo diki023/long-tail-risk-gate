@@ -42,6 +42,7 @@ const copy = {
     reasonsTab: (count) => `Reasons (${count})`,
     dataTab: "Data",
     modalTab: "Capital & math",
+    checklistTab: "Checklist",
     backToSetup: "Check another token",
     glossaryButton: "Terms",
     filterAll: "All",
@@ -361,6 +362,7 @@ const copy = {
     reasonsTab: (count) => `Alasan (${count})`,
     dataTab: "Data",
     modalTab: "Modal & hitungan",
+    checklistTab: "Ceklis",
     backToSetup: "Cek token lain",
     glossaryButton: "Istilah",
     filterAll: "Semua",
@@ -847,6 +849,7 @@ function applyLanguage() {
     "#refresh-button": "refresh",
     "#deck-page-summary": "summaryTab",
     "#deck-page-modal": "modalTab",
+    "#deck-page-checklist": "checklistTab",
     "#deck-page-data": "dataTab",
     "#back-label": "backToSetup",
     "#glossary-button-label": "glossaryButton",
@@ -1368,19 +1371,9 @@ function renderCapitalPanel(evidence, evaluation) {
   const marketTab = document.querySelector("#tab-market");
   if (marketTab.dataset.evidenceKey !== detailKey) {
     marketTab.dataset.evidenceKey = detailKey;
-    document.querySelector("#entry-section").open =
-      tape.velocity === "fast" || tape.velocity === "extreme";
-    document.querySelector("#tape-section").open = tape.flags.length > 0;
-    document.querySelector("#absorption-section").open =
-      evaluation.suggestedMaxUsd !== null &&
-      currentCapital > evaluation.suggestedMaxUsd;
-    document.querySelector("#downside-section").open = false;
-    document.querySelector("#supply-section").open =
-      authorityState(evidence) === "active" ||
-      String(evidence.honeypot).toLowerCase() === "true" ||
-      (evidence.holderDistribution.top10 ?? 0) > 50 ||
-      (evidence.developerHoldingPercentage ?? 0) >= 5 ||
-      (evidence.solanaRpc?.extensions?.length ?? 0) > 0;
+    ["#entry-section", "#tape-section", "#absorption-section", "#downside-section", "#supply-section"].forEach((id) => {
+      document.querySelector(id).open = false;
+    });
   }
 
   document.querySelector("#entry-title").textContent = t("entryTitle");
@@ -2092,13 +2085,13 @@ mintInput.addEventListener("input", () => {
 });
 document.querySelector("#popular-refresh").addEventListener("click", loadPopular);
 
-const PAGES = ["setup", "summary", "modal", "reasons", "data"];
-const REPORT_PAGES = ["summary", "modal", "reasons", "data"];
+const PAGES = ["setup", "summary", "modal", "reasons", "checklist", "data"];
+const REPORT_PAGES = ["summary", "modal", "reasons", "checklist", "data"];
 function updateDeckChip() {
   const chip = document.querySelector("#deck-chip");
   if (!current) { chip.textContent = ""; return; }
   const evaluation = evaluateRisk(current.evidence, currentCapital);
-  chip.textContent = `${current.evidence.symbol || "Token"} · ${t(evaluation.verdict)} · ${money(currentCapital)}`;
+  chip.textContent = `${current.evidence.symbol || "Token"} · ${t(evaluation.verdict)}`;
 }
 function showPage(name, { push = false } = {}) {
   if (!PAGES.includes(name)) name = "setup";
@@ -2107,7 +2100,9 @@ function showPage(name, { push = false } = {}) {
   document.body.dataset.mode = name === "setup" ? "cek" : "deck";
   document.body.dataset.page = name;
   PAGES.forEach((page) => {
-    document.querySelector(`#page-${page}`).hidden = page !== name;
+    const section = document.querySelector(`#page-${page}`);
+    section.hidden = page !== name;
+    section.scrollTop = 0;
   });
   document.querySelector("#deck-nav").hidden = !current;
   document.querySelectorAll("[data-page]").forEach((tab) => {
@@ -2163,6 +2158,15 @@ document.querySelectorAll("[data-page]").forEach((tab, index, tabs) => {
     showPage(tabs[next].dataset.page, { push: true });
     tabs[next].focus();
   });
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  if (glossaryDialog.open) return;
+  const target = event.target;
+  if (target.closest("input, textarea, select, [data-page]")) return;
+  if (!current || currentPage === "setup") return;
+  event.preventDefault();
+  stepPage(event.key === "ArrowRight" ? 1 : -1);
 });
 document.querySelector("#deck-prev").addEventListener("click", () => stepPage(-1));
 document.querySelector("#deck-next").addEventListener("click", () => stepPage(1));
@@ -2244,7 +2248,7 @@ applyLanguage();
 syncCapital(currentCapital, "init");
 loadPopular();
 const initialView = initialParams.get("view");
-const initialPage = ["summary", "modal", "reasons", "data"].includes(initialView) ? initialView : "summary";
+const initialPage = ["summary", "modal", "reasons", "checklist", "data"].includes(initialView) ? initialView : "summary";
 if (["market", "pools", "holders", "audit"].includes(initialParams.get("sub"))) {
   dataTab = initialParams.get("sub");
   document.querySelectorAll("[data-tab]").forEach((item) => {

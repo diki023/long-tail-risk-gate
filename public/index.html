@@ -33,6 +33,7 @@
           <button id="deck-page-summary" type="button" role="tab" aria-selected="true" data-page="summary">Summary</button>
           <button id="deck-page-modal" type="button" role="tab" aria-selected="false" data-page="modal">Modal &amp; hitungan</button>
           <button id="deck-page-reasons" type="button" role="tab" aria-selected="false" data-page="reasons">Reasons</button>
+          <button id="deck-page-checklist" type="button" role="tab" aria-selected="false" data-page="checklist">Checklist</button>
           <button id="deck-page-data" type="button" role="tab" aria-selected="false" data-page="data">Data</button>
         </div>
         <div class="deck-tools">
@@ -194,10 +195,11 @@
           <h3 id="why-summary" class="panel-heading">Why this result?</h3>
           <div id="reason-filters" class="reason-filters" role="group" aria-label="Filter reasons"></div>
           <div id="grouped-reasons" class="grouped-reasons"></div>
-          <section class="checklist-section">
-            <h3 id="checklist-title">Simple checklist</h3>
-            <div id="risk-checklist" class="checklist"></div>
-          </section>
+      </section>
+
+      <section id="page-checklist" class="page panel" hidden>
+          <h3 id="checklist-title" class="panel-heading">Simple checklist</h3>
+          <div id="risk-checklist" class="checklist"></div>
       </section>
 
       <section id="page-data" class="page panel" hidden>
