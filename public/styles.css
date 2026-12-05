@@ -733,7 +733,7 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   #page-modal {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 18px; align-items: start; align-content: start;
+    gap: 18px; align-items: stretch; align-content: start;
   }
   #page-modal .capital-panel { margin-top: 0; }
   #page-modal .capital-panel-head { flex-wrap: wrap; }
@@ -742,8 +742,12 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   #page-modal .cap-section {
     margin-top: 0; border: 1px solid var(--line); border-radius: 20px;
     background: rgba(255,255,255,0.025); padding: 20px;
+    display: flex; flex-direction: column;
   }
   #page-modal .cap-section h3 { margin: 0 0 12px; }
+  /* The right card is shorter than the left, so it stretches to match and
+     its bars spread evenly down the card instead of bunching at the top. */
+  #page-modal .cap-bars { flex: 1; align-content: space-evenly; }
   /* Alasan: groups side by side; a lone filtered group spans full width
      and its bullets split into two columns so lines stay short. */
   #page-reasons .grouped-reasons {
