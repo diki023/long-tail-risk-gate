@@ -589,8 +589,9 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
 .pager-label { color: var(--muted); font-weight: 800; font-size: 0.86rem; }
 .glossary-dialog {
   border: 1px solid var(--line); border-radius: 20px; background: var(--panel-2);
-  color: var(--text); padding: 22px; max-width: min(560px, calc(100vw - 32px)); max-height: 80dvh; overflow-y: auto;
+  color: var(--text); padding: 16px; max-width: min(560px, calc(100vw - 32px)); max-height: 84dvh; overflow-y: auto;
 }
+.glossary-dialog .glossary-details { margin-top: 10px; }
 .glossary-dialog::backdrop { background: rgba(0,0,0,0.6); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .dialog-head h3 { margin: 0; }
@@ -735,13 +736,17 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 18px; align-items: stretch; align-content: start;
   }
-  #page-modal .capital-panel { margin-top: 0; }
+  #page-modal .capital-panel { margin-top: 0; padding: 14px; }
   #page-modal .capital-panel-head { flex-wrap: wrap; }
   /* 2x2 tiles keep the left card close to the right card's height. */
-  #page-modal .beginner-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #page-modal .beginner-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+  #page-modal .beginner-summary li { padding: 10px 12px; line-height: 1.5; }
+  #page-modal .blind-spots-strip { margin-top: 10px; margin-bottom: 0; padding: 9px 12px; }
+  /* Compact so the cards fit a ~820px viewport: at 706px they clipped the
+     formula note and showed a scrollbar on the user's screen. */
   #page-modal .cap-section {
     margin-top: 0; border: 1px solid var(--line); border-radius: 20px;
-    background: rgba(255,255,255,0.025); padding: 20px;
+    background: rgba(255,255,255,0.025); padding: 16px;
     display: flex; flex-direction: column;
   }
   #page-modal .cap-section h3 { margin: 0 0 12px; }
@@ -757,6 +762,9 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   #page-reasons .grouped-reasons.single-group { grid-template-columns: 1fr; }
   #page-reasons .grouped-reasons.single-group .reason-group ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Wide column gap: at 7px the two text columns bled into one garbled
+       paragraph on the user's screen. */
+    gap: 7px 28px;
   }
 }
 
