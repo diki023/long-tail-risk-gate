@@ -2166,6 +2166,19 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault();
   stepPage(event.key === "ArrowRight" ? 1 : -1);
 }, true);
+// Scrolling must work wherever the pointer is: wheel events over the dark
+// margins or the top bars land outside the page, so forward them to it.
+document.addEventListener("wheel", (event) => {
+  if (glossaryDialog.open) return;
+  const page = document.querySelector(".page:not([hidden])");
+  if (!page || page.contains(event.target)) return;
+  const max = page.scrollHeight - page.clientHeight;
+  if (max <= 0) return;
+  const next = Math.min(max, Math.max(0, page.scrollTop + event.deltaY));
+  if (next === page.scrollTop) return;
+  event.preventDefault();
+  page.scrollTop = next;
+}, { passive: false });
 document.querySelector("#deck-prev").addEventListener("click", () => stepPage(-1));
 document.querySelector("#deck-next").addEventListener("click", () => stepPage(1));
 document.querySelector("#back-to-setup").addEventListener("click", () => showPage("setup", { push: true }));

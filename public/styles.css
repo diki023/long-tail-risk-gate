@@ -681,3 +681,21 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { white-space: 
   #page-data .holder-bar { height: 24px; }
   #page-data .card-note { margin-top: 8px; }
 }
+
+/* Cek page two-column + scroll dead-zone fix (2026-12-06).
+   At ~900px viewport height the single-column setup did not fit and the
+   wheel did nothing over the dark margins, so the user could not scroll. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .topbar #tagline { display: none; }
+  .deck-nav { margin-bottom: 10px; padding: 6px 10px; }
+  .page.panel { padding: 14px 20px; }
+  #page-setup { max-width: 1020px; }
+  #page-setup form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 8px 28px;
+    align-items: start;
+  }
+  #page-setup #analyze-button { grid-column: 2; }
+  #page-setup #error { grid-column: 1 / -1; }
+}
