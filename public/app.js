@@ -191,12 +191,10 @@ const copy = {
     statusHardAvoid: "A serious structural risk was found. A smaller amount does not make this token suitable.",
     beginnerPrice: (now, symbol, after) => `Example estimate, not a live price: you would get about ${now} ${symbol} now. If price rises 50% before your transaction lands, you would get about ${after} ${symbol}. Being able to buy does not guarantee an easy sale near the same price.`,
     beginnerPriceUnknown: "The token amount could not be estimated from the available price. Being able to buy does not guarantee an easy sale near the same price.",
-    beginnerActivity: {
-      accelerating: "Recent trading is busier than the last 24-hour pattern. This describes activity only; it does not predict price.",
-      fading: "Recent trading is quieter than the last 24-hour pattern. This describes activity only; it does not predict price.",
-      steady: "Recent trading is broadly in line with the last 24-hour pattern. This describes activity only; it does not predict price.",
-      unknown: "Recent trading activity could not be compared reliably. Activity alone does not predict price.",
-    },
+    beginnerTurnoverHigh: (turnover) => `Pool funds turned over ${turnover}× in 24 hours — very fast. That can mean real demand, or the same wallets trading repeatedly. Do not treat it as a reason to buy.`,
+    beginnerTurnoverRepeated: (turnover) => `Pool funds turned over ${turnover}× in 24 hours. There are signs the same wallets trade repeatedly, so volume may look busier than it really is. Not a buy signal.`,
+    beginnerTurnover: (turnover) => `Pool funds turned over ${turnover}× in 24 hours. This describes activity only, not a buy signal.`,
+    beginnerTurnoverUnknown: "Pool turnover could not be computed from the available data. This is not a buy signal.",
     beginnerControl: (top10) => `The 10 largest visible wallets hold ${top10}. Linked/bundled wallets are not checked, so real control could be greater.`,
     beginnerControlDev: (top10, dev) => `The 10 largest visible wallets hold ${top10}, and the labeled creator wallet holds ${dev}. Linked/bundled wallets are not checked, so real control could be greater.`,
     glossarySummary: "What do these terms mean?",
@@ -207,7 +205,7 @@ const copy = {
       ["Volume", "The value traded over a period. High volume does not mean price will rise."],
       ["Slippage", "The gap between the price you saw and the price you actually get."],
       ["Bundle", "Several wallets controlled by the same person or group. They can look separate while acting together."],
-      ["LP burn/lock", "Whether pool funds are permanently removed or locked. If not, they may be withdrawn."],
+      ["LP burn/lock", "Whether pool funds are permanently removed or locked. If not, they may be withdrawn. (Not checked automatically by this app — see the not-checked list.)"],
       ["Mint/freeze", "Creator powers to make more tokens or freeze wallets. Either can seriously harm holders."],
       ["Honeypot", "A token that is easy to buy but hard or impossible to sell."],
       ["FDV / market cap", "Valuation estimates. A high valuation with little trading money can fall very fast."],
@@ -511,12 +509,10 @@ const copy = {
     statusHardAvoid: "Ada risiko struktural serius. Nominal yang lebih kecil tidak membuat token ini layak dibeli.",
     beginnerPrice: (now, symbol, after) => `Contoh estimasi, bukan harga langsung: sekarang kamu dapat sekitar ${now} ${symbol}. Kalau harga naik 50% sebelum transaksimu masuk, kamu hanya dapat sekitar ${after} ${symbol}. Bisa membeli tidak menjamin mudah menjual di harga yang dekat.`,
     beginnerPriceUnknown: "Jumlah token belum bisa diperkirakan dari harga yang tersedia. Bisa membeli tidak menjamin mudah menjual di harga yang dekat.",
-    beginnerActivity: {
-      accelerating: "Transaksi terbaru lebih ramai dibanding pola 24 jam terakhir. Ini hanya gambaran aktivitas, bukan prediksi harga.",
-      fading: "Transaksi terbaru lebih sepi dibanding pola 24 jam terakhir. Ini hanya gambaran aktivitas, bukan prediksi harga.",
-      steady: "Transaksi terbaru kurang lebih sama dengan pola 24 jam terakhir. Ini hanya gambaran aktivitas, bukan prediksi harga.",
-      unknown: "Aktivitas transaksi terbaru belum bisa dibandingkan dengan andal. Aktivitas saja tidak memprediksi harga.",
-    },
+    beginnerTurnoverHigh: (turnover) => `Dana di pool berputar ${turnover}× dalam 24 jam — sangat cepat. Bisa ramai sungguhan, bisa juga dompet yang sama bertransaksi berulang. Jangan jadikan alasan beli.`,
+    beginnerTurnoverRepeated: (turnover) => `Dana di pool berputar ${turnover}× dalam 24 jam. Ada tanda dompet yang sama bertransaksi berulang, jadi volume bisa terlihat lebih ramai dari aslinya. Bukan sinyal beli.`,
+    beginnerTurnover: (turnover) => `Dana di pool berputar ${turnover}× dalam 24 jam. Ini gambaran aktivitas saja, bukan sinyal beli.`,
+    beginnerTurnoverUnknown: "Perputaran dana di pool belum bisa dihitung dari data yang ada. Ini bukan sinyal beli.",
     beginnerControl: (top10) => `10 dompet terbesar yang terlihat memegang ${top10}. Dompet terhubung/bundle belum diperiksa, jadi penguasaan sebenarnya bisa lebih besar.`,
     beginnerControlDev: (top10, dev) => `10 dompet terbesar yang terlihat memegang ${top10}, dan dompet pembuat terlabel memegang ${dev}. Dompet terhubung/bundle belum diperiksa, jadi penguasaan sebenarnya bisa lebih besar.`,
     glossarySummary: "Apa arti istilah-istilah ini?",
@@ -527,7 +523,7 @@ const copy = {
       ["Volume", "Nilai transaksi dalam periode tertentu. Volume besar tidak berarti harga akan naik."],
       ["Slippage", "Selisih antara harga yang kamu lihat dan harga yang benar-benar kamu dapat."],
       ["Bundle", "Beberapa dompet yang dikendalikan orang atau kelompok yang sama. Terlihat terpisah, tetapi bisa bergerak bersama."],
-      ["LP dibakar/dikunci", "Apakah dana pool dihilangkan permanen atau dikunci. Jika tidak, dana itu mungkin ditarik."],
+      ["LP dibakar/dikunci", "Apakah dana pool dihilangkan permanen atau dikunci. Jika tidak, dana itu mungkin ditarik. (Tidak dicek otomatis oleh aplikasi ini — lihat daftar 'Belum diperiksa'.)"],
       ["Mint/freeze", "Kuasa pembuat untuk membuat token baru atau membekukan dompet. Keduanya bisa sangat merugikan pemegang."],
       ["Honeypot", "Token yang mudah dibeli, tetapi sulit atau tidak bisa dijual."],
       ["FDV / kapitalisasi pasar", "Perkiraan nilai token. Nilai besar dengan dana jual-beli kecil bisa jatuh sangat cepat."],
@@ -1350,11 +1346,28 @@ function renderCapitalPanel(evidence, evaluation) {
           "beginnerControl",
           percent(evidence.holderDistribution.top10),
         );
+  // Tile 3 (2026-12-06 fix): pace ("busier than usual") read as a buy signal
+  // in the top-4 summary, so the tile now reports pool turnover with a
+  // skepticism cue instead of a pace label.
+  const turnover = tape.turnoverH24;
+  const repeatedVolume =
+    turnover !== null &&
+    tape.flags.some((flag) =>
+      ["repeat-wallets", "micro-transactions", "count-divergence"].includes(flag),
+    );
+  const beginnerActivityText =
+    turnover === null
+      ? t("beginnerTurnoverUnknown")
+      : turnover > 10
+        ? t("beginnerTurnoverHigh", decimal(turnover, 1))
+        : repeatedVolume
+          ? t("beginnerTurnoverRepeated", decimal(turnover, 1))
+          : t("beginnerTurnover", decimal(turnover, 1));
   document.querySelector("#beginner-summary").replaceChildren(
     ...[
       beginnerCapital,
       beginnerPrice,
-      t("beginnerActivity")[tape.paceLabel],
+      beginnerActivityText,
       beginnerControl,
     ].map((text) => el("li", "", text)),
   );
