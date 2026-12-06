@@ -75,10 +75,7 @@ const copy = {
     caution: "Be careful",
     avoid: "High risk — avoid",
     reference: "Major token",
-    taxonomyConsider: "Gate result: Consider",
-    taxonomyCaution: "Gate result: Caution",
-    taxonomyAvoid: "Gate result: Avoid",
-    taxonomyReference: "Gate result: Reference asset",
+
     withinLimit: "Your capital does not exceed the market absorption limit. That limit is not a safe or recommended buy size.",
     withinLimitCaution: "Your capital does not exceed the market absorption limit, but other risks still need attention. The limit is not a safe buy size.",
     overLimit: (amount) => `Your capital is ${amount} above the market absorption limit, so it can move the price more easily.`,
@@ -159,28 +156,9 @@ const copy = {
     downsideTitle: "If the price drops (before fees)",
     downsideLeft: (loss, left) => `-${loss} · left ${left}`,
     downsideTotal: (loss) => `-${loss} · total loss`,
-    sizeMarketTitle: "Your size vs market",
-    sizeVsCap: "Capital vs market limit",
-    sizeVsLiquidity: "Capital vs trading funds",
-    roughImpact: "Estimated price shift from your capital",
-    impactNote: "Primary-pool, rough 50/50 constant-product estimate only. Concentrated-pool depth, routing, volatility, MEV, and live slippage can make actual impact higher or lower.",
-    contextTitle: "Token context",
-    contextLiquidity: "Trading funds used",
-    contextVolume: "Token trading value (24h)",
-    contextFdvLiquidity: "FDV / liquidity",
-    contextMove: "24h move",
-    contextHolders: "Holders",
-    primaryPoolContext: (dex, ageText) => `Primary pool: ${dex} · ${ageText}`,
-    volumeLiquidityContext: (value) => `${value}× liquidity`,
-    thinContext: "Thin versus valuation",
-    valuationContext: "Compared with valuation",
-    volatilityContext: "Volatility signal, not a buy signal",
-    holderContext: (top10, dev) => `Top 10 holders ${top10} (raw data, may include LP) · Dev ${dev} (deployer only)`,
-    checkedScope: "Checked: trading funds and market age, 24-hour trading, holders, creator controls, hard-to-sell warning, and special token rules.",
-    notCheckedScope: "Not checked: live buy/sell price, actual trading fee, transfer tax, whether pool funds are locked, linked/insider wallets, and creator history.",
+
     analysisTitle: (amount) => `Summary for your ${amount}`,
-    focusSmall: "The four most important points first. Full details are below if you want to inspect them.",
-    focusLarge: "The four most important points first. Full details are below if you want to inspect them.",
+
     blindSpots: "Not checked: linked/bundled wallets, whether pool funds can be withdrawn, creator history, and the live buy/sell price. Not checked does not mean safe.",
     beginnerCapitalWithin: (limit, capital) => `Your capital does not exceed the market absorption limit (${limit}), but that does not make it safe. Worst case, you can lose 100% (${capital}) plus fees.`,
     beginnerCapitalOver: (limit, capital) => `Your capital is too large for this market. Its absorption limit is about ${limit}. Worst case, you can lose 100% (${capital}) plus fees.`,
@@ -241,23 +219,11 @@ const copy = {
       "count-divergence": "Buy transaction share and buyer wallet share diverge; a few wallets may be splitting trades.",
     },
     tapeNote: "Primary pool only. Descriptive only — not a pump prediction. Buy/sell data here is transaction and wallet counts, not buy/sell USD flow. Unique traders are wallet addresses, not unique people; bots and bundles can rotate wallets.",
-    absorptionTitle: "3. Is your capital too large for this market?",
-    absorptionSummary: (capPct, impact) => `${capPct} of market limit · estimated price shift from your capital ${impact}`,
-    sizeVsHourVolume: "Capital vs 1h trading",
-    sizeVsDayVolume: "Capital vs 24h trading",
-    downsideSectionTitle: "4. If price falls, how much could you lose?",
+
+    downsideSectionTitle: "3. If price falls, how much could you lose?",
     downsideSummary: (amount, drag) => `Maximum loss ${amount} plus fees · illustrative round-trip drag ${drag}`,
     recoveryNeeded: (pct) => `Needs +${pct}% to recover`,
-    supplyTitle: "5. Is the token controlled by a few wallets?",
-    supplySummary: (top10, dev) => `10 largest wallets ${top10} · creator wallet ${dev} · linked wallets not checked`,
-    holderCountMetric: "Holder count",
-    top10Metric: "Held by 10 largest wallets",
-    devMetric: "Held by labeled creator wallet",
-    unlabeledMetric: "Largest unnamed wallet",
-    authorityMetric: "Creator can still mint/freeze?",
     honeypotMetric: "Hard-to-sell warning",
-    extensionsMetric: "Special Token-2022 rules",
-    supplyNote: "Raw top-10 can include LP, exchange, treasury, and contract wallets. Labeled developer holding does not rule out bundled, sniper, or insider wallets.",
     tokenProgram: "Special token rules",
     copiedMint: "Token address copied.",
     copiedShare: "Share URL copied.",
@@ -280,7 +246,7 @@ const copy = {
     reserve: "Trading funds",
     volume24h: "Trading value (24h)",
     ageLabel: "Market age",
-    change24h: "24h change",
+
     link: "Link",
     rank: "No.",
     holder: "Account",
@@ -306,7 +272,7 @@ const copy = {
     ownerProgram: "Token type",
     mintAuthority: "Wallet that can create tokens",
     freezeAuthority: "Wallet that can freeze wallets",
-    decimals: "Token decimals",
+
     rawSupply: "Total token supply",
     extensions: "Special token rules",
     rpcSlot: "Checked at Solana slot",
@@ -393,10 +359,7 @@ const copy = {
     caution: "Hati-hati",
     avoid: "Risiko tinggi — hindari",
     reference: "Token besar",
-    taxonomyConsider: "Hasil evaluasi: Pertimbangkan",
-    taxonomyCaution: "Hasil evaluasi: Waspada",
-    taxonomyAvoid: "Hasil evaluasi: Hindari",
-    taxonomyReference: "Hasil evaluasi: Aset referensi",
+
     withinLimit: "Modalmu tidak melewati batas daya serap pasar. Batas itu bukan ukuran beli yang aman atau disarankan.",
     withinLimitCaution: "Modalmu tidak melewati batas daya serap pasar, tetapi ada risiko lain yang perlu diperhatikan. Batas itu bukan ukuran beli yang aman.",
     overLimit: (amount) => `Modalmu ${amount} di atas batas daya serap pasar, jadi lebih mudah menggeser harga.`,
@@ -477,28 +440,9 @@ const copy = {
     downsideTitle: "Jika harga turun (sebelum biaya)",
     downsideLeft: (loss, left) => `-${loss} · sisa ${left}`,
     downsideTotal: (loss) => `-${loss} · hilang semua`,
-    sizeMarketTitle: "Ukuran modal vs pasar",
-    sizeVsCap: "Modal vs batas pasar",
-    sizeVsLiquidity: "Modal vs dana jual-beli",
-    roughImpact: "Perkiraan geseran harga karena modalmu",
-    impactNote: "Hanya perkiraan kasar pool utama 50/50. Kedalaman pool terkonsentrasi, rute transaksi, volatilitas, MEV, dan slippage nyata bisa membuat dampak sebenarnya lebih tinggi atau lebih rendah.",
-    contextTitle: "Konteks token",
-    contextLiquidity: "Dana jual-beli yang dipakai",
-    contextVolume: "Nilai transaksi token (24 jam)",
-    contextFdvLiquidity: "FDV / likuiditas",
-    contextMove: "Pergerakan 24 jam",
-    contextHolders: "Pemegang",
-    primaryPoolContext: (dex, ageText) => `Pool utama: ${dex} · ${ageText}`,
-    volumeLiquidityContext: (value) => `${value}× likuiditas`,
-    thinContext: "Tipis dibanding valuasi",
-    valuationContext: "Dibanding valuasi",
-    volatilityContext: "Sinyal volatilitas, bukan sinyal beli",
-    holderContext: (top10, dev) => `10 pemegang terbesar ${top10} (data mentah, bisa termasuk LP) · Pengembang ${dev} (dompet pembuat saja)`,
-    checkedScope: "Sudah diperiksa: dana jual-beli dan usia pasar, transaksi 24 jam, pemegang, kontrol pembuat, peringatan sulit dijual, dan aturan khusus token.",
-    notCheckedScope: "Belum diperiksa: harga beli/jual langsung, biaya transaksi sebenarnya, pajak transfer, apakah dana pool dikunci, dompet terhubung/orang dalam, dan riwayat pembuat.",
+
     analysisTitle: (amount) => `Ringkasan untuk modal ${amount} kamu`,
-    focusSmall: "Empat hal terpenting dulu. Detail lengkap ada di bawah kalau kamu mau memeriksanya.",
-    focusLarge: "Empat hal terpenting dulu. Detail lengkap ada di bawah kalau kamu mau memeriksanya.",
+
     blindSpots: "Belum diperiksa: dompet terhubung/bundle, apakah dana pool bisa ditarik, riwayat pembuat, dan harga beli/jual langsung. Belum diperiksa bukan berarti aman.",
     beginnerCapitalWithin: (limit, capital) => `Modalmu tidak melewati batas daya serap pasar (${limit}), tetapi itu tidak berarti aman. Risiko terburuk tetap rugi 100% (${capital}) ditambah biaya.`,
     beginnerCapitalOver: (limit, capital) => `Modalmu terlalu besar untuk pasar ini. Batas daya serapnya sekitar ${limit}. Risiko terburuk tetap rugi 100% (${capital}) ditambah biaya.`,
@@ -559,23 +503,11 @@ const copy = {
       "count-divergence": "Porsi transaksi beli dan porsi dompet pembeli berbeda jauh; sedikit dompet mungkin memecah transaksi.",
     },
     tapeNote: "Hanya pool utama. Gambaran aktivitas terbaru — bukan prediksi pump. Data beli/jual di sini adalah jumlah transaksi dan dompet, bukan aliran dolar beli/jual. Trader unik berarti alamat dompet unik, bukan orang unik; bot dan bundle bisa berganti dompet.",
-    absorptionTitle: "3. Apakah modalmu terlalu besar untuk pasar ini?",
-    absorptionSummary: (capPct, impact) => `${capPct} dari batas pasar · perkiraan geseran harga karena modalmu ${impact}`,
-    sizeVsHourVolume: "Modal vs transaksi 1 jam",
-    sizeVsDayVolume: "Modal vs transaksi 24 jam",
-    downsideSectionTitle: "4. Kalau harga turun, rugi berapa?",
+
+    downsideSectionTitle: "3. Kalau harga turun, rugi berapa?",
     downsideSummary: (amount, drag) => `Rugi maksimal ${amount} ditambah biaya · simulasi biaya beli+jual ${drag}`,
     recoveryNeeded: (pct) => `Butuh naik +${pct}% untuk pulih`,
-    supplyTitle: "5. Apakah token dikuasai sedikit dompet?",
-    supplySummary: (top10, dev) => `10 dompet terbesar ${top10} · dompet pembuat ${dev} · dompet terhubung belum diperiksa`,
-    holderCountMetric: "Jumlah pemegang",
-    top10Metric: "Dipegang 10 dompet terbesar",
-    devMetric: "Dipegang dompet pembuat terlabel",
-    unlabeledMetric: "Dompet tanpa nama terbesar",
-    authorityMetric: "Pembuat masih bisa mint/freeze?",
     honeypotMetric: "Peringatan sulit dijual",
-    extensionsMetric: "Aturan khusus Token-2022",
-    supplyNote: "Data mentah 10 terbesar bisa mencakup LP, bursa, kas proyek, dan dompet kontrak. Kepemilikan pengembang terlabel tidak meniadakan dompet bundle, sniper, atau orang dalam.",
     tokenProgram: "Aturan khusus token",
     copiedMint: "Alamat token disalin.",
     copiedShare: "URL disalin.",
@@ -598,7 +530,7 @@ const copy = {
     reserve: "Dana jual-beli",
     volume24h: "Nilai transaksi (24 jam)",
     ageLabel: "Usia pasar",
-    change24h: "Perubahan 24 jam",
+
     link: "Tautan",
     rank: "No.",
     holder: "Akun",
@@ -624,7 +556,7 @@ const copy = {
     ownerProgram: "Jenis token",
     mintAuthority: "Dompet yang bisa membuat token",
     freezeAuthority: "Dompet yang bisa membekukan",
-    decimals: "Desimal token",
+
     rawSupply: "Total suplai token",
     extensions: "Aturan khusus token",
     rpcSlot: "Slot saat pemeriksaan",
@@ -814,6 +746,9 @@ function syncUrl({ push = false } = {}) {
 
 function setStatus(key) {
   statusKey = key;
+  // The pill only surfaces during loading or when attention is needed;
+  // "Ready" / "Live data loaded" at idle say nothing.
+  status.hidden = key === "ready" || key === "loaded";
   status.textContent = t(key);
 }
 
@@ -938,7 +873,6 @@ function renderPopular() {
       top.append(
         avatar,
         el("span", "popular-symbol", token.symbol || "Token"),
-        el("span", "popular-rank", token.rank ? `#${token.rank}` : ""),
       );
       const metrics = el("span", "popular-metrics");
       const change = token.priceChangeH24;
@@ -1285,22 +1219,9 @@ function renderCapitalPanel(evidence, evaluation) {
   const symbol = evidence.symbol || "token";
   const velocityLabel = t("velocityLabels")[tape.velocity];
   const paceLabel = t("paceLabels")[tape.paceLabel];
-  const impact =
-    estimate.roughSizeImpactPct === null
-      ? t("unavailable")
-      : estimate.roughSizeImpactPct < 0.1
-        ? `<${decimal(0.1, 1)}%`
-        : `${decimal(estimate.roughSizeImpactPct)}%`;
-  const capPct =
-    estimate.pctOfCap === null ? t("unavailable") : `${decimal(estimate.pctOfCap, 1)}%`;
-
   document.querySelector("#capital-panel-title").textContent =
     t("analysisTitle", money(currentCapital));
   document.querySelector("#capital-panel-badge").textContent = t("simulationBadge");
-  document.querySelector("#analysis-focus").textContent =
-    currentCapital < 500 || (estimate.pctOfCap !== null && estimate.pctOfCap <= 25)
-      ? t("focusSmall")
-      : t("focusLarge");
   document.querySelector("#blind-spots-strip").textContent = t("blindSpots");
   const hardAvoid = evaluation.avoidReasons.some(
     (reason) => !reason.includes("more than 3x"),
@@ -1384,7 +1305,7 @@ function renderCapitalPanel(evidence, evaluation) {
   const marketTab = document.querySelector("#tab-market");
   if (marketTab.dataset.evidenceKey !== detailKey) {
     marketTab.dataset.evidenceKey = detailKey;
-    ["#entry-section", "#tape-section", "#absorption-section", "#downside-section", "#supply-section"].forEach((id) => {
+    ["#entry-section", "#tape-section", "#downside-section"].forEach((id) => {
       document.querySelector(id).open = false;
     });
   }
@@ -1455,56 +1376,6 @@ function renderCapitalPanel(evidence, evaluation) {
   document.querySelector("#tape-note").textContent =
     `${flagText ? `${flagText} ` : ""}${t("tapeNote")}`;
 
-  document.querySelector("#absorption-title").textContent = t("absorptionTitle");
-  document.querySelector("#absorption-summary").textContent =
-    t("absorptionSummary", capPct, impact);
-  const hourVolume = evidence.primaryPool?.volumes?.h1;
-  const fdvLiquidity =
-    evidence.fdvUsd && evidence.effectiveLiquidityUsd
-      ? evidence.fdvUsd / evidence.effectiveLiquidityUsd
-      : null;
-  const marketCapFdv =
-    evidence.marketCapUsd && evidence.fdvUsd
-      ? (evidence.marketCapUsd / evidence.fdvUsd) * 100
-      : null;
-  setDefinitionList("#size-market", [
-    [t("sizeVsCap"), capPct],
-    [
-      t("sizeVsLiquidity"),
-      estimate.pctOfLiquidity === null
-        ? t("unavailable")
-        : `${decimal(estimate.pctOfLiquidity)}%`,
-    ],
-    [t("roughImpact"), impact],
-    [
-      t("sizeVsHourVolume"),
-      hourVolume ? `${decimal((currentCapital / hourVolume) * 100, 1)}%` : t("unavailable"),
-    ],
-    [
-      t("sizeVsDayVolume"),
-      evidence.volumeH24Usd
-        ? `${decimal((currentCapital / evidence.volumeH24Usd) * 100, 1)}%`
-        : t("unavailable"),
-    ],
-    [t("contextLiquidity"), money(evidence.effectiveLiquidityUsd, true)],
-    [t("contextVolume"), money(evidence.volumeH24Usd, true)],
-    [
-      t("primaryPool"),
-      `${evidence.primaryPool?.dex || t("unavailable")} · ${age(evidence.primaryPool?.ageHours)}`,
-    ],
-    [
-      t("contextFdvLiquidity"),
-      fdvLiquidity === null ? t("unavailable") : `${decimal(fdvLiquidity, 1)}×`,
-    ],
-    [
-      t("marketCap"),
-      marketCapFdv === null
-        ? money(evidence.marketCapUsd, true)
-        : `${money(evidence.marketCapUsd, true)} · ${decimal(marketCapFdv, 1)}% FDV`,
-    ],
-  ]);
-  document.querySelector("#impact-note").textContent = t("impactNote");
-
   document.querySelector("#downside-section-title").textContent =
     t("downsideSectionTitle");
   const typical = estimate.scenarios[1];
@@ -1571,34 +1442,6 @@ function renderCapitalPanel(evidence, evaluation) {
     }),
   );
 
-  document.querySelector("#supply-title").textContent = t("supplyTitle");
-  document.querySelector("#supply-summary").textContent = t(
-    "supplySummary",
-    percent(evidence.holderDistribution.top10),
-    percent(evidence.developerHoldingPercentage),
-  );
-  const authority = authorityState(evidence);
-  const extensions = evidence.solanaRpc?.extensions ?? [];
-  setDefinitionList("#supply-metrics", [
-    [t("holderCountMetric"), evidence.holderCount?.toLocaleString(locale()) ?? t("unavailable")],
-    [t("top10Metric"), percent(evidence.holderDistribution.top10)],
-    [t("devMetric"), percent(evidence.developerHoldingPercentage)],
-    [t("unlabeledMetric"), percent(evidence.unlabeledMaxHolder)],
-    [
-      t("authorityMetric"),
-      authority === "active"
-        ? t("active")
-        : authority === "none"
-          ? t("noneObserved")
-          : t("unknown"),
-    ],
-    [t("honeypotMetric"), localizedBoolean(evidence.honeypot)],
-    [
-      t("extensionsMetric"),
-      extensionChips(extensions),
-    ],
-  ]);
-  document.querySelector("#supply-note").textContent = t("supplyNote");
 }
 
 function renderChecklist(evidence, evaluation) {
@@ -1811,14 +1654,13 @@ function renderDrilldown(evidence, solana, evaluation) {
   document.querySelector("#tab-pools").replaceChildren(
     evidence.pools?.length
       ? pagedTable(
-          [t("primaryPool"), "DEX", t("reserve"), t("volume24h"), t("ageLabel"), t("change24h"), t("link")],
+          [t("primaryPool"), "DEX", t("reserve"), t("volume24h"), t("ageLabel"), t("link")],
           evidence.pools.map((pool) => [
             pool.name || t("unnamedPool"),
             pool.dex || t("unavailable"),
             money(pool.reserveUsd, true),
             money(pool.volumeH24Usd, true),
             age(pool.ageHours),
-            pool.priceChangeH24 === null ? t("unavailable") : `${decimal(pool.priceChangeH24)}%`,
             explorerLink(pool.address),
           ]),
           poolsPage,
@@ -1876,7 +1718,6 @@ function renderDrilldown(evidence, solana, evaluation) {
     ],
     [t("mintAuthority"), solana.error || solana.exists !== true ? t("rpcUnavailable") : solana.mintAuthority ? shortAddress(solana.mintAuthority) : t("revoked")],
     [t("freezeAuthority"), solana.error || solana.exists !== true ? t("rpcUnavailable") : solana.freezeAuthority ? shortAddress(solana.freezeAuthority) : t("revoked")],
-    [t("decimals"), solana.decimals ?? t("unavailable")],
     [
       t("rawSupply"),
       solana.supply
@@ -1925,8 +1766,6 @@ function render() {
   staleBanner.hidden = !isStale;
   staleBanner.textContent = t("staleAnswer");
   document.querySelector("#verdict-title").textContent = t(evaluation.verdict);
-  document.querySelector("#verdict-taxonomy").textContent =
-    t(`taxonomy${evaluation.verdict[0].toUpperCase()}${evaluation.verdict.slice(1)}`);
   document.querySelector("#verdict-icon").textContent = {
     consider: "✓",
     caution: "!",

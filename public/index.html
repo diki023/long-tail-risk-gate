@@ -47,7 +47,7 @@
       <section id="page-setup" class="page panel setup-card" aria-labelledby="setup-title">
         <div class="setup-heading">
           <h2 id="setup-title">Check a token</h2>
-          <span id="data-status" class="status">Ready</span>
+          <span id="data-status" class="status" hidden>Ready</span>
         </div>
 
         <form id="analyze-form">
@@ -129,7 +129,6 @@
             <div>
               <p id="answer-label" class="eyebrow">Answer</p>
               <h2 id="verdict-title">—</h2>
-              <p id="verdict-taxonomy" class="taxonomy" hidden></p>
             </div>
           </div>
 
@@ -176,7 +175,6 @@
             <div class="capital-panel-head">
               <div>
                 <h3 id="capital-panel-title">Analysis for your capital</h3>
-                <p id="analysis-focus" class="analysis-focus"></p>
               </div>
               <span id="capital-panel-badge" class="simulation-badge">Illustrative · Not a quote</span>
             </div>
@@ -239,17 +237,6 @@
               </div>
             </details>
 
-            <details id="absorption-section" class="analysis-section">
-              <summary>
-                <span id="absorption-title">3. Can this market absorb your size?</span>
-                <small id="absorption-summary"></small>
-              </summary>
-              <div class="analysis-body">
-                <dl id="size-market" class="metric-grid"></dl>
-                <p id="impact-note" class="card-note"></p>
-              </div>
-            </details>
-
             <details id="downside-section" class="analysis-section">
               <summary>
                 <span id="downside-section-title">4. What could you lose?</span>
@@ -266,16 +253,6 @@
               </div>
             </details>
 
-            <details id="supply-section" class="analysis-section">
-              <summary>
-                <span id="supply-title">5. Who can pressure the price?</span>
-                <small id="supply-summary"></small>
-              </summary>
-              <div class="analysis-body">
-                <dl id="supply-metrics" class="metric-grid"></dl>
-                <p id="supply-note" class="card-note"></p>
-              </div>
-            </details>
             <section class="snapshot">
               <h3 id="snapshot-title">Token snapshot</h3>
               <dl id="kpi-strip" class="kpi-strip"></dl>
