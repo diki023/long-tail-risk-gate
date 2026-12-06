@@ -1720,11 +1720,14 @@ function renderDrilldown(evidence, solana, evaluation) {
     [t("freezeAuthority"), solana.error || solana.exists !== true ? t("rpcUnavailable") : solana.freezeAuthority ? shortAddress(solana.freezeAuthority) : t("revoked")],
     [
       t("rawSupply"),
-      solana.supply
+      // RPC reports supply in the smallest unit; divide by 10^decimals to
+      // show real tokens. Without decimals the raw number is meaningless,
+      // so show unavailable instead of a misleading figure.
+      solana.supply && typeof solana.decimals === "number"
         ? new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-US", {
             notation: "compact",
             maximumFractionDigits: 2,
-          }).format(Number(solana.supply))
+          }).format(Number(solana.supply) / 10 ** solana.decimals)
         : t("unavailable"),
     ],
     [t("extensions"), extensionChips(solana.extensions)],
