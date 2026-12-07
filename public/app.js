@@ -401,6 +401,10 @@ function money(value) {
     style: "currency", currency: "USD", maximumFractionDigits: value >= 100 ? 0 : 2,
   }).format(value);
 }
+function compactMoney(value) {
+  if (!Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(value);
+}
 function price(value) {
   if (!Number.isFinite(value)) return "—";
   if (value >= 1) return `$${value.toFixed(4)}`;
@@ -575,7 +579,7 @@ function renderPopular() {
       <span class="token-badge">${escapeHtml((token.symbol || "?").slice(0, 2).toUpperCase())}</span>
       <span class="popular-main">
         <strong>${escapeHtml(token.symbol)}</strong>
-        <small>${escapeHtml(token.name && token.name !== token.symbol ? token.name : token.dex || "Solana")} · Liq ${money(token.reserveUsd)} · Vol ${money(token.volumeH24Usd)}</small>
+        <small>${escapeHtml(token.name && token.name !== token.symbol ? token.name : token.dex || "Solana")} · Liq ${compactMoney(token.reserveUsd)} · Vol ${compactMoney(token.volumeH24Usd)}</small>
       </span>
       <span class="popular-meta">
         <strong>${price(token.priceUsd)}</strong>
@@ -922,10 +926,10 @@ function drawChart() {
   }
   ctx.fillStyle = "#9fb1c4";
   ctx.fillText(price(max), 24, 16);
-  ctx.fillText(price(min), 24, height - 6);
+  ctx.fillText(price(min), 24, height - 28);
   const firstTime = new Date(candles[0].timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const lastTime = new Date(candles.at(-1).timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  ctx.fillText(firstTime, 70, height - 6);
+  ctx.fillText(firstTime, 24, height - 6);
   ctx.fillText(lastTime, width - 150, height - 6);
   ctx.strokeStyle = "#e5eef8";
   ctx.lineWidth = 2;
