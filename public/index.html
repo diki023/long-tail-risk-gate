@@ -148,6 +148,36 @@
             <dl id="evidence-grid" class="evidence-grid"></dl>
             <p id="blind-spots" class="helper"></p>
           </article>
+          <div id="control-strip" class="control-strip"></div>
+          <div class="grid detail-grid">
+            <article class="card detail-card">
+              <div class="card-head">
+                <h2 id="holders-title">Holder</h2>
+                <span id="holder-updated" class="muted"></span>
+              </div>
+              <div id="holder-summary"></div>
+              <div id="holder-bar" class="holder-bar" aria-label="Holder distribution"></div>
+              <dl id="holder-distribution" class="mini-grid"></dl>
+              <div id="top-holders" class="compact-list"></div>
+              <p id="holder-caveat" class="helper"></p>
+            </article>
+            <article class="card detail-card">
+              <div class="card-head">
+                <h2 id="activity-title">Volume &amp; aktivitas</h2>
+                <span id="activity-scope" class="muted"></span>
+              </div>
+              <dl id="activity-grid" class="mini-grid"></dl>
+              <div id="tape-flags" class="flag-list"></div>
+              <p id="activity-caveat" class="helper"></p>
+            </article>
+          </div>
+          <article class="card detail-card pools-card">
+            <div class="card-head">
+              <h2 id="pools-title">Pool</h2>
+              <span id="pools-count" class="muted"></span>
+            </div>
+            <div id="pool-list" class="compact-list"></div>
+          </article>
         </div>
       </section>
 
@@ -201,6 +231,6 @@
       </footer>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=20261207-pilot"></script>
+    <script type="module" src="/app.js?v=20261207-detail"></script>
   </body>
 </html>

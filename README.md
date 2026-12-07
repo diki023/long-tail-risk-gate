@@ -39,7 +39,11 @@ lost 26.55%. The old version is archived at git tag `risk-gate-v1-20261207`.
 
 Beginner mode shows one action, maximum dollar risk, targets, and plain
 reasons in Indonesian or English. Intermediate mode adds setup-score
-components and a 15-minute price chart with entry/stop/target lines.
+components and a 15-minute price chart with entry/stop/target lines. The Plan
+page also restores the old Risk Gate evidence detail: holder distribution and
+largest holders, developer/unlabeled concentration, primary-pool volume and
+trade-pattern flags, and top pools. Linked/bundled wallets are explicitly not
+checked; concentration and tape flags are signals, not bundle proof.
 
 This is paper trading only. It does not execute real-money trades, predict
 prices, guarantee safety, or claim consistent profit.

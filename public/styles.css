@@ -358,3 +358,76 @@ footer {
   .score-box { text-align: left; }
   .evidence-grid { grid-template-columns: 1fr; }
 }
+
+.control-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  background: var(--panel-2);
+  color: var(--muted);
+  line-height: 1.45;
+}
+.control-pill {
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-weight: 800;
+  color: var(--text);
+  background: var(--surface-2);
+}
+.control-pill.ok { color: var(--accent); }
+.control-pill.warn { color: var(--amber); }
+.detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+.detail-card { min-width: 0; }
+.pools-card { margin-top: 16px; }
+.holder-bar {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel-2);
+  margin: 14px 0;
+}
+.holder-segment { display: block; min-width: 0; }
+.segment-0 { background: var(--red); }
+.segment-1 { background: var(--amber); }
+.segment-2 { background: var(--blue); }
+.segment-3 { background: var(--accent); }
+.compact-list { display: grid; gap: 8px; margin-top: 14px; }
+.compact-list h3 { margin-bottom: 2px; }
+.compact-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  color: var(--muted);
+}
+.compact-row strong { color: var(--text); text-align: right; overflow-wrap: anywhere; }
+.compact-row small { display: block; margin-top: 2px; }
+.flag-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.flag-chip {
+  border: 1px solid rgba(251, 191, 36, .45);
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: rgba(251, 191, 36, .08);
+  color: #fde68a;
+  font-size: .9rem;
+  line-height: 1.35;
+}
+.flag-chip.ok {
+  border-color: rgba(52, 211, 153, .4);
+  background: rgba(52, 211, 153, .08);
+  color: #a7f3d0;
+}
+@media (max-width: 980px) {
+  .detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .compact-row { flex-direction: column; gap: 3px; }
+  .compact-row strong { text-align: left; }
+}

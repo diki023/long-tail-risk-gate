@@ -6,7 +6,7 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261207-pilot";
+} from "./pilot.js?v=20261207-detail";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -87,6 +87,47 @@ const strings = {
       wait: ["WAIT — jangan entry sekarang", "Setup belum cukup bagus atau harga terlalu jauh. Pantau zona pullback, jangan FOMO."],
       skip: ["SKIP — lewati setup ini", "Token mungkin aman, tetapi timing, flow, atau data belum mendukung entry."],
       avoid: ["AVOID — trade diblokir", "Ada risiko struktural atau biaya keluar yang tidak layak diambil."],
+    },
+    detail: {
+      holdersTitle: "Holder & konsentrasi",
+      activityTitle: "Volume & aktivitas trading",
+      poolsTitle: "Pool utama & pasar lain",
+      primaryPoolScope: "Pool utama",
+      holderCount: "Jumlah holder",
+      largestUnlabeled: "Holder tanpa label terbesar",
+      topHolders: "Holder terbesar",
+      holderCaveat: "Dompet terbesar bisa berisi dana pool, bursa, kas proyek, atau kontrak. Konsentrasi bukan bukti bundle/insider.",
+      bundleNotChecked: "Dompet terhubung/bundle: belum diperiksa — yang ditampilkan hanya konsentrasi dan pola transaksi.",
+      controlsClean: "Kontrol token: tidak ada mint/freeze aktif terdeteksi",
+      mintActive: "Mint authority aktif",
+      freezeActive: "Freeze authority aktif",
+      honeypot: "Peringatan sulit dijual",
+      honeypotUnknown: "Kemampuan jual belum terverifikasi",
+      extensions: "Ekstensi Token-2022",
+      updated: "Data holder",
+      volumeWindows: "Volume pool 1j / 6j / 24j",
+      turnover: "Volume 24j / likuiditas",
+      volumePace: "Pace volume 1j vs pola 24j",
+      txBuySell: "Transaksi beli / jual 1j",
+      walletsBuySell: "Dompet pembeli / penjual 1j",
+      uniqueTraders: "Dompet trading unik 1j",
+      txPerWallet: "Transaksi per dompet 1j",
+      avgTrade: "Rata-rata transaksi 1j",
+      buyUsdShare: "Porsi volume beli terbaru",
+      outlierVolume: "Volume transaksi outlier",
+      priceMove: "Perubahan harga 1j / 6j / 24j",
+      activityCaveat: "Aktivitas bersifat deskriptif, bukan bukti bundle dan bukan prediksi pump. Dompet unik bukan orang unik.",
+      noFlags: "Tidak ada flag pola transaksi mencolok.",
+      flags: {
+        "repeat-wallets": "Dompet berulang tinggi — bot/trader aktif mungkin mendominasi.",
+        "micro-transactions": "Banyak transaksi sangat kecil — mungkin pola bump bot.",
+        "high-turnover": "Volume sangat tinggi vs likuiditas — perputaran/wash volume mungkin terjadi.",
+        "count-divergence": "Porsi transaksi beli dan dompet pembeli berbeda jauh — sedikit dompet mungkin memecah transaksi.",
+      },
+      reserve: "Reserve",
+      age: "umur",
+      primary: "utama",
+      poolsFound: "pool ditemukan",
     },
     labels: {
       entry: "Entry",
@@ -201,6 +242,47 @@ const strings = {
       wait: ["WAIT — do not enter now", "The setup is not good enough yet or price is too extended. Watch the pullback zone instead of FOMO buying."],
       skip: ["SKIP — pass on this setup", "The token may be safe, but timing, flow, or data does not support entry."],
       avoid: ["AVOID — trade blocked", "Structural risk or exit cost is not worth taking."],
+    },
+    detail: {
+      holdersTitle: "Holders & concentration",
+      activityTitle: "Volume & trading activity",
+      poolsTitle: "Primary and other pools",
+      primaryPoolScope: "Primary pool",
+      holderCount: "Holder count",
+      largestUnlabeled: "Largest unlabeled holder",
+      topHolders: "Largest holders",
+      holderCaveat: "Largest wallets may hold pool funds, exchange balances, project treasury, or contracts. Concentration is not proof of a bundle/insider.",
+      bundleNotChecked: "Linked/bundled wallets: not checked — showing concentration and trade-pattern signals only.",
+      controlsClean: "Token controls: no active mint/freeze detected",
+      mintActive: "Mint authority active",
+      freezeActive: "Freeze authority active",
+      honeypot: "Hard-to-sell warning",
+      honeypotUnknown: "Sellability not verified",
+      extensions: "Token-2022 extensions",
+      updated: "Holder data",
+      volumeWindows: "Pool volume 1h / 6h / 24h",
+      turnover: "24h volume / liquidity",
+      volumePace: "1h volume pace vs 24h pattern",
+      txBuySell: "Buy / sell transactions 1h",
+      walletsBuySell: "Buyer / seller wallets 1h",
+      uniqueTraders: "Unique trading wallets 1h",
+      txPerWallet: "Transactions per wallet 1h",
+      avgTrade: "Average trade 1h",
+      buyUsdShare: "Recent buy volume share",
+      outlierVolume: "Outlier trade volume",
+      priceMove: "Price change 1h / 6h / 24h",
+      activityCaveat: "Activity is descriptive, not bundle proof and not a pump prediction. Unique wallets are not unique people.",
+      noFlags: "No standout trade-pattern flags.",
+      flags: {
+        "repeat-wallets": "Repeat-wallet flow is high — bots/active traders may dominate.",
+        "micro-transactions": "Many tiny trades — possible bump-bot pattern.",
+        "high-turnover": "Volume is very high versus liquidity — churn/wash volume is possible.",
+        "count-divergence": "Buy transaction share and buyer wallet share diverge — a few wallets may be splitting trades.",
+      },
+      reserve: "Reserve",
+      age: "age",
+      primary: "primary",
+      poolsFound: "pools found",
     },
     labels: {
       entry: "Entry",
@@ -575,6 +657,104 @@ function renderPlan() {
     blindSpots.push(`${lang === "id" ? "Belum diperiksa" : "Not checked"}: ${evaluation.notChecked.join(", ")}.`);
   }
   $("#blind-spots").textContent = blindSpots.join(" ");
+  renderDetail(evidence, market, pilot);
+}
+
+
+function count(value) {
+  return Number.isFinite(value)
+    ? new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-US").format(Math.round(value))
+    : "—";
+}
+function ratio(value) {
+  return Number.isFinite(value) ? `${value.toFixed(2)}×` : "—";
+}
+function shortAddress(value) {
+  if (!value) return "—";
+  const text = String(value);
+  return text.length > 14 ? `${text.slice(0, 6)}…${text.slice(-4)}` : text;
+}
+function renderDetail(evidence, market, pilot) {
+  const copy = t();
+  const detail = copy.detail;
+  const tape = pilot.tape ?? {};
+  const distribution = evidence.holderDistribution ?? {};
+  const pool = evidence.primaryPool ?? {};
+  const volumes = pool.volumes ?? {};
+  const changes = pool.priceChanges ?? {};
+  const rpc = evidence.solanaRpc ?? {};
+  const controls = [];
+  if (rpc.mintAuthority || evidence.mintAuthority) controls.push(detail.mintActive);
+  if (rpc.freezeAuthority || evidence.freezeAuthority) controls.push(detail.freezeActive);
+  if (String(evidence.honeypot).toLowerCase() === "true") controls.push(detail.honeypot);
+  else if (evidence.honeypot === null || String(evidence.honeypot).toLowerCase() === "unknown") controls.push(detail.honeypotUnknown);
+  if (rpc.extensions?.length) controls.push(`${detail.extensions}: ${rpc.extensions.join(", ")}`);
+  $("#control-strip").innerHTML = `
+    <span class="control-pill ${controls.length ? "warn" : "ok"}">${escapeHtml(controls.length ? controls.join(" · ") : detail.controlsClean)}</span>
+    <span>${escapeHtml(detail.bundleNotChecked)}</span>`;
+
+  $("#holders-title").textContent = detail.holdersTitle;
+  $("#holder-updated").textContent = distribution.lastUpdated
+    ? `${detail.updated}: ${new Date(distribution.lastUpdated).toLocaleString(lang === "id" ? "id-ID" : "en-US")}`
+    : "";
+  $("#holder-summary").innerHTML = `<dl class="mini-grid">${numberItems([
+    [detail.holderCount, count(evidence.holderCount)],
+    [copy.labels.top10, pct(distribution.top10)],
+    [copy.labels.dev, pct(evidence.developerHoldingPercentage)],
+    [detail.largestUnlabeled, pct(evidence.unlabeledMaxHolder)],
+  ])}</dl>`;
+  const buckets = [
+    ["Top 10", distribution.top10],
+    ["11–20", distribution.next10],
+    ["21–40", distribution.next20],
+    [lang === "id" ? "Sisanya" : "Rest", distribution.rest],
+  ];
+  const bucketTotal = buckets.reduce((sum, [, value]) => sum + (Number.isFinite(value) ? value : 0), 0);
+  $("#holder-bar").innerHTML = bucketTotal > 0
+    ? buckets.map(([, value], index) => `<span class="holder-segment segment-${index}" style="width:${Math.max(0, (value ?? 0) / bucketTotal * 100)}%"></span>`).join("")
+    : "";
+  $("#holder-distribution").innerHTML = numberItems(buckets.map(([label, value]) => [label, pct(value)]));
+  const holderLimit = mode === "intermediate" ? 10 : 5;
+  $("#top-holders").innerHTML = `
+    <h3>${escapeHtml(detail.topHolders)}</h3>
+    ${(evidence.topHolders ?? []).slice(0, holderLimit).map((holder) => `
+      <div class="compact-row">
+        <span>#${escapeHtml(holder.rank)} ${escapeHtml(holder.label || shortAddress(holder.address))}</span>
+        <strong>${pct(holder.percentage, 2)} · ${money(holder.valueUsd)}</strong>
+      </div>`).join("") || `<p class="muted">—</p>`}`;
+  $("#holder-caveat").textContent = detail.holderCaveat;
+
+  $("#activity-title").textContent = detail.activityTitle;
+  $("#activity-scope").textContent = detail.primaryPoolScope;
+  $("#activity-grid").innerHTML = numberItems([
+    [detail.volumeWindows, `${money(volumes.h1)} / ${money(volumes.h6)} / ${money(volumes.h24)}`],
+    [detail.priceMove, `${pct(changes.h1)} / ${pct(changes.h6)} / ${pct(changes.h24)}`],
+    [detail.turnover, ratio(tape.turnoverH24)],
+    [detail.volumePace, ratio(tape.volumePace)],
+    [detail.txBuySell, `${count(tape.h1?.buys)} / ${count(tape.h1?.sells)}`],
+    [detail.walletsBuySell, `${count(tape.h1?.buyers)} / ${count(tape.h1?.sellers)}`],
+    [detail.uniqueTraders, count(tape.h1?.uniqueTraders)],
+    [detail.txPerWallet, ratio(tape.h1?.txPerTrader)],
+    [detail.avgTrade, money(tape.h1?.averageTradeUsd)],
+    [detail.buyUsdShare, pct(market.recentBuyVolumeSharePct)],
+    [detail.outlierVolume, pct(market.anomalousVolumeSharePct, 2)],
+    [copy.labels.liquidity, money(evidence.effectiveLiquidityUsd)],
+  ]);
+  const flags = tape.flags ?? [];
+  $("#tape-flags").innerHTML = flags.length
+    ? flags.map((flag) => `<span class="flag-chip">${escapeHtml(detail.flags[flag] ?? flag)}</span>`).join("")
+    : `<span class="flag-chip ok">${escapeHtml(detail.noFlags)}</span>`;
+  $("#activity-caveat").textContent = detail.activityCaveat;
+
+  $("#pools-title").textContent = detail.poolsTitle;
+  $("#pools-count").textContent = `${count(evidence.poolCountReturned)} ${detail.poolsFound}`;
+  $("#pool-list").innerHTML = (evidence.pools ?? []).map((item) => `
+    <div class="compact-row pool-row">
+      <span><strong>${escapeHtml(item.name || item.dex || "Pool")}</strong>
+        <small>${escapeHtml(item.dex || "")}${item.address === pool.address ? ` · ${escapeHtml(detail.primary)}` : ""} · ${escapeHtml(detail.age)} ${Number.isFinite(item.ageHours) ? `${Math.round(item.ageHours)}h` : "—"}</small>
+      </span>
+      <strong>${detail.reserve} ${money(item.reserveUsd)} · Vol 24h ${money(item.volumeH24Usd)} · ${pct(item.priceChangeH24)}</strong>
+    </div>`).join("") || `<p class="muted">—</p>`;
 }
 
 function drawChart() {

@@ -328,3 +328,14 @@ test("missing price does not fake a time-stop break-even exit", () => {
   });
   assert.equal(result.status, "open");
 });
+
+test("evaluatePilot exposes tape detail for holder/flow restoration", () => {
+  const rows = candles({ start: 1, drift: 0.0008, count: 100 });
+  const result = evaluatePilot({
+    evidence: evidence(rows.at(-1).close),
+    evaluation: evaluation(),
+    market: market(rows),
+  });
+  assert.equal(result.tape.h1.uniqueTraders, 100);
+  assert.ok(Array.isArray(result.tape.flags));
+});

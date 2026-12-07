@@ -385,6 +385,7 @@ export function evaluatePilot({
     atr14: timing.atr14,
     extensionAtr: timing.extensionAtr,
     safetyState: safety.state,
+    tape: timing.tape,
     reasons: reasons.slice(0, 6),
     plan: action === "skip" || action === "avoid" ? null : plan,
     thresholdsValidated: false,
