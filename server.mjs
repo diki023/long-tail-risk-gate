@@ -68,6 +68,10 @@ const server = createServer(async (request, response) => {
     const result = await analyzer.analyze(
       requestUrl.searchParams.get("mint"),
       requestUrl.searchParams.get("capital") || 500,
+      {
+        equityUsd: requestUrl.searchParams.get("equity") || 1000,
+        riskPct: requestUrl.searchParams.get("risk") || 1.5,
+      },
     );
     sendJson(response, result.status, result.payload, result.cacheControl);
     return;
@@ -117,5 +121,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, () => {
-  console.log(`Long Tail Risk Gate listening on http://localhost:${port}`);
+  console.log(`Long Tail Pilot listening on http://localhost:${port}`);
 });

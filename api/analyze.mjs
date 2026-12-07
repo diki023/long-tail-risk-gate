@@ -28,6 +28,10 @@ export default async function handler(request, response) {
   const result = await analyzer.analyze(
     requestUrl.searchParams.get("mint"),
     requestUrl.searchParams.get("capital") || 500,
+    {
+      equityUsd: requestUrl.searchParams.get("equity") || 1000,
+      riskPct: requestUrl.searchParams.get("risk") || 1.5,
+    },
   );
   response.setHeader("cache-control", result.cacheControl);
   return response.status(result.status).json(result.payload);

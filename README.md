@@ -1,41 +1,53 @@
-# Long Tail Risk Gate
+# Long Tail Pilot
 
-Pre-buy risk gate and tradability cap for Solana long-tail tokens.
+Complete paper-trading loop for Solana long-tail tokens: radar, safety veto,
+entry timing, risk-based sizing, locked trade plan, monitored paper exits,
+journal, and baseline validation.
 
 Live demo: https://long-tail-risk-gate.vercel.app
 
-Enter a Solana token mint and planned capital in USD. The app uses CoinGecko
-pool, liquidity, volume, holder, and token-security data plus direct Solana
-RPC mint verification to return **Consider**, **Caution**, **Avoid**, or
-**Reference asset**, with a tradability cap and numeric evidence.
+Long Tail Pilot evolved from Long Tail Risk Gate after a 24-hour paper run
+showed that a static **Consider** label was not enough: buying Consider tokens
+lost 26.55%. The old version is archived at git tag `risk-gate-v1-20261207`.
 
-The interface uses a beginner-first two-step flow in English or Indonesian:
-choose a token, enter planned capital, then read one plain-language answer with
-the market absorption limit, top reasons, next step, and a four-point summary
-covering capital fit and total-loss risk, an entry price-shift example, recent
-activity, and wallet control. Extreme recent pool movement is shown as
-volatility context, and launchpad bonding-curve status is flagged when
-CoinGecko reports it. A plain-language glossary is available without
-opening the detail. On desktop the setup stays in a compact left column beside
-the result; result tabs switch between Summary, Reasons, and Data instead of
-extending one long page. Reasons groups serious risks, cautions, and data
-limitations in plain language with the main checklist and market-limit
-calculation; Data contains five question-led number sections, trading markets,
-largest accounts, and direct Solana evidence. Entry scenarios show how many fewer
-tokens a user would receive if price rises before the transaction lands.
-Activity labels are descriptive only, not pump predictions. Fee scenarios are
-labelled simulations, not live quotes. Downside cards estimate typical
-round-trip fees plus rough size impact; real crash slippage can be worse. A realtime “popular now” strip uses
-CoinGecko Solana trending pools, filtered and deduplicated server-side;
-popularity is explicitly not presented as safety. Capital scenarios recompute
-locally without another API call.
+## What it does
 
-This is a transparent heuristic. It does not predict prices, guarantee safety,
-claim exact slippage, or recommend a position size for a user's bankroll.
+1. **Radar** — CoinGecko Solana trending pools, filtered for liquidity and
+   activity. Popularity is not presented as safety.
+2. **Safety veto** — token authority, Token-2022 extensions, holder
+   concentration, developer holding, launchpad state, liquidity, and anomalous
+   trade volume can block a setup.
+3. **Entry timing** — 15-minute CoinGecko OHLCV, EMA20/EMA50, ATR, recent
+   buyer participation, and volume health produce one action:
+   **AVOID**, **SKIP**, **WAIT**, or **READY**. Extended prices become WAIT
+   with a pullback trigger instead of a chase.
+4. **Risk sizing** — paper equity and risk percentage become a dollar risk
+   budget. Position size is derived from stop distance and capped by pool
+   tradability and 20% of equity.
+5. **Locked trade plan** — entry maximum, size, maximum planned loss,
+   stop-loss, TP1, TP2, break-even, estimated round-trip cost, and time stop.
+6. **Paper monitoring** — READY plans open paper positions; WAIT plans create
+   pullback triggers. The app checks open items while open and catches up
+   missed candles when reopened. Exits include stop-loss, TP1 plus break-even
+   shift, TP2/trailing, time stop, and liquidity/sell-flow emergency exit.
+   Paper fills include pessimistic slippage.
+7. **Journal** — closed trades are recorded in USD and R with expectancy,
+   win rate, drawdown, worst trade, and exit reasons.
+8. **Validation** — results must be compared with buying trending tokens and
+   the old Consider baseline after slippage. Thresholds are hypotheses until
+   forward validation proves them.
+
+Beginner mode shows one action, maximum dollar risk, targets, and plain
+reasons in Indonesian or English. Intermediate mode adds setup-score
+components and a 15-minute price chart with entry/stop/target lines.
+
+This is paper trading only. It does not execute real-money trades, predict
+prices, guarantee safety, or claim consistent profit.
 
 ## Run locally
 
-Requirements: Node.js 20 or newer and a CoinGecko Pro/Analyst API key with onchain access.
+Requirements: Node.js 20 or newer and a CoinGecko Pro/Analyst API key with
+onchain access.
 
 ```bash
 cp .env.example .env
@@ -54,50 +66,51 @@ npm test
 
 ## Deploy on Vercel
 
-Import this repository into Vercel. The static dashboard is served from
-`public/`, and `api/analyze.mjs` and `api/health.mjs` run as Node.js
+Import this repository into Vercel. The static app is served from `public/`,
+and `api/analyze.mjs`, `api/popular.mjs`, and `api/health.mjs` run as Node.js
 functions. Add `COINGECKO_API_KEY` as a server-side environment variable in
 the Vercel project settings, then redeploy. Never commit the key or expose it
 as a public/browser environment variable.
 
 ## How CoinGecko API is used
 
-The server calls these CoinGecko Pro API endpoints for the submitted Solana
-mint:
+The server calls these CoinGecko Pro API endpoints:
 
+- `/onchain/networks/solana/trending_pools` for the radar.
 - `/onchain/networks/solana/tokens/{address}` for token reserve, price, market
   cap, FDV, 24-hour volume, and launchpad graduation details when reported.
 - `/onchain/networks/solana/tokens/{address}/info` for mint/freeze authority,
-  honeypot status, developer holding, holder count, holder distribution, and
-  GT Score.
-- `/onchain/networks/solana/tokens/{address}/pools` for returned pool reserve,
-  creation time, and 5m/15m/30m/1h/6h/24h price-change, volume, and
-  buy/sell transaction and wallet-count windows. When the submitted token is
-  the quote side, buy/sell counts are swapped and base-token price-change
-  windows are shown as unavailable rather than inverted.
+  honeypot status, developer holding, holder count, and holder distribution.
+- `/onchain/networks/solana/tokens/{address}/pools` for pool reserve, age,
+  price-change, volume, and buy/sell transaction windows.
 - `/onchain/networks/solana/tokens/{address}/top_holders` for ranked holder
   percentages and labels.
+- `/onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=15` for
+  15-minute candles used in timing, charting, and paper-exit catch-up.
+- `/onchain/networks/solana/pools/{pool}/trades` for recent buy/sell USD flow
+  and anomalous-trade volume share.
 
-CoinGecko data is attributed in the UI. Missing and `unknown` fields are shown
-as data notes or caution reasons, not treated as proof of safety.
+When the submitted token is the quote side of the primary pool, OHLCV/trades
+are requested for the quote side and buy/sell counts are oriented to the
+submitted token. Base-token price-change windows are not inverted into
+fabricated USD moves.
+
+Data provided by CoinGecko API.
 
 ## How Solana is used
 
-The server verifies the submitted mint directly through Solana RPC
-`getAccountInfo` with `jsonParsed` encoding. It displays the mint account
-owner program, mint authority, freeze authority, supply, decimals, Token-2022
-extensions when present, and RPC slot.
+The server verifies the submitted mint directly through Solana mainnet RPC
+`getAccountInfo`: account existence/type, owner program, mint/freeze
+authority, supply, decimals, and Token-2022 extensions. RPC evidence overrides
+CoinGecko authority fields when they disagree.
 
-## Risk formula
+## Validation status
 
-See [`RISK_FORMULA_V2.md`](./RISK_FORMULA_V2.md). Formula v1 was calibrated
-against 28 live Solana tokens; v2 tightens the cap and missing-data handling
-after a web and practitioner validation audit. `RISK_FORMULA_V1.md` is kept as
-the historical calibration record.
+The predecessor Risk Gate paper run lost 26.55% over 24 hours. Long Tail Pilot
+must beat that methodology and a naive trending baseline after pessimistic
+slippage before any edge claim is made. The in-app Validation page shows the
+pass criteria and current local journal evidence.
 
-## Example checks
+## Screenshots
 
-- BONK: changing planned capital changes the verdict as size grows.
-- Pippin: holder concentration triggers caution.
-- ANT: active authority triggers avoid.
-- USDC: reference-asset handling explains issuer authority.
+Screenshots/GIFs for the hackathon submission will be added after UI acceptance.

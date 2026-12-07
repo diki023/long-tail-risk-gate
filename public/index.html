@@ -1,308 +1,206 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Long Tail Risk Gate</title>
-    <meta
-      name="description"
-      content="Check whether your planned capital fits a Solana long-tail token before buying, using CoinGecko data and Solana RPC verification."
-    />
-    <link rel="stylesheet" href="/styles.css?v=20261207-risk-gaps" />
+    <title>Long Tail Pilot</title>
+    <meta name="description" content="Plan, size, monitor, and journal Solana long-tail paper trades with CoinGecko data and Solana RPC verification." />
+    <link rel="stylesheet" href="/styles.css?v=20261207-pilot" />
   </head>
   <body>
     <main class="shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">⌁</div>
+          <div class="brand-mark" aria-hidden="true">LP</div>
           <div>
-            <h1>Long Tail Risk Gate</h1>
-            <p id="tagline">Check how much is reasonable to put into a small Solana token.</p>
+            <h1>Long Tail Pilot</h1>
+            <p id="tagline">Rencana trade, ukuran risiko, dan exit paper dalam satu loop.</p>
           </div>
         </div>
-        <div class="lang-toggle" aria-label="Language">
-          <button type="button" data-lang="id">Indonesia</button>
-          <button type="button" data-lang="en">English</button>
+        <div class="top-controls">
+          <div class="segmented" aria-label="Mode">
+            <button type="button" data-mode="beginner" class="active">Pemula</button>
+            <button type="button" data-mode="intermediate">Menengah</button>
+          </div>
+          <div class="segmented" aria-label="Language">
+            <button type="button" data-lang="id" class="active">Indonesia</button>
+            <button type="button" data-lang="en">English</button>
+          </div>
         </div>
       </header>
 
-      <nav id="deck-nav" class="deck-nav" aria-label="Report pages" hidden>
-        <button id="back-to-setup" class="text-button" type="button">← <span id="back-label">Cek token lain</span></button>
-        <span id="deck-chip" class="deck-chip"></span>
-        <div class="deck-pages" role="tablist" aria-label="Report pages">
-          <button id="deck-page-summary" type="button" role="tab" aria-selected="true" data-page="summary">Summary</button>
-          <button id="deck-page-modal" type="button" role="tab" aria-selected="false" data-page="modal">Modal &amp; hitungan</button>
-          <button id="deck-page-reasons" type="button" role="tab" aria-selected="false" data-page="reasons">Reasons</button>
-          <button id="deck-page-checklist" type="button" role="tab" aria-selected="false" data-page="checklist">Checklist</button>
-          <button id="deck-page-data" type="button" role="tab" aria-selected="false" data-page="data">Data</button>
-        </div>
-        <div class="deck-tools">
-          <button id="deck-prev" class="deck-arrow" type="button" aria-label="Previous page">‹</button>
-          <button id="deck-next" class="deck-arrow" type="button" aria-label="Next page">›</button>
-          <button id="glossary-open" class="text-button" type="button">? <span id="glossary-button-label">Istilah</span></button>
-        </div>
+      <nav class="tabs" aria-label="Long Tail Pilot">
+        <button type="button" data-view="radar" class="active">Radar</button>
+        <button type="button" data-view="plan">Rencana</button>
+        <button type="button" data-view="positions">Posisi Paper <span id="positions-count" class="count"></span></button>
+        <button type="button" data-view="journal">Jurnal</button>
+        <button type="button" data-view="validation">Validasi</button>
       </nav>
 
-      <div class="layout">
-      <section id="page-setup" class="page panel setup-card" aria-labelledby="setup-title">
-        <div class="setup-heading">
-          <h2 id="setup-title">Check a token</h2>
-          <span id="data-status" class="status" hidden>Ready</span>
+      <section id="view-radar" class="view">
+        <div class="grid radar-grid">
+          <article class="card setup-card">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow" id="radar-eyebrow">Mulai dari risiko</p>
+                <h2 id="radar-title">Pilih token, jangan kejar harga</h2>
+              </div>
+              <span id="status-pill" class="pill" hidden></span>
+            </div>
+            <form id="analyze-form">
+              <div class="field-grid">
+                <label>
+                  <span id="equity-label">Modal paper (USD)</span>
+                  <input id="equity" type="number" min="10" max="10000000" step="10" value="1000" />
+                </label>
+                <label>
+                  <span id="risk-label">Risiko per trade (%)</span>
+                  <input id="risk" type="number" min="0.1" max="3" step="0.1" value="1.5" />
+                </label>
+              </div>
+              <p id="risk-helper" class="helper"></p>
+              <label>
+                <span id="mint-label">Alamat mint token Solana</span>
+                <div class="input-row">
+                  <input id="mint" autocomplete="off" spellcheck="false" value="8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ" required />
+                  <button id="paste-button" type="button" class="soft-button">Paste</button>
+                </div>
+              </label>
+              <button id="analyze-button" class="primary-button" type="submit">Buat rencana trade</button>
+              <p id="error" class="error" role="alert" hidden></p>
+            </form>
+            <div class="popular-head">
+              <div>
+                <h3 id="popular-title">Radar token populer</h3>
+                <p id="popular-note" class="muted">Populer bukan berarti layak entry. Klik untuk membuat rencana.</p>
+              </div>
+              <button id="popular-refresh" type="button" class="text-button">Perbarui</button>
+            </div>
+            <div id="popular-list" class="popular-list"></div>
+          </article>
+
+          <article class="card loop-card">
+            <p class="eyebrow" id="loop-eyebrow">Loop lengkap</p>
+            <h2 id="loop-title">Dari radar sampai jurnal</h2>
+            <ol id="loop-list" class="loop-list"></ol>
+            <div class="guardrails">
+              <h3 id="guardrails-title">Pagar risiko</h3>
+              <ul id="guardrails-list"></ul>
+            </div>
+          </article>
         </div>
-
-        <form id="analyze-form">
-          <div class="step">
-            <label class="step-label" for="mint">
-              <span class="step-number">1</span>
-              <span id="token-label">Choose a token</span>
-            </label>
-            <div class="input-wrap">
-              <input
-                id="mint"
-                name="mint"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="Paste token address"
-                value="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
-                required
-              />
-              <button id="paste-button" class="soft-button" type="button">Paste</button>
-            </div>
-            <div class="popular-heading">
-              <div>
-                <p id="examples-label" class="popular-title">Popular on Solana right now</p>
-                <p id="popular-note" class="popular-note">Live DEX activity. Popularity is not safety — tap a token to inspect it.</p>
-              </div>
-              <div class="popular-meta">
-                <span id="popular-updated" class="popular-updated">Loading…</span>
-                <button id="popular-refresh" class="text-button" type="button">Refresh</button>
-              </div>
-            </div>
-            <div id="popular-tokens" class="presets" aria-label="Popular tokens"></div>
-            <div id="recent-checks" class="recent-checks" aria-label="Recent checks"></div>
-          </div>
-
-          <div class="step">
-            <label class="step-label" for="capital">
-              <span class="step-number">2</span>
-              <span id="capital-label">How much do you plan to put in?</span>
-            </label>
-            <div class="money-input">
-              <span>$</span>
-              <input id="capital" name="capital" type="number" min="1" max="10000000" step="1" value="500" required />
-              <span>USD</span>
-            </div>
-            <div class="capital-chips" aria-label="Quick amounts">
-              <button type="button" data-capital="10">$10</button>
-              <button type="button" data-capital="20">$20</button>
-              <button type="button" data-capital="100">$100</button>
-              <button type="button" data-capital="500">$500</button>
-            </div>
-            <p id="capital-helper" class="helper">Changing the amount updates the answer instantly.</p>
-            <button id="analyze-button" class="primary-button" type="submit">Check risk</button>
-          </div>
-        </form>
-        <p id="error" class="error" role="alert" hidden></p>
       </section>
 
-      <section id="loading" class="page loading panel" aria-label="Loading live data" hidden>
-        <div class="skeleton wide"></div>
-        <div class="skeleton"></div>
-        <div class="skeleton tall"></div>
+      <section id="view-plan" class="view" hidden>
+        <div id="plan-empty" class="card empty-card"></div>
+        <div id="plan-content" hidden>
+          <div class="grid plan-grid">
+            <article class="card action-card">
+              <div class="token-line">
+                <div>
+                  <p class="eyebrow" id="plan-eyebrow">Keputusan</p>
+                  <h2 id="token-title">Token</h2>
+                  <p id="token-subtitle" class="muted mono"></p>
+                </div>
+                <span id="freshness" class="pill"></span>
+              </div>
+              <div id="action-hero" class="action-hero">
+                <span id="action-badge" class="action-badge">WAIT</span>
+                <div>
+                  <h3 id="action-title"></h3>
+                  <p id="action-copy"></p>
+                </div>
+                <div class="score-box">
+                  <span id="score-label">Skor setup</span>
+                  <strong id="setup-score">—</strong>
+                </div>
+              </div>
+              <ul id="plan-reasons" class="reason-list"></ul>
+              <div class="action-buttons">
+                <button id="arm-button" class="primary-button" type="button"></button>
+                <button id="refresh-plan" class="soft-button" type="button"></button>
+              </div>
+              <p id="plan-note" class="helper"></p>
+            </article>
+
+            <article class="card plan-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow" id="trade-plan-eyebrow">Rencana terkunci</p>
+                  <h2 id="trade-plan-title">Angka trade</h2>
+                </div>
+                <span class="pill">Paper only</span>
+              </div>
+              <dl id="plan-numbers" class="number-grid"></dl>
+              <div id="diagnostics" class="diagnostics">
+                <h3 id="diagnostics-title">Diagnostik setup</h3>
+                <dl id="score-components" class="component-grid"></dl>
+                <canvas id="price-chart" width="720" height="220" aria-label="Price chart"></canvas>
+                <p id="chart-note" class="helper"></p>
+              </div>
+            </article>
+          </div>
+          <article class="card evidence-card">
+            <div class="card-head">
+              <h2 id="evidence-title">Bukti keamanan dan pasar</h2>
+              <span id="evidence-source" class="muted"></span>
+            </div>
+            <dl id="evidence-grid" class="evidence-grid"></dl>
+            <p id="blind-spots" class="helper"></p>
+          </article>
+        </div>
       </section>
 
-      <section id="page-summary" class="page panel answer-card" aria-live="polite" hidden>
-          <p id="stale-banner" class="stale-banner" hidden></p>
-          <div class="token-line">
-            <div class="token-identity">
-              <div id="token-avatar" class="token-avatar">?</div>
-              <div>
-                <h2 id="token-title">Token</h2>
-                <p id="token-subtitle" class="muted mono"></p>
-              </div>
-            </div>
-            <span id="freshness" class="freshness">Live snapshot</span>
-          </div>
-
-          <div class="verdict-block">
-            <span id="verdict-icon" class="verdict-icon">?</span>
+      <section id="view-positions" class="view" hidden>
+        <article class="card">
+          <div class="card-head">
             <div>
-              <p id="answer-label" class="eyebrow">Answer</p>
-              <h2 id="verdict-title">—</h2>
+              <p class="eyebrow" id="positions-eyebrow">Monitoring paper</p>
+              <h2 id="positions-title">Posisi dan trigger</h2>
+              <p id="positions-note" class="muted"></p>
             </div>
+            <button id="monitor-button" class="primary-button small" type="button">Periksa sekarang</button>
           </div>
+          <div id="positions-list" class="position-list"></div>
+        </article>
+      </section>
 
-          <div class="answer-numbers">
+      <section id="view-journal" class="view" hidden>
+        <article class="card">
+          <div class="card-head">
             <div>
-              <span id="your-plan-label">Your plan</span>
-              <strong id="planned-capital">—</strong>
+              <p class="eyebrow" id="journal-eyebrow">Hasil tercatat</p>
+              <h2 id="journal-title">Jurnal paper</h2>
             </div>
-            <div>
-              <span id="suggested-max-label">Market absorption limit</span>
-              <strong id="suggested-max">—</strong>
-            </div>
+            <button id="clear-journal" class="text-button" type="button">Hapus jurnal lokal</button>
           </div>
-
-          <p id="status-sentence" class="status-sentence"></p>
-          <div id="limit-visual">
-            <div class="limit-bar" aria-hidden="true"><div id="limit-fill"></div></div>
-            <div class="limit-labels"><span id="limit-left">Your plan</span><span id="limit-right">Market absorption limit</span></div>
-          </div>
-
-          <div class="reasons-block">
-            <h3 id="reasons-title">Why?</h3>
-            <ul id="plain-reasons" class="plain-reasons"></ul>
-            <button id="more-reasons" class="text-button more-reasons" type="button" hidden></button>
-          </div>
-
-          <div class="next-action">
-            <div>
-              <span id="next-label">Next step</span>
-              <p id="next-action-text"></p>
-            </div>
-            <button id="use-max-button" class="primary-button small" type="button" hidden>Use market limit</button>
-          </div>
-
-          <div class="answer-actions">
-            <button id="copy-brief" class="text-button" type="button">Copy summary</button>
-            <button id="copy-share" class="text-button" type="button">Copy share URL</button>
-            <button id="refresh-button" class="text-button" type="button">Refresh data</button>
-          </div>
+          <dl id="journal-stats" class="number-grid"></dl>
+          <div id="journal-list" class="journal-list"></div>
+        </article>
       </section>
 
-      <section id="page-modal" class="page panel" hidden>
-          <section class="capital-panel" aria-labelledby="capital-panel-title">
-            <div class="capital-panel-head">
-              <div>
-                <h3 id="capital-panel-title">Analysis for your capital</h3>
-              </div>
-              <span id="capital-panel-badge" class="simulation-badge">Illustrative · Not a quote</span>
-            </div>
-            <ul id="beginner-summary" class="beginner-summary"></ul>
-            <p id="blind-spots-strip" class="blind-spots-strip"></p>
-          </section>
-          <section class="cap-section">
-            <h3 id="limit-title">What set the limit?</h3>
-            <div id="cap-bars" class="cap-bars"></div>
-            <p id="formula-note" class="card-note"></p>
-          </section>
+      <section id="view-validation" class="view" hidden>
+        <div class="grid validation-grid">
+          <article class="card">
+            <p class="eyebrow" id="validation-eyebrow">Bukti, bukan klaim</p>
+            <h2 id="validation-title">Validasi melawan baseline</h2>
+            <div id="validation-copy" class="copy-block"></div>
+          </article>
+          <article class="card">
+            <h2 id="criteria-title">Kriteria lolos</h2>
+            <ul id="criteria-list" class="check-list"></ul>
+            <h3 id="current-evidence-title">Bukti saat ini</h3>
+            <dl id="validation-stats" class="number-grid compact"></dl>
+          </article>
+        </div>
       </section>
-
-      <section id="page-reasons" class="page panel" hidden>
-          <h3 id="why-summary" class="panel-heading">Why this result?</h3>
-          <div id="reason-filters" class="reason-filters" role="group" aria-label="Filter reasons"></div>
-          <div id="grouped-reasons" class="grouped-reasons"></div>
-      </section>
-
-      <section id="page-checklist" class="page panel" hidden>
-          <h3 id="checklist-title" class="panel-heading">Simple checklist</h3>
-          <div id="risk-checklist" class="checklist"></div>
-      </section>
-
-      <section id="page-data" class="page panel" hidden>
-          <h3 id="advanced-summary" class="panel-heading">Market data &amp; check evidence</h3>
-          <div class="advanced-actions">
-            <button id="copy-mint" class="text-button" type="button">Copy token address</button>
-            <a id="mint-explorer" class="text-button" href="#" target="_blank" rel="noreferrer">Open in Solscan ↗</a>
-          </div>
-          <div class="tabs" role="tablist" aria-label="Evidence tabs">
-            <button id="tab-market-button" type="button" role="tab" aria-selected="true" data-tab="market">Numbers</button>
-            <button id="tab-pools-button" type="button" role="tab" aria-selected="false" data-tab="pools">Trading markets</button>
-            <button id="tab-holders-button" type="button" role="tab" aria-selected="false" data-tab="holders">Largest wallets</button>
-            <button id="tab-audit-button" type="button" role="tab" aria-selected="false" data-tab="audit">Check evidence</button>
-          </div>
-          <div id="tab-market" class="tab-panel">
-            <details id="entry-section" class="analysis-section">
-              <summary>
-                <span id="entry-title">1. If price moves before you enter</span>
-                <small id="entry-summary"></small>
-              </summary>
-              <div class="analysis-body">
-                <dl id="entry-metrics" class="metric-grid"></dl>
-                <div id="entry-scenarios" class="entry-scenarios"></div>
-                <p id="entry-note" class="card-note"></p>
-                <p id="slippage-note" class="card-note"></p>
-              </div>
-            </details>
-
-            <details id="tape-section" class="analysis-section">
-              <summary>
-                <span id="tape-title">2. Is trading activity heating up or fading?</span>
-                <small id="tape-summary"></small>
-              </summary>
-              <div class="analysis-body">
-                <div id="tape-windows" class="tape-windows"></div>
-                <dl id="tape-metrics" class="metric-grid"></dl>
-                <p id="tape-note" class="card-note"></p>
-              </div>
-            </details>
-
-            <details id="downside-section" class="analysis-section">
-              <summary>
-                <span id="downside-section-title">4. What could you lose?</span>
-                <small id="downside-summary"></small>
-              </summary>
-              <div class="analysis-body">
-                <p id="max-loss-line" class="max-loss-line"></p>
-                <p id="small-capital-warning" class="small-capital-warning" hidden></p>
-                <h4 id="cost-title">Illustrative buy + sell cost</h4>
-                <div id="cost-scenarios" class="cost-scenarios"></div>
-                <p id="cost-note" class="card-note"></p>
-                <h4 id="downside-title">If the price drops</h4>
-                <div id="downside-grid" class="downside-grid"></div>
-                <p id="downside-note" class="card-note"></p>
-              </div>
-            </details>
-
-            <section class="snapshot">
-              <h3 id="snapshot-title">Token snapshot</h3>
-              <dl id="kpi-strip" class="kpi-strip"></dl>
-            </section>
-          </div>
-          <div id="tab-pools" class="tab-panel" hidden></div>
-          <div id="tab-holders" class="tab-panel" hidden>
-            <section class="snapshot holders-overview">
-              <h3 id="holders-title">Who holds the token?</h3>
-              <div id="holder-bar" class="holder-bar" aria-label="Holder distribution"></div>
-              <div id="holder-legend" class="holder-legend"></div>
-              <dl id="holder-callouts" class="callout-list"></dl>
-              <p id="holder-note" class="card-note"></p>
-            </section>
-            <div id="holder-table"></div>
-          </div>
-          <div id="tab-audit" class="tab-panel" hidden>
-            <div class="audit-grid">
-              <div class="audit-card">
-                <h4 id="audit-liquidity-title">Liquidity and activity</h4>
-                <dl id="liquidity-evidence" class="evidence-list"></dl>
-              </div>
-              <div class="audit-card">
-                <h4 id="audit-holders-title">Holders and security</h4>
-                <dl id="holder-evidence" class="evidence-list"></dl>
-              </div>
-              <div class="audit-card audit-card-wide">
-                <h4 id="audit-solana-title">Solana token account</h4>
-                <dl id="solana-evidence" class="evidence-list"></dl>
-              </div>
-            </div>
-            <p id="source-line" class="source-line"></p>
-          </div>
-      </section>
-      </div>
 
       <footer>
-        <span id="footer-data">Data: CoinGecko API · Verification: Solana RPC</span>
-        <span id="footer-note">Heuristic only — not a price prediction or safety guarantee.</span>
+        <span>Data: CoinGecko API · Verification: Solana RPC</span>
+        <span id="footer-note">Paper trading only. Thresholds are hypotheses until forward validation proves them.</span>
       </footer>
     </main>
-    <dialog id="glossary-dialog" class="glossary-dialog">
-      <div class="dialog-head">
-        <h3 id="glossary-summary">What do these terms mean?</h3>
-        <button id="glossary-close" class="text-button" type="button">✕</button>
-      </div>
-      <dl id="glossary-list" class="glossary-list"></dl>
-    </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=20261207-risk-gaps"></script>
+    <script type="module" src="/app.js?v=20261207-pilot"></script>
   </body>
 </html>
