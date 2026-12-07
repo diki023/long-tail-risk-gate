@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261207-fixall";
-import { evaluateRisk } from "./risk.js?v=20261207-fixall";
+} from "./pilot.js?v=20261207-fixall2";
+import { evaluateRisk } from "./risk.js?v=20261207-fixall2";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -56,8 +56,8 @@ const strings = {
     armReady: "Aktifkan posisi paper",
     armWait: "Pantau pullback",
     blocked: "Trade diblokir",
-    refreshPlan: "Refresh data",
-    planNote: "Paper only. Rencana ini belum terbukti menghasilkan profit; threshold masih hipotesis sampai validasi forward selesai.",
+    refreshPlan: "Perbarui data",
+    planNote: "Paper saja. Rencana ini belum terbukti menghasilkan profit; threshold masih hipotesis sampai validasi forward selesai.",
     tradePlanEyebrow: "Rencana terkunci",
     tradePlanTitle: "Angka trade",
     diagnostics: "Diagnostik setup",
@@ -488,6 +488,16 @@ function localizeReason(text) {
     .replace("Low developer holding does not rule out bundled or insider wallets.", "Kepemilikan developer rendah tidak menyingkirkan bundle/insider.")
     .replace("Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors the tradability cap.", "Reserve pool utama melebihi total reserve token; angka lebih kecil dipakai untuk batas kapasitas.");
 }
+function localizeBinding(text) {
+  if (!text) return "—";
+  if (lang !== "id") return text;
+  return text
+    .replace("0.5% effective liquidity", "0,5% likuiditas efektif")
+    .replace("2% 24h volume", "2% volume 24 jam")
+    .replace("effective liquidity below $10,000", "likuiditas efektif di bawah $10,000")
+    .replace(", halved because primary-pool age is unavailable", ", dipotong setengah karena umur pool utama tidak tersedia")
+    .replace(", reduced for primary-pool age", ", dikurangi karena umur pool utama");
+}
 function localizeNotChecked(text) {
   if (lang !== "id") return text;
   return {
@@ -649,6 +659,7 @@ function renderStatic() {
     ["Expectancy", "Average result per trade in R. It needs a sufficient sample."],
     ["Bundle", "Linked wallets buying together. This app does not check bundles yet."],
   ]).map(([term, definition]) => `<p><strong>${escapeHtml(term)}</strong> — ${escapeHtml(definition)}</p>`).join("");
+  $("#paper-pill").textContent = lang === "id" ? "Paper saja" : "Paper only";
   $("#copy-mint").textContent = lang === "id" ? "Salin mint" : "Copy mint";
   $("#positions-cta").textContent = lang === "id" ? "Cari setup di Radar" : "Find a setup in Radar";
   $("#export-journal").textContent = "Export JSON";
@@ -677,7 +688,7 @@ function renderPopular() {
       <span class="token-badge">${escapeHtml((token.symbol || "?").slice(0, 2).toUpperCase())}</span>
       <span class="popular-main">
         <strong>${escapeHtml(token.symbol)}</strong>
-        <small>${escapeHtml(token.name && token.name !== token.symbol ? token.name : token.dex || "Solana")} · Liq ${compactMoney(token.reserveUsd)} · Vol ${compactMoney(token.volumeH24Usd)}</small>
+        <small>Liq ${compactMoney(token.reserveUsd)} · Vol ${compactMoney(token.volumeH24Usd)}</small>
       </span>
       <span class="popular-meta">
         <strong>${price(token.priceUsd)}</strong>
@@ -695,10 +706,14 @@ function renderPopular() {
 }
 
 async function loadPopular() {
-  popularState = "loading";
-  renderPopular();
+  if (!popularTokens.length) {
+    popularState = "loading";
+    renderPopular();
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
   try {
-    const response = await fetch("/api/popular");
+    const response = await fetch("/api/popular", { signal: controller.signal });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Popular unavailable");
     popularTokens = payload.tokens;
@@ -707,8 +722,9 @@ async function loadPopular() {
       ? `${lang === "id" ? "Diperbarui" : "Updated"} ${new Date(payload.updatedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US")}`
       : "";
   } catch {
-    popularTokens = [];
-    popularState = "error";
+    if (!popularTokens.length) popularState = "error";
+  } finally {
+    clearTimeout(timeout);
   }
   renderPopular();
 }
@@ -827,7 +843,7 @@ function renderPlan() {
     [copy.labels.breakEven, price(plan.breakEvenPrice)],
     [copy.labels.cost, `${money(plan.estimatedRoundTripCostUsd)} (${pct(plan.sizeUsd ? plan.estimatedRoundTripCostUsd / plan.sizeUsd * 100 : null, 2)})`],
     [copy.labels.cap, money(plan.tradabilityCapUsd)],
-    [copy.labels.bindingCap, evaluation.bindingConstraint ?? "—"],
+    [copy.labels.bindingCap, localizeBinding(evaluation.bindingConstraint)],
     [pilot.action === "wait" ? copy.labels.triggerExpiry : copy.labels.timeStop, `${pilot.action === "wait" ? plan.triggerExpiryHours : plan.timeStopHours}h`],
     [copy.labels.nextCheck, nextCheck],
   ]) : numberItems([
@@ -867,7 +883,7 @@ function renderPlan() {
     [copy.labels.liquidityCap, money(evaluation.liquidityCapUsd)],
     [copy.labels.volumeCap, money(evaluation.volumeCapUsd)],
     [copy.labels.ageHaircut, ratio(evaluation.ageHaircutFactor)],
-    [copy.labels.bindingCap, evaluation.bindingConstraint ?? "—"],
+    [copy.labels.bindingCap, localizeBinding(evaluation.bindingConstraint)],
     [copy.labels.recentMove, `${localizeEnum(evaluation.recentMove?.state)} · 1h ${pct(evaluation.recentMove?.h1)} · 24h ${pct(evaluation.recentMove?.h24)}`],
     [copy.labels.launchpad, `${localizeEnum(evidence.launchpad?.status)}${evidence.launchpad?.graduationPercentage !== null && evidence.launchpad?.graduationPercentage !== undefined ? ` · ${pct(evidence.launchpad.graduationPercentage, 0)}` : ""}`],
     [lang === "id" ? "Mint authority" : "Mint authority", evidence.solanaRpc?.mintAuthority || evidence.mintAuthority ? (lang === "id" ? "AKTIF" : "ACTIVE") : (lang === "id" ? "Tidak aktif" : "Inactive")],
@@ -1052,6 +1068,9 @@ function drawChart() {
   }
   ctx.fillStyle = "#9fb1c4";
   ctx.fillText(price(max), 24, 16);
+  ctx.fillStyle = "rgba(11,16,22,.85)";
+  ctx.fillRect(20, height - 42, 92, 18);
+  ctx.fillStyle = "#9fb1c4";
   ctx.fillText(price(min), 24, height - 28);
   const firstTime = new Date(candles[0].timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const lastTime = new Date(candles.at(-1).timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -1225,6 +1244,7 @@ function renderPaperStatus() {
     [lang === "id" ? "Jurnal tertutup" : "Closed journal", `${stats.closedCount} · ${signedR(stats.expectancyR)}`],
   ]);
   $("#monitor-button").disabled = open + watching === 0;
+  $("#export-journal").disabled = !positions.some((item) => item.status === "closed") && !triggers.some((item) => item.status !== "watching");
   $("#clear-journal").disabled = !positions.some((item) => item.status === "closed") && !triggers.some((item) => item.status !== "watching");
 }
 

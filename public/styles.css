@@ -584,3 +584,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   #pool-list { grid-template-columns: 1fr; }
   .attribution-pill { display: none; }
 }
+.popular-main small { white-space: normal; overflow: visible; text-overflow: clip; }
+.pool-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: rgba(255,255,255,.02); }
