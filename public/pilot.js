@@ -63,6 +63,9 @@ export function normalizeMarket(rawOhlcv, rawTrades, fetchedAt = new Date()) {
     recentSellVolumeSharePct:
       recentVolume > 0 ? (recentSellVolume / recentVolume) * 100 : null,
     recentTradeVolumeUsd: recentVolume,
+    recentBuyVolumeUsd: recentBuyVolume,
+    recentSellVolumeUsd: recentSellVolume,
+    recentNetFlowUsd: recentBuyVolume - recentSellVolume,
     fetchedAt: fetchedAt.toISOString(),
     statuses: {
       ohlcv: rawOhlcv?.status ?? null,

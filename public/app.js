@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261207-audit2";
-import { evaluateRisk } from "./risk.js?v=20261207-audit2";
+} from "./pilot.js?v=20261207-fixall";
+import { evaluateRisk } from "./risk.js?v=20261207-fixall";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -382,6 +382,8 @@ let popularTokens = [];
 let popularState = "loading";
 let monitoring = false;
 let planPanel = "plan";
+let analyzeRequestId = 0;
+let analyzeController = null;
 
 const storage = {
   read(key, fallback) {
@@ -425,6 +427,76 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[char]));
+}
+function localizeEnum(value) {
+  if (lang !== "id") return String(value ?? "—");
+  return {
+    consider: "Layak dipertimbangkan", caution: "Hati-hati", avoid: "Hindari", reference: "Aset referensi",
+    graduated: "Sudah migrasi", bonding_curve: "Masih bonding curve", not_reported: "Tidak dilaporkan",
+    sharp_drop: "Turun tajam", sharp_surge: "Naik tajam", whipsaw: "Naik-turun tajam", none: "Tidak ekstrem", unknown: "Tidak diketahui",
+    calm: "Tenang", active: "Aktif", fast: "Cepat", extreme: "Ekstrem",
+    open: "Terbuka", closed: "Tertutup", watching: "Dipantau", cancelled: "Dibatalkan", expired: "Kedaluwarsa", triggered: "Terpicu", opened: "Dibuka",
+    stop_loss: "Stop-loss", take_profit_1: "Target 1", take_profit_2: "Target 2", trailing_stop: "Trailing stop",
+    time_stop: "Time stop", emergency_exit: "Exit darurat", manual_close: "Tutup manual",
+  }[value] ?? String(value ?? "—");
+}
+function localizeReason(text) {
+  if (lang !== "id") return text;
+  const exact = {
+    "Core pool or liquidity evidence is missing.": "Data pool utama atau likuiditas hilang.",
+    "Effective liquidity is below $10,000.": "Likuiditas efektif di bawah $10,000.",
+    "CoinGecko reports a honeypot.": "CoinGecko melaporkan honeypot/sulit dijual.",
+    "Mint or freeze authority is still active.": "Mint atau freeze authority masih aktif.",
+    "Planned capital is more than 3x the tradability cap.": "Modal rencana lebih dari 3x batas kapasitas pool.",
+    "Developer holding is above 10%.": "Kepemilikan developer di atas 10%.",
+    "24-hour volume evidence is unavailable.": "Data volume 24 jam tidak tersedia.",
+    "Planned capital is above the tradability cap.": "Modal rencana di atas batas kapasitas pool.",
+    "Incomplete data: mint or freeze authority status is unknown.": "Data belum lengkap: status mint/freeze authority tidak diketahui.",
+    "Incomplete data: primary pool age is unavailable.": "Data belum lengkap: umur pool utama tidak tersedia.",
+    "Primary pool is younger than 24 hours.": "Pool utama berumur kurang dari 24 jam.",
+    "Primary pool is younger than 7 days.": "Pool utama berumur kurang dari 7 hari.",
+    "Incomplete data: holder concentration data is unavailable.": "Data belum lengkap: konsentrasi holder tidak tersedia.",
+    "Top 10 raw holder concentration is above 50%.": "Konsentrasi mentah Top 10 holder di atas 50%.",
+    "One unlabeled holder exceeds 30%; verify whether it is a pool, lock, exchange, or whale wallet.": "Satu holder tanpa label di atas 30%; cek apakah pool, lock, bursa, atau whale.",
+    "One unlabeled holder exceeds 15%.": "Satu holder tanpa label di atas 15%.",
+    "Developer holding is between 5% and 10%.": "Kepemilikan developer antara 5% dan 10%.",
+    "Honeypot status is unknown and transfer behavior is unverified.": "Status honeypot tidak diketahui dan perilaku transfer belum terverifikasi.",
+    "Token volume/liquidity ratio is above 25.": "Rasio volume/likuiditas token di atas 25.",
+    "Primary-pool volume/liquidity ratio is above 15.": "Rasio volume/likuiditas pool utama di atas 15.",
+    "Token volume/liquidity ratio is below 0.05.": "Rasio volume/likuiditas token di bawah 0.05.",
+    "Recent primary-pool move is a sharp drop; entry and exit prices can shift quickly.": "Pergerakan pool utama turun tajam; harga entry/exit bisa berubah cepat.",
+    "Recent primary-pool move is a sharp surge; entry and exit prices can shift quickly.": "Pergerakan pool utama naik tajam; harga entry/exit bisa berubah cepat.",
+    "Recent primary-pool move is a sharp whipsaw; entry and exit prices can shift quickly.": "Pergerakan pool utama naik-turun tajam; harga entry/exit bisa berubah cepat.",
+    "Solana RPC verification was unavailable.": "Verifikasi Solana RPC tidak tersedia.",
+    "CoinGecko and Solana RPC disagree on mint authority; RPC was used.": "CoinGecko dan Solana RPC berbeda soal mint authority; RPC dipakai.",
+    "CoinGecko and Solana RPC disagree on freeze authority; RPC was used.": "CoinGecko dan Solana RPC berbeda soal freeze authority; RPC dipakai.",
+    "Launchpad migration is reported complete; that does not mean low risk or stable liquidity.": "Migrasi launchpad dilaporkan selesai; itu bukan berarti risiko rendah atau likuiditas stabil.",
+    "Token-level total reserve was missing, so primary-pool reserve was used.": "Total reserve token hilang, jadi reserve pool utama dipakai.",
+    "Token-level volume was missing, so primary-pool volume was used.": "Volume token hilang, jadi volume pool utama dipakai.",
+    "Liquidity is fragmented across returned pools.": "Likuiditas tersebar di banyak pool.",
+    "Raw holder concentration can include LP, exchange, treasury, and contract wallets.": "Konsentrasi holder mentah bisa mencakup LP, bursa, kas proyek, dan kontrak.",
+  };
+  if (exact[text]) return exact[text];
+  return text
+    .replace("Dangerous Token-2022 extension detected:", "Ekstensi Token-2022 berbahaya:")
+    .replace("Token-2022 extension needs verification:", "Ekstensi Token-2022 perlu diverifikasi:")
+    .replace("Unverified Token-2022 extension detected:", "Ekstensi Token-2022 belum terverifikasi:")
+    .replace("Top 10 holders exceed 80% with a young primary pool or thin liquidity.", "Top 10 holder di atas 80% dengan pool muda atau likuiditas tipis.")
+    .replace("Token is still on the launchpad bonding curve or migration is not confirmed complete; pre-migration liquidity can be thin and migration can disrupt trading.", "Token masih di bonding curve launchpad atau migrasi belum terkonfirmasi; likuiditas bisa tipis dan migrasi bisa mengganggu trading.")
+    .replace("Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.", "Feed honeypot tidak tersedia; authority sudah dicabut dan tidak ada kontrol transfer berbahaya terdeteksi, tetapi simulasi jual langsung belum dijalankan.")
+    .replace("Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.", "Kepemilikan developer tidak tersedia; itu tidak menyingkirkan bundle/insider.")
+    .replace("Low developer holding does not rule out bundled or insider wallets.", "Kepemilikan developer rendah tidak menyingkirkan bundle/insider.")
+    .replace("Primary-pool reserve exceeds token-level total reserve; the smaller figure anchors the tradability cap.", "Reserve pool utama melebihi total reserve token; angka lebih kecil dipakai untuk batas kapasitas.");
+}
+function localizeNotChecked(text) {
+  if (lang !== "id") return text;
+  return {
+    "LP burn/lock status": "status LP burn/lock",
+    "wallet bundling, snipers, and insiders": "bundle dompet, sniper, dan insider",
+    "deployer history": "riwayat deployer",
+    "concentrated-liquidity depth": "kedalaman concentrated liquidity",
+    "live sell-quote simulation": "simulasi quote jual langsung",
+  }[text] ?? text;
 }
 function toast(message) {
   const node = $("#toast");
@@ -473,6 +545,7 @@ function recalculatePilot() {
 function showView(view) {
   $$(".tabs [data-view]").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === view);
+    button.setAttribute("aria-selected", String(button.dataset.view === view));
   });
   ["radar", "plan", "positions", "journal", "validation"].forEach((name) => {
     $(`#view-${name}`).hidden = name !== view;
@@ -554,6 +627,31 @@ function renderStatic() {
   $("#criteria-title").textContent = copy.criteriaTitle;
   $("#current-evidence-title").textContent = copy.currentEvidence;
   $("#footer-note").textContent = copy.footer;
+  $("#glossary-button").textContent = lang === "id" ? "Istilah" : "Glossary";
+  $("#glossary-title").textContent = lang === "id" ? "Istilah penting" : "Key terms";
+  $("#glossary-close").textContent = lang === "id" ? "Tutup" : "Close";
+  $("#glossary-list").innerHTML = (lang === "id" ? [
+    ["Veto keamanan", "Risiko struktural yang memblokir trade, misalnya authority aktif."],
+    ["Authority", "Hak mint/freeze token. Jika aktif, pembuat masih bisa mencetak atau membekukan token."],
+    ["Bonding curve", "Fase launchpad sebelum token migrasi ke pool pasar biasa."],
+    ["WAIT / READY", "WAIT berarti tunggu pullback. READY berarti rencana paper bisa diaktifkan."],
+    ["R", "Satuan risiko. 1R adalah kerugian maksimum yang direncanakan."],
+    ["Slippage", "Selisih harga harapan dan harga fill sebenarnya."],
+    ["Expectancy", "Rata-rata hasil per trade dalam R. Butuh sampel cukup besar."],
+    ["Bundle", "Dompet terhubung yang membeli bersama. Aplikasi ini belum memeriksa bundle."],
+  ] : [
+    ["Safety veto", "Structural risk that blocks a trade, such as active authority."],
+    ["Authority", "Mint/freeze rights. If active, the creator can still mint or freeze tokens."],
+    ["Bonding curve", "Launchpad phase before migration to a normal market pool."],
+    ["WAIT / READY", "WAIT means wait for a pullback. READY means the paper plan can be armed."],
+    ["R", "Risk unit. 1R is the planned maximum loss."],
+    ["Slippage", "Difference between expected and actual fill price."],
+    ["Expectancy", "Average result per trade in R. It needs a sufficient sample."],
+    ["Bundle", "Linked wallets buying together. This app does not check bundles yet."],
+  ]).map(([term, definition]) => `<p><strong>${escapeHtml(term)}</strong> — ${escapeHtml(definition)}</p>`).join("");
+  $("#copy-mint").textContent = lang === "id" ? "Salin mint" : "Copy mint";
+  $("#positions-cta").textContent = lang === "id" ? "Cari setup di Radar" : "Find a setup in Radar";
+  $("#export-journal").textContent = "Export JSON";
   updateRiskHelper();
   renderPopular();
   if (current) renderPlan();
@@ -589,6 +687,8 @@ function renderPopular() {
   $$(".popular-card").forEach((button) => {
     button.addEventListener("click", () => {
       $("#mint").value = button.dataset.mint;
+      const token = popularTokens.find((item) => item.mint === button.dataset.mint);
+      $("#selected-token").textContent = token ? `${lang === "id" ? "Dipilih" : "Selected"}: ${token.symbol} · ${token.name}` : "";
       analyze();
     });
   });
@@ -603,6 +703,9 @@ async function loadPopular() {
     if (!response.ok) throw new Error(payload.error || "Popular unavailable");
     popularTokens = payload.tokens;
     popularState = "ready";
+    $("#popular-updated").textContent = payload.updatedAt
+      ? `${lang === "id" ? "Diperbarui" : "Updated"} ${new Date(payload.updatedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US")}`
+      : "";
   } catch {
     popularTokens = [];
     popularState = "error";
@@ -610,7 +713,7 @@ async function loadPopular() {
   renderPopular();
 }
 
-async function fetchAnalysis(mint) {
+async function fetchAnalysis(mint, signal) {
   const { equityUsd, riskPct } = settings();
   const estimatedSize = Math.min(equityUsd * 0.2, equityUsd * (riskPct / 100) / 0.12);
   const params = new URLSearchParams({
@@ -619,7 +722,7 @@ async function fetchAnalysis(mint) {
     equity: String(equityUsd),
     risk: String(riskPct),
   });
-  const response = await fetch(`/api/analyze?${params}`);
+  const response = await fetch(`/api/analyze?${params}`, { signal });
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || "Analysis failed");
   return payload;
@@ -627,6 +730,10 @@ async function fetchAnalysis(mint) {
 
 async function analyze() {
   const mint = $("#mint").value.trim();
+  const requestId = ++analyzeRequestId;
+  analyzeController?.abort();
+  analyzeController = new AbortController();
+  const timeout = setTimeout(() => analyzeController.abort(), 30_000);
   const button = $("#analyze-button");
   const status = $("#status-pill");
   $("#error").hidden = true;
@@ -635,7 +742,9 @@ async function analyze() {
   status.hidden = false;
   status.textContent = t().loading;
   try {
-    current = await fetchAnalysis(mint);
+    const payload = await fetchAnalysis(mint, analyzeController.signal);
+    if (requestId !== analyzeRequestId) return;
+    current = payload;
     recalculatePilot();
     renderPlan();
     showView("plan");
@@ -643,10 +752,15 @@ async function analyze() {
     url.searchParams.set("mint", mint);
     history.replaceState({}, "", url);
   } catch (error) {
-    $("#error").textContent = error.message;
+    if (requestId !== analyzeRequestId) return;
+    const message = error.name === "AbortError"
+      ? (lang === "id" ? "Data terlalu lama dimuat. Coba lagi." : "Data took too long to load. Try again.")
+      : error.message;
+    $("#error").textContent = message;
     $("#error").hidden = false;
-    toast(error.message);
+    toast(message);
   } finally {
+    clearTimeout(timeout);
     button.disabled = false;
     $("#refresh-plan").disabled = false;
     status.hidden = true;
@@ -671,6 +785,7 @@ function renderPlan() {
   $("#token-subtitle").textContent = evidence.mint;
   $("#token-subtitle").title = evidence.mint;
   $("#freshness").textContent = `${lang === "id" ? "Data" : "Data"} ${new Date(evidence.fetchedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US")}`;
+  $("#plan-context").textContent = `${price(evidence.priceUsd)} · 24h ${pct(evidence.primaryPool?.priceChanges?.h24)} · MC ${compactMoney(evidence.marketCapUsd)} · Liq ${compactMoney(evidence.effectiveLiquidityUsd)} · Skor: <50 SKIP, 50–69 WAIT, ≥70 READY`;
   const hero = $("#action-hero");
   hero.dataset.action = pilot.action;
   $("#action-badge").textContent = pilot.action.toUpperCase();
@@ -719,7 +834,7 @@ function renderPlan() {
     [copy.labels.price, price(evidence.priceUsd)],
     [copy.labels.liquidity, money(evidence.effectiveLiquidityUsd)],
     [copy.labels.cap, money(evaluation.suggestedMaxUsd)],
-    [copy.labels.safetyVerdict, evaluation.verdict],
+    [copy.labels.safetyVerdict, localizeEnum(evaluation.verdict)],
     [copy.labels.nextCheck, nextCheck],
   ]);
 
@@ -741,7 +856,7 @@ function renderPlan() {
     ? "CoinGecko API · Solana RPC unavailable"
     : "CoinGecko API · Solana RPC";
   $("#evidence-grid").innerHTML = numberItems([
-    [copy.labels.safetyVerdict, evaluation.verdict],
+    [copy.labels.safetyVerdict, localizeEnum(evaluation.verdict)],
     [copy.labels.marketCap, money(evidence.marketCapUsd)],
     [copy.labels.fdv, money(evidence.fdvUsd)],
     [copy.labels.liquidity, money(evidence.effectiveLiquidityUsd)],
@@ -753,8 +868,11 @@ function renderPlan() {
     [copy.labels.volumeCap, money(evaluation.volumeCapUsd)],
     [copy.labels.ageHaircut, ratio(evaluation.ageHaircutFactor)],
     [copy.labels.bindingCap, evaluation.bindingConstraint ?? "—"],
-    [copy.labels.recentMove, `${evaluation.recentMove?.state ?? "—"} · 1h ${pct(evaluation.recentMove?.h1)} · 24h ${pct(evaluation.recentMove?.h24)}`],
-    [copy.labels.launchpad, `${evidence.launchpad?.status ?? "—"}${evidence.launchpad?.graduationPercentage !== null && evidence.launchpad?.graduationPercentage !== undefined ? ` · ${pct(evidence.launchpad.graduationPercentage, 0)}` : ""}`],
+    [copy.labels.recentMove, `${localizeEnum(evaluation.recentMove?.state)} · 1h ${pct(evaluation.recentMove?.h1)} · 24h ${pct(evaluation.recentMove?.h24)}`],
+    [copy.labels.launchpad, `${localizeEnum(evidence.launchpad?.status)}${evidence.launchpad?.graduationPercentage !== null && evidence.launchpad?.graduationPercentage !== undefined ? ` · ${pct(evidence.launchpad.graduationPercentage, 0)}` : ""}`],
+    [lang === "id" ? "Mint authority" : "Mint authority", evidence.solanaRpc?.mintAuthority || evidence.mintAuthority ? (lang === "id" ? "AKTIF" : "ACTIVE") : (lang === "id" ? "Tidak aktif" : "Inactive")],
+    [lang === "id" ? "Freeze authority" : "Freeze authority", evidence.solanaRpc?.freezeAuthority || evidence.freezeAuthority ? (lang === "id" ? "AKTIF" : "ACTIVE") : (lang === "id" ? "Tidak aktif" : "Inactive")],
+    [lang === "id" ? "Honeypot / sulit jual" : "Honeypot / hard to sell", String(evidence.honeypot).toLowerCase() === "true" ? (lang === "id" ? "TERDETEKSI" : "DETECTED") : evidence.honeypot === null || String(evidence.honeypot).toLowerCase() === "unknown" ? (lang === "id" ? "Belum terverifikasi" : "Not verified") : (lang === "id" ? "Tidak terdeteksi" : "Not detected")],
     [copy.labels.candles, String(market.candleCount)],
     [copy.labels.dataStatus, Object.entries(evidence.statuses ?? {}).map(([key, value]) => `${key}:${value ?? "—"}`).join(" · ")],
   ]);
@@ -765,19 +883,19 @@ function renderPlan() {
   ].filter(([, items]) => items?.length);
   $("#safety-reasons").innerHTML = safetyGroups.map(([title, items]) => `
     <h3>${escapeHtml(title)}</h3>
-    <ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`).join("");
+    <ul>${items.map((item) => `<li>${escapeHtml(localizeReason(item))}</li>`).join("")}</ul>`).join("");
   const blindSpots = [];
   if (current.solana?.error) {
     blindSpots.push(lang === "id" ? "Verifikasi Solana RPC tidak tersedia." : "Solana RPC verification unavailable.");
   }
   if (evaluation.notChecked?.length) {
-    blindSpots.push(`${lang === "id" ? "Belum diperiksa" : "Not checked"}: ${evaluation.notChecked.join(", ")}.`);
+    blindSpots.push(`${lang === "id" ? "Belum diperiksa" : "Not checked"}: ${evaluation.notChecked.map(localizeNotChecked).join(", ")}.`);
   }
   $("#blind-spots").textContent = blindSpots.join(" ");
   renderDetail(evidence, market, pilot);
   const badges = {
     plan: copy.planTabs.plan,
-    evidence: `${copy.planTabs.evidence} · ${evaluation.verdict}`,
+    evidence: `${copy.planTabs.evidence} · ${localizeEnum(evaluation.verdict)}`,
     holders: `${copy.planTabs.holders} · Top10 ${pct(evidence.holderDistribution?.top10, 0)}`,
     pools: `${copy.planTabs.pools} · ${evidence.poolCountReturned ?? 0}`,
     chart: copy.planTabs.chart,
@@ -850,7 +968,10 @@ function renderDetail(evidence, market, pilot) {
         <span>#${escapeHtml(holder.rank)} ${escapeHtml(holder.label || shortAddress(holder.address))}</span>
         <strong>${pct(holder.percentage, 2)} · ${money(holder.valueUsd)}</strong>
       </div>`).join("") || `<p class="muted">—</p>`}`;
-  $("#holder-caveat").textContent = detail.holderCaveat;
+  $("#holder-caveat").textContent = `${detail.holderCaveat} ${lang === "id" ? "Bar: Top 10 / 11–20 / 21–40 / sisanya. Top10 >50% adalah peringatan konsentrasi." : "Bar: Top 10 / 11–20 / 21–40 / rest. Top10 above 50% is a concentration warning."}`;
+  $$("#top-holders .compact-row").forEach((row, index) => {
+    row.title = evidence.topHolders?.[index]?.address || "";
+  });
 
   $("#activity-title").textContent = detail.activityTitle;
   $("#activity-scope").textContent = `${detail.primaryPoolScope}: ${pool.name || pool.dex || "—"}`;
@@ -866,8 +987,11 @@ function renderDetail(evidence, market, pilot) {
     [detail.avgTrade, money(tape.h1?.averageTradeUsd)],
     [detail.buyUsdShare, pct(market.recentBuyVolumeSharePct)],
     [detail.outlierVolume, pct(market.anomalousVolumeSharePct, 2)],
-    [lang === "id" ? "Kecepatan harga" : "Price velocity", tape.velocity ?? "—"],
+    [lang === "id" ? "Kecepatan harga" : "Price velocity", localizeEnum(tape.velocity)],
     [lang === "id" ? "Sampel trade terbaru" : "Recent trade sample", count(market.tradeCount)],
+    [lang === "id" ? "Volume beli / jual 1j" : "Buy / sell volume 1h", `${money(market.recentBuyVolumeUsd)} / ${money(market.recentSellVolumeUsd)}`],
+    [lang === "id" ? "Net flow 1j" : "Net flow 1h", signedMoney(market.recentNetFlowUsd)],
+    [lang === "id" ? "Data flow" : "Flow data", market.fetchedAt ? new Date(market.fetchedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US") : "—"],
   ]);
   const flags = tape.flags ?? [];
   $("#tape-flags").innerHTML = flags.length
@@ -882,7 +1006,7 @@ function renderDetail(evidence, market, pilot) {
       <span><strong>${escapeHtml(item.name || item.dex || "Pool")}</strong>
         <small>${escapeHtml(item.dex || "")}${item.address === pool.address ? ` · ${escapeHtml(detail.primary)}` : ""} · ${escapeHtml(shortAddress(item.address))} · ${escapeHtml(detail.age)} ${Number.isFinite(item.ageHours) ? `${Math.round(item.ageHours)}h` : "—"}</small>
       </span>
-      <strong>${detail.reserve} ${money(item.reserveUsd)} · Vol 24h ${money(item.volumeH24Usd)} · 24h ${pct(item.priceChangeH24)}</strong>
+      <strong>${detail.reserve} ${money(item.reserveUsd)} · Vol 24h ${money(item.volumeH24Usd)} · Turnover ${item.reserveUsd > 0 ? ratio(item.volumeH24Usd / item.reserveUsd) : "—"}${item.reserveUsd > 0 && item.volumeH24Usd / item.reserveUsd > 15 ? ` · ${lang === "id" ? "perputaran ekstrem" : "extreme churn"}` : ""} · 24h ${pct(item.priceChangeH24)}</strong>
     </div>`).join("") || `<p class="muted">—</p>`;
 }
 
@@ -896,7 +1020,8 @@ function drawChart() {
   const candles = current.market.candles.slice(-96);
   const plan = current.pilot.plan;
   const values = candles.map((candle) => candle.close);
-  if (plan) values.push(plan.entryPrice, plan.stopPrice, plan.tp1Price, plan.tp2Price);
+  values.push(...candles.flatMap((candle) => [candle.high, candle.low]));
+  if (plan) values.push(plan.entryPrice, plan.entryMaxPrice, plan.stopPrice, plan.tp1Price, plan.tp2Price);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || max * 0.01 || 1;
@@ -911,6 +1036,7 @@ function drawChart() {
   }
   const lines = plan ? [
     [plan.entryPrice, "#7dd3fc", "Entry"],
+    [plan.entryMaxPrice, "#38bdf8", "Entry max"],
     [plan.stopPrice, "#fb7185", "Stop"],
     [plan.tp1Price, "#34d399", "TP1"],
     [plan.tp2Price, "#a7f3d0", "TP2"],
@@ -931,14 +1057,33 @@ function drawChart() {
   const lastTime = new Date(candles.at(-1).timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   ctx.fillText(firstTime, 24, height - 6);
   ctx.fillText(lastTime, width - 150, height - 6);
-  ctx.strokeStyle = "#e5eef8";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
+  const candleWidth = Math.max(2, Math.min(8, (width - 48) / candles.length * 0.65));
   candles.forEach((candle, index) => {
-    if (index === 0) ctx.moveTo(x(index), y(candle.close));
-    else ctx.lineTo(x(index), y(candle.close));
+    const xx = x(index);
+    const up = candle.close >= candle.open;
+    ctx.strokeStyle = up ? "#34d399" : "#fb7185";
+    ctx.fillStyle = up ? "#34d399" : "#fb7185";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xx, y(candle.high)); ctx.lineTo(xx, y(candle.low)); ctx.stroke();
+    const top = y(Math.max(candle.open, candle.close));
+    const bottom = y(Math.min(candle.open, candle.close));
+    ctx.fillRect(xx - candleWidth / 2, top, candleWidth, Math.max(1, bottom - top));
   });
-  ctx.stroke();
+  if (candles.length >= 20) {
+    const multiplier = 2 / 21;
+    let ema20 = candles[0].close;
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    candles.forEach((candle, index) => {
+      ema20 = index === 0 ? candle.close : candle.close * multiplier + ema20 * (1 - multiplier);
+      if (index === 0) ctx.moveTo(x(index), y(ema20));
+      else ctx.lineTo(x(index), y(ema20));
+    });
+    ctx.stroke();
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText("EMA20", 24, 30);
+  }
 }
 
 async function armCurrentPlan() {
@@ -984,7 +1129,7 @@ async function armCurrentPlan() {
 function positionCard(item) {
   const copy = t();
   const isPosition = "entryPrice" in item;
-  const title = `${item.symbol} · ${item.status.toUpperCase()}`;
+  const title = `${item.symbol} · ${localizeEnum(item.status)}`;
   const pnl = isPosition ? item.totalPnlUsd ?? item.realizedPnlUsd ?? 0 : null;
   const details = isPosition ? [
     [copy.labels.entry, price(item.entryPrice)],
@@ -996,7 +1141,7 @@ function positionCard(item) {
     [copy.labels.remaining, pct((item.remainingFraction ?? 1) * 100, 0)],
     [copy.labels.opened, new Date(item.openedAt).toLocaleString(lang === "id" ? "id-ID" : "en-US")],
     [copy.labels.lastChecked, item.lastCheckedAt ? new Date(item.lastCheckedAt).toLocaleString(lang === "id" ? "id-ID" : "en-US") : "—"],
-    ...(item.exitReason ? [[copy.labels.exitReason, item.exitReason]] : []),
+    ...(item.exitReason ? [[copy.labels.exitReason, localizeEnum(item.exitReason)]] : []),
   ] : [
     [copy.labels.pullback, price(item.triggerPrice)],
     [copy.labels.score, item.score === null ? "—" : `${Math.round(item.score)}/100`],
@@ -1004,7 +1149,7 @@ function positionCard(item) {
   ];
   const events = isPosition && item.events?.length
     ? `<ul class="event-list">${item.events.slice(-4).map((event) =>
-      `<li>${escapeHtml(event.type)} · ${price(event.price)} · ${new Date(event.at).toLocaleString(lang === "id" ? "id-ID" : "en-US")}</li>`).join("")}</ul>`
+      `<li>${escapeHtml(localizeEnum(event.type))} · ${price(event.price)} · ${new Date(event.at).toLocaleString(lang === "id" ? "id-ID" : "en-US")}</li>`).join("")}</ul>`
     : "";
   const actions = [];
   if (isPosition && item.status === "open") {
@@ -1088,6 +1233,14 @@ function renderPositions() {
     ...triggers.filter((item) => item.status === "watching"),
     ...positions.filter((item) => item.status === "open"),
   ];
+  const stats = journalStats(positions);
+  $("#positions-summary").innerHTML = numberItems([
+    [lang === "id" ? "Posisi terbuka" : "Open positions", `${positions.filter((item) => item.status === "open").length}/3`],
+    [lang === "id" ? "Trigger dipantau" : "Watching triggers", String(triggers.filter((item) => item.status === "watching").length)],
+    [lang === "id" ? "Rugi harian" : "Daily loss", `${dailyLossR().toFixed(2)}R / 4R`],
+    [copy.labels.totalPnl, stats.closedCount ? signedMoney(stats.totalPnlUsd) : "—"],
+  ]);
+  $("#positions-cta").hidden = items.length > 0;
   $("#positions-list").innerHTML = items.length
     ? items.map(positionCard).join("")
     : `<p class="muted">${escapeHtml(t().noPositions)}</p>`;
@@ -1209,10 +1362,10 @@ function renderValidation() {
   $("#validation-copy").innerHTML = lang === "id" ? `
     <p>Sistem lama membeli token <strong>Consider</strong> dan kehilangan <strong>26,55%</strong> dalam paper trade 24 jam. Long Tail Pilot tidak boleh mengklaim lebih baik sebelum mengalahkan baseline itu setelah slippage.</p>
     <p>Baseline pembanding: beli token trending, beli Consider cara lama, dan Consider plus auto-exit saja. Pilot harus membuktikan filter WAIT, sizing, dan exit memberi expectancy lebih baik.</p>
-    <p>Jurnal lokal saat ini adalah bukti forward awal, bukan bukti profit konsisten. Threshold masih hipotesis.</p>` : `
+    <p>Baseline lama: paper 24 jam, 6–7 Des 2026, $50 virtual, maks 2 posisi, fee 0,25%/sisi + impact kasar + $0,02 network, 12 trade. Jurnal lokal saat ini adalah bukti forward awal, bukan bukti profit konsisten. Minimal 30 trade tertutup sebelum expectancy dibaca serius. Threshold masih hipotesis.</p>` : `
     <p>The old system bought <strong>Consider</strong> tokens and lost <strong>26.55%</strong> in a 24-hour paper run. Long Tail Pilot cannot claim improvement until it beats that baseline after slippage.</p>
     <p>Baselines: buy trending tokens, buy old Consider tokens, and Consider plus auto-exit only. Pilot must prove WAIT timing, sizing, and exits improve expectancy.</p>
-    <p>The local journal is early forward evidence, not proof of consistent profit. Thresholds remain hypotheses.</p>`;
+    <p>Old baseline: 24-hour paper run, Dec 6–7 2026, $50 virtual, max 2 positions, 0.25%/side fee + rough impact + $0.02 network, 12 trades. The local journal is early forward evidence, not proof of consistent profit. At least 30 closed trades are needed before expectancy is read seriously. Thresholds remain hypotheses.</p>`;
   $("#criteria-list").innerHTML = (lang === "id" ? [
     "Expectancy Pilot lebih baik dari baseline Consider lama minimal +0,15R per trade.",
     "Drawdown maksimum turun minimal 40% dari baseline lama.",
@@ -1279,6 +1432,27 @@ function bindEvents() {
     analyze();
   });
   $("#monitor-button").addEventListener("click", () => monitorPaper());
+  $("#positions-cta").addEventListener("click", () => showView("radar"));
+  $("#glossary-button").addEventListener("click", () => $("#glossary-dialog").showModal());
+  $("#glossary-close").addEventListener("click", () => $("#glossary-dialog").close());
+  $("#copy-mint").addEventListener("click", async () => {
+    if (!current?.evidence?.mint) return;
+    try {
+      await navigator.clipboard.writeText(current.evidence.mint);
+      toast(lang === "id" ? "Mint tersalin." : "Mint copied.");
+    } catch {
+      toast(lang === "id" ? "Mint gagal disalin." : "Mint copy failed.");
+    }
+  });
+  $("#export-journal").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify({ positions, triggers }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "long-tail-pilot-journal.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
   $("#clear-journal").addEventListener("click", () => {
     if (!confirm(lang === "id" ? "Hapus jurnal lokal dan trigger yang selesai?" : "Clear the local journal and finished triggers?")) return;
     positions = positions.filter((item) => item.status === "open");

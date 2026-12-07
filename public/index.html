@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Long Tail Pilot</title>
     <meta name="description" content="Plan, size, monitor, and journal Solana long-tail paper trades with CoinGecko data and Solana RPC verification." />
-    <link rel="stylesheet" href="/styles.css?v=20261207-audit2" />
+    <link rel="stylesheet" href="/styles.css?v=20261207-fixall" />
   </head>
   <body>
     <main class="shell">
@@ -18,6 +18,8 @@
           </div>
         </div>
         <div class="top-controls">
+          <span class="pill attribution-pill">Paper · CoinGecko + Solana RPC</span>
+          <button id="glossary-button" type="button" class="soft-button">Istilah</button>
           <div class="segmented" aria-label="Mode">
             <button type="button" data-mode="beginner" class="active">Pemula</button>
             <button type="button" data-mode="intermediate">Menengah</button>
@@ -29,12 +31,12 @@
         </div>
       </header>
 
-      <nav class="tabs" aria-label="Long Tail Pilot">
-        <button type="button" data-view="radar" class="active">Radar</button>
-        <button type="button" data-view="plan">Rencana</button>
-        <button type="button" data-view="positions">Posisi Paper <span id="positions-count" class="count"></span></button>
-        <button type="button" data-view="journal">Jurnal</button>
-        <button type="button" data-view="validation">Validasi</button>
+      <nav class="tabs" aria-label="Long Tail Pilot" role="tablist">
+        <button type="button" data-view="radar" class="active" role="tab" aria-selected="true">Radar</button>
+        <button type="button" data-view="plan" role="tab" aria-selected="false">Rencana</button>
+        <button type="button" data-view="positions" role="tab" aria-selected="false">Posisi Paper <span id="positions-count" class="count"></span></button>
+        <button type="button" data-view="journal" role="tab" aria-selected="false">Jurnal</button>
+        <button type="button" data-view="validation" role="tab" aria-selected="false">Validasi</button>
       </nav>
 
       <section id="view-radar" class="view">
@@ -58,7 +60,7 @@
                   <input id="risk" type="number" min="0.1" max="3" step="0.1" value="1.5" />
                 </label>
               </div>
-              <p id="risk-helper" class="helper"></p>
+              <p id="risk-helper" class="helper"></p><p id="selected-token" class="helper"></p>
               <label>
                 <span id="mint-label">Alamat mint token Solana</span>
                 <div class="input-row">
@@ -74,7 +76,8 @@
                 <h3 id="popular-title">Radar token populer</h3>
                 <p id="popular-note" class="muted">Populer bukan berarti layak entry. Klik untuk membuat rencana.</p>
               </div>
-              <button id="popular-refresh" type="button" class="text-button">Perbarui</button>
+              <span id="popular-updated" class="muted"></span>
+                <button id="popular-refresh" type="button" class="text-button">Perbarui</button>
             </div>
             <div id="popular-list" class="popular-list"></div>
           </article>
@@ -100,6 +103,8 @@
               <p class="eyebrow" id="plan-eyebrow">Keputusan</p>
               <h2 id="token-title">Token</h2>
               <p id="token-subtitle" class="muted mono"></p>
+              <p id="plan-context" class="helper"></p>
+              <button id="copy-mint" type="button" class="text-button">Salin mint</button>
             </div>
             <div id="action-hero" class="action-hero compact-hero">
               <span id="action-badge" class="action-badge">WAIT</span>
@@ -126,7 +131,7 @@
             <button type="button" role="tab" data-plan-panel="chart" id="chart-tab">Grafik</button>
           </nav>
 
-          <div class="plan-panel" data-panel="plan">
+          <div class="plan-panel" data-panel="plan" role="tabpanel">
             <div class="grid plan-grid">
               <article class="card action-card">
                 <h2 id="reasons-title">Alasan utama</h2>
@@ -146,7 +151,7 @@
             </div>
           </div>
 
-          <div class="plan-panel" data-panel="evidence" hidden>
+          <div class="plan-panel" data-panel="evidence" role="tabpanel" hidden>
             <article class="card evidence-card">
               <div class="card-head">
                 <h2 id="evidence-title">Bukti keamanan dan pasar</h2>
@@ -159,7 +164,7 @@
             <div id="control-strip" class="control-strip"></div>
           </div>
 
-          <div class="plan-panel" data-panel="holders" hidden>
+          <div class="plan-panel" data-panel="holders" role="tabpanel" hidden>
             <div class="grid detail-grid">
               <article class="card detail-card">
                 <div class="card-head">
@@ -184,7 +189,7 @@
             </div>
           </div>
 
-          <div class="plan-panel" data-panel="pools" hidden>
+          <div class="plan-panel" data-panel="pools" role="tabpanel" hidden>
             <article class="card detail-card pools-card">
               <div class="card-head">
                 <h2 id="pools-title">Pool</h2>
@@ -194,7 +199,7 @@
             </article>
           </div>
 
-          <div class="plan-panel" data-panel="chart" hidden>
+          <div class="plan-panel" data-panel="chart" role="tabpanel" hidden>
             <article class="card diagnostics-card">
               <div id="diagnostics" class="diagnostics">
                 <h2 id="diagnostics-title">Diagnostik setup</h2>
@@ -217,7 +222,9 @@
             </div>
             <button id="monitor-button" class="primary-button small" type="button">Periksa sekarang</button>
           </div>
+          <dl id="positions-summary" class="number-grid"></dl>
           <div id="positions-list" class="position-list"></div>
+          <button id="positions-cta" type="button" class="soft-button">Cari setup di Radar</button>
         </article>
       </section>
 
@@ -228,7 +235,8 @@
               <p class="eyebrow" id="journal-eyebrow">Hasil tercatat</p>
               <h2 id="journal-title">Jurnal paper</h2>
             </div>
-            <button id="clear-journal" class="text-button" type="button">Hapus jurnal lokal</button>
+            <span><button id="export-journal" class="text-button" type="button">Export JSON</button>
+            <button id="clear-journal" class="text-button" type="button">Hapus jurnal lokal</button></span>
           </div>
           <dl id="journal-stats" class="number-grid"></dl>
           <div id="journal-list" class="journal-list"></div>
@@ -256,7 +264,12 @@
         <span id="footer-note">Paper trading only. Thresholds are hypotheses until forward validation proves them.</span>
       </footer>
     </main>
+    <dialog id="glossary-dialog">
+      <h2 id="glossary-title">Istilah penting</h2>
+      <div id="glossary-list" class="copy-block"></div>
+      <button id="glossary-close" type="button" class="primary-button">Tutup</button>
+    </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=20261207-audit2"></script>
+    <script type="module" src="/app.js?v=20261207-fixall"></script>
   </body>
 </html>
