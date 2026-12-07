@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261207-fixall2";
-import { evaluateRisk } from "./risk.js?v=20261207-fixall2";
+} from "./pilot.js?v=20261207-frame";
+import { evaluateRisk } from "./risk.js?v=20261207-frame";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -699,7 +699,7 @@ function renderPopular() {
     button.addEventListener("click", () => {
       $("#mint").value = button.dataset.mint;
       const token = popularTokens.find((item) => item.mint === button.dataset.mint);
-      $("#selected-token").textContent = token ? `${lang === "id" ? "Dipilih" : "Selected"}: ${token.symbol} · ${token.name}` : "";
+      $("#selected-token").textContent = token ? `${lang === "id" ? "Dipilih" : "Selected"}: ${token.symbol}${token.name && token.name !== token.symbol ? ` · ${token.name}` : ""}` : "";
       analyze();
     });
   });
@@ -801,7 +801,7 @@ function renderPlan() {
   $("#token-subtitle").textContent = evidence.mint;
   $("#token-subtitle").title = evidence.mint;
   $("#freshness").textContent = `${lang === "id" ? "Data" : "Data"} ${new Date(evidence.fetchedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US")}`;
-  $("#plan-context").textContent = `${price(evidence.priceUsd)} · 24h ${pct(evidence.primaryPool?.priceChanges?.h24)} · MC ${compactMoney(evidence.marketCapUsd)} · Liq ${compactMoney(evidence.effectiveLiquidityUsd)} · Skor: <50 SKIP, 50–69 WAIT, ≥70 READY`;
+  $("#plan-context").textContent = `${price(evidence.priceUsd)} · 24h ${pct(evidence.primaryPool?.priceChanges?.h24)} · MC ${compactMoney(evidence.marketCapUsd)} · Liq ${compactMoney(evidence.effectiveLiquidityUsd)}`;
   const hero = $("#action-hero");
   hero.dataset.action = pilot.action;
   $("#action-badge").textContent = pilot.action.toUpperCase();

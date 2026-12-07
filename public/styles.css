@@ -586,3 +586,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 }
 .popular-main small { white-space: normal; overflow: visible; text-overflow: clip; }
 .pool-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: rgba(255,255,255,.02); }
+
+/* Restore full-height app frame; natural-height cards left a broken blank band. */
+@media (min-width: 1024px) and (min-height: 740px) {
+  .radar-grid, .validation-grid { height: 100%; align-items: stretch; }
+  .setup-card, .loop-card, .validation-grid > .card { height: 100%; max-height: none; }
+  .plan-panel > .grid { height: 100%; align-items: stretch; }
+  .plan-panel .card { height: 100%; }
+  #view-positions > .card, #view-journal > .card { height: 100%; max-height: none; }
+}
