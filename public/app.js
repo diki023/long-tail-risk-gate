@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261207-audit";
-import { evaluateRisk } from "./risk.js?v=20261207-audit";
+} from "./pilot.js?v=20261207-audit2";
+import { evaluateRisk } from "./risk.js?v=20261207-audit2";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
