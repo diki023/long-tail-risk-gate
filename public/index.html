@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Long Tail Pilot</title>
     <meta name="description" content="Plan, size, monitor, and journal Solana long-tail paper trades with CoinGecko data and Solana RPC verification." />
-    <link rel="stylesheet" href="/styles.css?v=20261207-efficient" />
+    <link rel="stylesheet" href="/styles.css?v=20261207-audit" />
   </head>
   <body>
     <main class="shell">
@@ -62,7 +62,7 @@
               <label>
                 <span id="mint-label">Alamat mint token Solana</span>
                 <div class="input-row">
-                  <input id="mint" autocomplete="off" spellcheck="false" value="8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ" required />
+                  <input id="mint" autocomplete="off" spellcheck="false" placeholder="Tempel alamat mint Solana" required />
                   <button id="paste-button" type="button" class="soft-button">Paste</button>
                 </div>
               </label>
@@ -85,6 +85,7 @@
             <ol id="loop-list" class="loop-list"></ol>
             <div class="guardrails">
               <h3 id="guardrails-title">Pagar risiko</h3>
+              <dl id="paper-status" class="mini-grid"></dl>
               <ul id="guardrails-list"></ul>
             </div>
           </article>
@@ -138,7 +139,7 @@
                     <p class="eyebrow" id="trade-plan-eyebrow">Rencana terkunci</p>
                     <h2 id="trade-plan-title">Angka trade</h2>
                   </div>
-                  <span class="pill">Paper only</span>
+                  <span class="pill" id="paper-pill">Paper only</span>
                 </div>
                 <dl id="plan-numbers" class="number-grid"></dl>
               </article>
@@ -152,6 +153,7 @@
                 <span id="evidence-source" class="muted"></span>
               </div>
               <dl id="evidence-grid" class="evidence-grid"></dl>
+              <div id="safety-reasons" class="safety-reasons"></div>
               <p id="blind-spots" class="helper"></p>
             </article>
             <div id="control-strip" class="control-strip"></div>
@@ -255,6 +257,6 @@
       </footer>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=20261207-efficient"></script>
+    <script type="module" src="/app.js?v=20261207-audit"></script>
   </body>
 </html>

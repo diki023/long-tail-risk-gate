@@ -279,7 +279,7 @@ export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
     primaryPool,
     pools: [...poolRows]
       .sort((a, b) => b.reserveUsd - a.reserveUsd)
-      .slice(0, 5),
+      .slice(0, 20),
     poolCountReturned: poolRows.length,
     oldestReturnedPoolAgeHours,
     holderCount: toNumber(info.holders?.count),

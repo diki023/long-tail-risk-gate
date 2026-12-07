@@ -549,3 +549,14 @@ footer { padding-top: 10px; }
   .score-box { text-align: left; }
   .strip-actions { flex-wrap: wrap; }
 }
+
+button:disabled { opacity: .45; filter: grayscale(.7); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.safety-reasons { margin-top: 12px; color: var(--muted); line-height: 1.5; }
+.safety-reasons h3 { color: var(--text); margin-top: 10px; }
+.safety-reasons ul { margin: 4px 0 0; padding-left: 18px; }
+#token-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+@media (max-width: 480px) {
+  .mini-grid, .component-grid { grid-template-columns: 1fr; }
+  .strip-actions { flex-wrap: wrap; }
+}

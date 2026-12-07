@@ -6,7 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261207-efficient";
+} from "./pilot.js?v=20261207-audit";
+import { evaluateRisk } from "./risk.js?v=20261207-audit";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -167,6 +168,29 @@ const strings = {
       last: "Harga terakhir",
       score: "Skor",
       expires: "Kedaluwarsa",
+      quantity: "Perkiraan token diterima",
+      riskBudget: "Budget risiko",
+      targetProfit: "Target profit TP1 / TP2",
+      timeStop: "Time stop",
+      triggerExpiry: "Trigger kedaluwarsa",
+      safetyVerdict: "Verdict keamanan",
+      marketCap: "Market cap",
+      fdv: "FDV",
+      totalReserve: "Total reserve token",
+      primaryReserve: "Reserve pool utama",
+      liquidityCap: "Cap dari likuiditas 0,5%",
+      volumeCap: "Cap dari volume 2%",
+      ageHaircut: "Faktor umur pool",
+      bindingCap: "Batas yang mengikat",
+      recentMove: "Pergerakan terbaru",
+      graduation: "Graduation launchpad",
+      dataStatus: "Status data CoinGecko",
+      nextCheck: "Yang perlu berubah / dicek lagi",
+      opened: "Dibuka",
+      remaining: "Sisa posisi",
+      exitReason: "Alasan exit",
+      lastChecked: "Terakhir diperiksa",
+      sampleWarning: "Sampel kecil: jangan simpulkan edge dari sedikit trade.",
     },
   },
   en: {
@@ -324,6 +348,29 @@ const strings = {
       last: "Last price",
       score: "Score",
       expires: "Expires",
+      quantity: "Estimated tokens received",
+      riskBudget: "Risk budget",
+      targetProfit: "TP1 / TP2 target profit",
+      timeStop: "Time stop",
+      triggerExpiry: "Trigger expiry",
+      safetyVerdict: "Safety verdict",
+      marketCap: "Market cap",
+      fdv: "FDV",
+      totalReserve: "Token total reserve",
+      primaryReserve: "Primary pool reserve",
+      liquidityCap: "Liquidity cap 0.5%",
+      volumeCap: "Volume cap 2%",
+      ageHaircut: "Pool-age factor",
+      bindingCap: "Binding cap",
+      recentMove: "Recent move",
+      graduation: "Launchpad graduation",
+      dataStatus: "CoinGecko data status",
+      nextCheck: "What must change / recheck",
+      opened: "Opened",
+      remaining: "Remaining position",
+      exitReason: "Exit reason",
+      lastChecked: "Last checked",
+      sampleWarning: "Small sample: do not infer an edge from a few trades.",
     },
   },
 };
@@ -350,7 +397,7 @@ let triggers = storage.read("long-tail-pilot-triggers", []);
 function t() { return strings[lang]; }
 function money(value) {
   if (!Number.isFinite(value)) return "—";
-  return new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-US", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: value >= 100 ? 0 : 2,
   }).format(value);
 }
@@ -390,9 +437,9 @@ function savePaper() {
     triggers.filter((item) => item.status === "watching").length || "";
 }
 function dailyLossR() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA");
   return positions
-    .filter((item) => item.status === "closed" && String(item.closedAt).startsWith(today))
+    .filter((item) => item.status === "closed" && new Date(item.closedAt).toLocaleDateString("en-CA") === today)
     .reduce((sum, item) => sum + Math.max(0, -(item.finalR ?? 0)), 0);
 }
 function settings() {
@@ -406,6 +453,9 @@ function persistSettings() {
 }
 function recalculatePilot() {
   if (!current) return;
+  const { equityUsd, riskPct } = settings();
+  const estimatedSize = Math.min(equityUsd * 0.2, equityUsd * (riskPct / 100) / 0.12);
+  current.evaluation = evaluateRisk(current.evidence, Math.max(10, estimatedSize));
   current.pilot = evaluatePilot({
     evidence: current.evidence,
     evaluation: current.evaluation,
@@ -429,7 +479,6 @@ function showView(view) {
 }
 
 function showPlanPanel(panel) {
-  if (panel === "chart" && mode !== "intermediate") panel = "plan";
   planPanel = panel;
   $$("[data-plan-panel]").forEach((button) => {
     const active = button.dataset.planPanel === panel;
@@ -465,6 +514,7 @@ function renderStatic() {
   $("#popular-title").textContent = copy.popularTitle;
   $("#popular-note").textContent = copy.popularNote;
   $("#popular-refresh").textContent = copy.refresh;
+  $("#paste-button").textContent = lang === "id" ? "Tempel" : "Paste";
   $("#loop-eyebrow").textContent = copy.loopEyebrow;
   $("#loop-title").textContent = copy.loopTitle;
   $("#loop-list").innerHTML = copy.loop.map(([title, text], index) =>
@@ -486,7 +536,7 @@ function renderStatic() {
   $$("[data-plan-panel]").forEach((button) => {
     if (!button.dataset.badge) button.textContent = copy.planTabs[button.dataset.planPanel];
   });
-  $("#chart-tab").hidden = mode !== "intermediate";
+  $("#chart-tab").hidden = false;
   showPlanPanel(planPanel);
   $("#positions-eyebrow").textContent = copy.positionsEyebrow;
   $("#positions-title").textContent = copy.positionsTitle;
@@ -525,11 +575,11 @@ function renderPopular() {
       <span class="token-badge">${escapeHtml((token.symbol || "?").slice(0, 2).toUpperCase())}</span>
       <span class="popular-main">
         <strong>${escapeHtml(token.symbol)}</strong>
-        <small>${escapeHtml(token.name)}</small>
+        <small>${escapeHtml(token.name && token.name !== token.symbol ? token.name : token.dex || "Solana")} · Liq ${money(token.reserveUsd)} · Vol ${money(token.volumeH24Usd)}</small>
       </span>
       <span class="popular-meta">
         <strong>${price(token.priceUsd)}</strong>
-        <small class="${(token.priceChangeH24 ?? 0) >= 0 ? "positive" : "negative"}">${pct(token.priceChangeH24)} 24h</small>
+        <small class="${(token.priceChangeH24 ?? 0) >= 0 ? "positive" : "negative"}">${pct(token.priceChangeH1)} 1h · ${pct(token.priceChangeH24)} 24h</small>
       </span>
     </button>`).join("");
   $$(".popular-card").forEach((button) => {
@@ -577,6 +627,7 @@ async function analyze() {
   const status = $("#status-pill");
   $("#error").hidden = true;
   button.disabled = true;
+  $("#refresh-plan").disabled = true;
   status.hidden = false;
   status.textContent = t().loading;
   try {
@@ -590,8 +641,10 @@ async function analyze() {
   } catch (error) {
     $("#error").textContent = error.message;
     $("#error").hidden = false;
+    toast(error.message);
   } finally {
     button.disabled = false;
+    $("#refresh-plan").disabled = false;
     status.hidden = true;
   }
 }
@@ -608,9 +661,12 @@ function renderPlan() {
   const { evidence, evaluation, market, pilot } = current;
   $("#plan-empty").hidden = true;
   $("#plan-content").hidden = false;
-  $("#token-title").textContent = `${evidence.name ?? evidence.symbol ?? "Token"} (${evidence.symbol ?? "—"})`;
+  $("#token-title").textContent = evidence.name && evidence.name !== evidence.symbol
+    ? `${evidence.name} (${evidence.symbol ?? "—"})`
+    : evidence.symbol ?? evidence.name ?? "Token";
   $("#token-subtitle").textContent = evidence.mint;
-  $("#freshness").textContent = new Date(evidence.fetchedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US");
+  $("#token-subtitle").title = evidence.mint;
+  $("#freshness").textContent = `${lang === "id" ? "Data" : "Data"} ${new Date(evidence.fetchedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US")}`;
   const hero = $("#action-hero");
   hero.dataset.action = pilot.action;
   $("#action-badge").textContent = pilot.action.toUpperCase();
@@ -633,47 +689,79 @@ function renderPlan() {
   }
 
   const plan = pilot.plan;
+  const nextCheck = pilot.action === "ready"
+    ? (lang === "id" ? "Aktifkan hanya jika harga masih di bawah entry maksimum." : "Arm only while price remains below entry maximum.")
+    : pilot.action === "wait"
+      ? (lang === "id" ? `Tunggu harga menyentuh trigger dan skor tetap layak; trigger berlaku ${plan?.triggerExpiryHours ?? 4} jam.` : `Wait for price to hit the trigger and setup to remain valid; trigger lasts ${plan?.triggerExpiryHours ?? 4}h.`)
+      : (lang === "id" ? `Skor perlu ≥50 untuk WAIT dan ≥70 untuk READY, tanpa veto keamanan. Skor sekarang ${pilot.score === null ? "—" : Math.round(pilot.score)}.` : `Score needs ≥50 for WAIT and ≥70 for READY, with no safety veto. Current score ${pilot.score === null ? "—" : Math.round(pilot.score)}.`);
   $("#plan-numbers").innerHTML = plan ? numberItems([
     [pilot.action === "wait" ? copy.labels.pullback : copy.labels.entry, price(plan.entryPrice)],
     [copy.labels.entryMax, price(plan.entryMaxPrice)],
     [copy.labels.size, money(plan.sizeUsd)],
+    [copy.labels.quantity, count(plan.sizeUsd / plan.entryPrice)],
+    [copy.labels.riskBudget, money(plan.riskBudgetUsd)],
     [copy.labels.maxLoss, money(plan.maxLossUsd)],
     [copy.labels.stop, `${price(plan.stopPrice)} (${pct(plan.stopDistancePct)})`],
     [copy.labels.tp1, price(plan.tp1Price)],
     [copy.labels.tp2, price(plan.tp2Price)],
+    [copy.labels.targetProfit, `${money(plan.targetProfitTp1Usd)} / ${money(plan.targetProfitTp1Usd * 2)}`],
     [copy.labels.breakEven, price(plan.breakEvenPrice)],
-    [copy.labels.cost, money(plan.estimatedRoundTripCostUsd)],
+    [copy.labels.cost, `${money(plan.estimatedRoundTripCostUsd)} (${pct(plan.sizeUsd ? plan.estimatedRoundTripCostUsd / plan.sizeUsd * 100 : null, 2)})`],
     [copy.labels.cap, money(plan.tradabilityCapUsd)],
+    [copy.labels.bindingCap, evaluation.bindingConstraint ?? "—"],
+    [pilot.action === "wait" ? copy.labels.triggerExpiry : copy.labels.timeStop, `${pilot.action === "wait" ? plan.triggerExpiryHours : plan.timeStopHours}h`],
+    [copy.labels.nextCheck, nextCheck],
   ]) : numberItems([
     [copy.labels.price, price(evidence.priceUsd)],
     [copy.labels.liquidity, money(evidence.effectiveLiquidityUsd)],
     [copy.labels.cap, money(evaluation.suggestedMaxUsd)],
+    [copy.labels.safetyVerdict, evaluation.verdict],
+    [copy.labels.nextCheck, nextCheck],
   ]);
 
   $("#diagnostics").hidden = false;
+  $("#score-components").hidden = mode !== "intermediate";
+  $("#diagnostics-title").hidden = mode !== "intermediate";
   $("#score-components").innerHTML = numberItems([
-    [copy.labels.extension, `${pilot.components.extension}/35`],
-    [copy.labels.trend, `${pilot.components.trend}/25`],
+    [copy.labels.extension, `${pilot.components.extension}/35 · ${pilot.extensionAtr === null ? "—" : `${pilot.extensionAtr.toFixed(2)} ATR`}`],
+    [copy.labels.trend, `${pilot.components.trend}/25 · EMA20 ${price(pilot.ema20)} · EMA50 ${price(pilot.ema50)}`],
     [copy.labels.flow, `${pilot.components.flow}/25`],
-    [copy.labels.volumeHealth, `${pilot.components.volume}/15`],
+    [copy.labels.volumeHealth, `${pilot.components.volume}/15 · ATR ${price(pilot.atr14)}`],
   ]);
+  $("#chart-note").textContent = plan
+    ? copy.chartNote
+    : (lang === "id" ? "Candle 15 menit dari CoinGecko. Belum ada garis entry/stop/target karena rencana terkunci." : "15-minute CoinGecko candles. No entry/stop/target lines because the plan is locked.");
   drawChart();
 
   $("#evidence-source").textContent = current.solana?.error
     ? "CoinGecko API · Solana RPC unavailable"
     : "CoinGecko API · Solana RPC";
   $("#evidence-grid").innerHTML = numberItems([
-    [copy.labels.price, price(evidence.priceUsd)],
+    [copy.labels.safetyVerdict, evaluation.verdict],
+    [copy.labels.marketCap, money(evidence.marketCapUsd)],
+    [copy.labels.fdv, money(evidence.fdvUsd)],
     [copy.labels.liquidity, money(evidence.effectiveLiquidityUsd)],
+    [copy.labels.totalReserve, money(evidence.totalReserveUsd)],
+    [copy.labels.primaryReserve, money(evidence.primaryPool?.reserveUsd)],
     [copy.labels.volume, money(evidence.volumeH24Usd)],
     [copy.labels.poolAge, evidence.primaryPool?.ageHours ? `${Math.round(evidence.primaryPool.ageHours)}h` : "—"],
-    [copy.labels.top10, pct(evidence.holderDistribution?.top10)],
-    [copy.labels.dev, pct(evidence.developerHoldingPercentage)],
-    [copy.labels.launchpad, evidence.launchpad?.status ?? "—"],
-    [copy.labels.anomalous, pct(market.anomalousVolumeSharePct, 2)],
-    [copy.labels.buyShare, pct(market.recentBuyVolumeSharePct)],
+    [copy.labels.liquidityCap, money(evaluation.liquidityCapUsd)],
+    [copy.labels.volumeCap, money(evaluation.volumeCapUsd)],
+    [copy.labels.ageHaircut, ratio(evaluation.ageHaircutFactor)],
+    [copy.labels.bindingCap, evaluation.bindingConstraint ?? "—"],
+    [copy.labels.recentMove, `${evaluation.recentMove?.state ?? "—"} · 1h ${pct(evaluation.recentMove?.h1)} · 24h ${pct(evaluation.recentMove?.h24)}`],
+    [copy.labels.launchpad, `${evidence.launchpad?.status ?? "—"}${evidence.launchpad?.graduationPercentage !== null && evidence.launchpad?.graduationPercentage !== undefined ? ` · ${pct(evidence.launchpad.graduationPercentage, 0)}` : ""}`],
     [copy.labels.candles, String(market.candleCount)],
+    [copy.labels.dataStatus, Object.entries(evidence.statuses ?? {}).map(([key, value]) => `${key}:${value ?? "—"}`).join(" · ")],
   ]);
+  const safetyGroups = [
+    [lang === "id" ? "Alasan hindari" : "Avoid reasons", evaluation.avoidReasons],
+    [lang === "id" ? "Peringatan" : "Cautions", evaluation.cautionReasons],
+    [lang === "id" ? "Catatan" : "Notes", evaluation.notes],
+  ].filter(([, items]) => items?.length);
+  $("#safety-reasons").innerHTML = safetyGroups.map(([title, items]) => `
+    <h3>${escapeHtml(title)}</h3>
+    <ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`).join("");
   const blindSpots = [];
   if (current.solana?.error) {
     blindSpots.push(lang === "id" ? "Verifikasi Solana RPC tidak tersedia." : "Solana RPC verification unavailable.");
@@ -700,7 +788,7 @@ function renderPlan() {
 
 function count(value) {
   return Number.isFinite(value)
-    ? new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-US").format(Math.round(value))
+    ? new Intl.NumberFormat("en-US").format(Math.round(value))
     : "—";
 }
 function ratio(value) {
@@ -736,7 +824,6 @@ function renderDetail(evidence, market, pilot) {
     : "";
   $("#holder-summary").innerHTML = `<dl class="mini-grid">${numberItems([
     [detail.holderCount, count(evidence.holderCount)],
-    [copy.labels.top10, pct(distribution.top10)],
     [copy.labels.dev, pct(evidence.developerHoldingPercentage)],
     [detail.largestUnlabeled, pct(evidence.unlabeledMaxHolder)],
   ])}</dl>`;
@@ -762,7 +849,7 @@ function renderDetail(evidence, market, pilot) {
   $("#holder-caveat").textContent = detail.holderCaveat;
 
   $("#activity-title").textContent = detail.activityTitle;
-  $("#activity-scope").textContent = detail.primaryPoolScope;
+  $("#activity-scope").textContent = `${detail.primaryPoolScope}: ${pool.name || pool.dex || "—"}`;
   $("#activity-grid").innerHTML = numberItems([
     [detail.volumeWindows, `${money(volumes.h1)} / ${money(volumes.h6)} / ${money(volumes.h24)}`],
     [detail.priceMove, `${pct(changes.h1)} / ${pct(changes.h6)} / ${pct(changes.h24)}`],
@@ -775,7 +862,8 @@ function renderDetail(evidence, market, pilot) {
     [detail.avgTrade, money(tape.h1?.averageTradeUsd)],
     [detail.buyUsdShare, pct(market.recentBuyVolumeSharePct)],
     [detail.outlierVolume, pct(market.anomalousVolumeSharePct, 2)],
-    [copy.labels.liquidity, money(evidence.effectiveLiquidityUsd)],
+    [lang === "id" ? "Kecepatan harga" : "Price velocity", tape.velocity ?? "—"],
+    [lang === "id" ? "Sampel trade terbaru" : "Recent trade sample", count(market.tradeCount)],
   ]);
   const flags = tape.flags ?? [];
   $("#tape-flags").innerHTML = flags.length
@@ -784,13 +872,13 @@ function renderDetail(evidence, market, pilot) {
   $("#activity-caveat").textContent = detail.activityCaveat;
 
   $("#pools-title").textContent = detail.poolsTitle;
-  $("#pools-count").textContent = `${count(evidence.poolCountReturned)} ${detail.poolsFound}`;
+  $("#pools-count").textContent = `${count(evidence.pools?.length)} / ${count(evidence.poolCountReturned)} ${detail.poolsFound}`;
   $("#pool-list").innerHTML = (evidence.pools ?? []).map((item) => `
     <div class="compact-row pool-row">
       <span><strong>${escapeHtml(item.name || item.dex || "Pool")}</strong>
-        <small>${escapeHtml(item.dex || "")}${item.address === pool.address ? ` · ${escapeHtml(detail.primary)}` : ""} · ${escapeHtml(detail.age)} ${Number.isFinite(item.ageHours) ? `${Math.round(item.ageHours)}h` : "—"}</small>
+        <small>${escapeHtml(item.dex || "")}${item.address === pool.address ? ` · ${escapeHtml(detail.primary)}` : ""} · ${escapeHtml(shortAddress(item.address))} · ${escapeHtml(detail.age)} ${Number.isFinite(item.ageHours) ? `${Math.round(item.ageHours)}h` : "—"}</small>
       </span>
-      <strong>${detail.reserve} ${money(item.reserveUsd)} · Vol 24h ${money(item.volumeH24Usd)} · ${pct(item.priceChangeH24)}</strong>
+      <strong>${detail.reserve} ${money(item.reserveUsd)} · Vol 24h ${money(item.volumeH24Usd)} · 24h ${pct(item.priceChangeH24)}</strong>
     </div>`).join("") || `<p class="muted">—</p>`;
 }
 
@@ -832,6 +920,13 @@ function drawChart() {
     ctx.fillStyle = color;
     ctx.fillText(label, width - 58, y(value) - 4);
   }
+  ctx.fillStyle = "#9fb1c4";
+  ctx.fillText(price(max), 24, 16);
+  ctx.fillText(price(min), 24, height - 6);
+  const firstTime = new Date(candles[0].timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const lastTime = new Date(candles.at(-1).timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  ctx.fillText(firstTime, 70, height - 6);
+  ctx.fillText(lastTime, width - 150, height - 6);
   ctx.strokeStyle = "#e5eef8";
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -859,14 +954,22 @@ async function armCurrentPlan() {
       return;
     }
     const position = createPaperPosition({ evidence, pilot });
-    if (position) positions.unshift(position);
+    if (!position) {
+      toast(lang === "id" ? "Posisi paper tidak bisa diaktifkan." : "Paper position could not be armed.");
+      return;
+    }
+    positions.unshift(position);
   } else if (pilot.action === "wait") {
     if (triggers.some((item) => item.status === "watching" && item.mint === evidence.mint)) {
       toast(lang === "id" ? "Trigger token ini sudah dipantau." : "This token trigger is already being watched.");
       return;
     }
     const trigger = createWatchTrigger({ evidence, pilot });
-    if (trigger) triggers.unshift(trigger);
+    if (!trigger) {
+      toast(lang === "id" ? "Trigger tidak bisa diaktifkan." : "Trigger could not be armed.");
+      return;
+    }
+    triggers.unshift(trigger);
   } else return;
   savePaper();
   renderPositions();
@@ -886,6 +989,10 @@ function positionCard(item) {
     [copy.labels.size, money(item.sizeUsd)],
     [`PnL`, `${signedMoney(pnl)} (${signedR(item.totalR)})`],
     [copy.labels.last, price(item.lastPriceUsd)],
+    [copy.labels.remaining, pct((item.remainingFraction ?? 1) * 100, 0)],
+    [copy.labels.opened, new Date(item.openedAt).toLocaleString(lang === "id" ? "id-ID" : "en-US")],
+    [copy.labels.lastChecked, item.lastCheckedAt ? new Date(item.lastCheckedAt).toLocaleString(lang === "id" ? "id-ID" : "en-US") : "—"],
+    ...(item.exitReason ? [[copy.labels.exitReason, item.exitReason]] : []),
   ] : [
     [copy.labels.pullback, price(item.triggerPrice)],
     [copy.labels.score, item.score === null ? "—" : `${Math.round(item.score)}/100`],
@@ -958,6 +1065,20 @@ function bindPositionActions() {
   });
 }
 
+function renderPaperStatus() {
+  const stats = journalStats(positions);
+  const open = positions.filter((item) => item.status === "open").length;
+  const watching = triggers.filter((item) => item.status === "watching").length;
+  $("#paper-status").innerHTML = numberItems([
+    [lang === "id" ? "Posisi terbuka" : "Open positions", `${open}/3`],
+    [lang === "id" ? "Trigger dipantau" : "Watching triggers", String(watching)],
+    [lang === "id" ? "Rugi harian" : "Daily loss", `${dailyLossR().toFixed(2)}R / 4R`],
+    [lang === "id" ? "Jurnal tertutup" : "Closed journal", `${stats.closedCount} · ${signedR(stats.expectancyR)}`],
+  ]);
+  $("#monitor-button").disabled = open + watching === 0;
+  $("#clear-journal").disabled = !positions.some((item) => item.status === "closed") && !triggers.some((item) => item.status !== "watching");
+}
+
 function renderPositions() {
   const items = [
     ...triggers.filter((item) => item.status === "watching"),
@@ -967,10 +1088,11 @@ function renderPositions() {
     ? items.map(positionCard).join("")
     : `<p class="muted">${escapeHtml(t().noPositions)}</p>`;
   bindPositionActions();
+  renderPaperStatus();
   savePaper();
 }
 
-async function monitorPaper() {
+async function monitorPaper({ silent = false } = {}) {
   if (monitoring) return;
   const activeMints = [...new Set([
     ...positions.filter((item) => item.status === "open").map((item) => item.mint),
@@ -1046,9 +1168,11 @@ async function monitorPaper() {
     renderPositions();
     renderJournal();
     renderValidation();
-    toast(failures.length
-      ? (lang === "id" ? `${failures.length} token gagal diperiksa.` : `${failures.length} token check failed.`)
-      : (lang === "id" ? "Posisi paper diperiksa." : "Paper positions checked."));
+    if (!silent || failures.length) {
+      toast(failures.length
+        ? (lang === "id" ? `${failures.length} token gagal diperiksa.` : `${failures.length} token check failed.`)
+        : (lang === "id" ? "Posisi paper diperiksa." : "Paper positions checked."));
+    }
   } finally {
     monitoring = false;
     $("#monitor-button").disabled = false;
@@ -1060,18 +1184,19 @@ function renderJournal() {
   const copy = t();
   $("#journal-stats").innerHTML = numberItems([
     [copy.labels.closed, String(stats.closedCount)],
-    [copy.labels.winRate, pct(stats.winRatePct)],
-    [copy.labels.expectancy, signedR(stats.expectancyR)],
-    [copy.labels.totalPnl, signedMoney(stats.totalPnlUsd)],
-    [copy.labels.drawdown, `${stats.maxDrawdownR.toFixed(2)}R`],
-    [copy.labels.worst, signedR(stats.worstR)],
-  ]);
+    [copy.labels.winRate, stats.closedCount ? pct(stats.winRatePct) : "—"],
+    [copy.labels.expectancy, stats.closedCount ? signedR(stats.expectancyR) : "—"],
+    [copy.labels.totalPnl, stats.closedCount ? signedMoney(stats.totalPnlUsd) : "—"],
+    [copy.labels.drawdown, stats.closedCount ? `${stats.maxDrawdownR.toFixed(2)}R` : "—"],
+    [copy.labels.worst, stats.closedCount ? signedR(stats.worstR) : "—"],
+  ]) + (stats.closedCount < 30 ? `<p class="muted">${escapeHtml(copy.labels.sampleWarning)}</p>` : "");
   const closed = positions.filter((item) => item.status === "closed");
   const finishedTriggers = triggers.filter((item) => item.status !== "watching");
   $("#journal-list").innerHTML = `
     ${closed.length ? closed.map(positionCard).join("") : `<p class="muted">${escapeHtml(copy.noJournal)}</p>`}
     ${finishedTriggers.length ? `<h3>${escapeHtml(copy.triggerLog)}</h3>${finishedTriggers.map(positionCard).join("")}` : ""}`;
   bindPositionActions();
+  renderPaperStatus();
 }
 
 function renderValidation() {
@@ -1094,7 +1219,14 @@ function renderValidation() {
     "Maximum drawdown falls by at least 40% versus the old baseline.",
     "Worst trade stays within -1.8R after pessimistic slippage.",
     "Every setup is logged automatically, including expired WAIT triggers and losing trades.",
-  ]).map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  ]).map((item, index) => {
+    const status = index === 2 && stats.closedCount
+      ? `${signedR(stats.worstR)} · ${stats.worstR >= -1.8 ? "PASS" : "FAIL"}`
+      : index === 3
+        ? `${triggers.filter((trigger) => trigger.status !== "watching").length} trigger · ${stats.closedCount} trade`
+        : (lang === "id" ? "MENUNGGU baseline sebanding" : "PENDING comparable baseline");
+    return `<li>${escapeHtml(item)} <strong>(${escapeHtml(status)})</strong></li>`;
+  }).join("");
   $("#validation-stats").innerHTML = numberItems([
     [copy.labels.closed, String(stats.closedCount)],
     [copy.labels.expectancy, signedR(stats.expectancyR)],
@@ -1134,14 +1266,15 @@ function bindEvents() {
   $("#risk").addEventListener("input", () => { persistSettings(); updateRiskHelper(); if (current) renderPlan(); });
   $("#popular-refresh").addEventListener("click", loadPopular);
   $("#paste-button").addEventListener("click", async () => {
-    try { $("#mint").value = await navigator.clipboard.readText(); } catch {}
+    try { $("#mint").value = await navigator.clipboard.readText(); }
+    catch { toast(lang === "id" ? "Clipboard tidak bisa dibaca. Tempel manual." : "Clipboard could not be read. Paste manually."); }
   });
   $("#arm-button").addEventListener("click", armCurrentPlan);
   $("#refresh-plan").addEventListener("click", () => {
     if (current?.evidence?.mint) $("#mint").value = current.evidence.mint;
     analyze();
   });
-  $("#monitor-button").addEventListener("click", monitorPaper);
+  $("#monitor-button").addEventListener("click", () => monitorPaper());
   $("#clear-journal").addEventListener("click", () => {
     if (!confirm(lang === "id" ? "Hapus jurnal lokal dan trigger yang selesai?" : "Clear the local journal and finished triggers?")) return;
     positions = positions.filter((item) => item.status === "open");
@@ -1151,10 +1284,10 @@ function bindEvents() {
     renderValidation();
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) monitorPaper();
+    if (!document.hidden) monitorPaper({ silent: true });
   });
   setInterval(() => {
-    if (!document.hidden) monitorPaper();
+    if (!document.hidden) monitorPaper({ silent: true });
   }, 180_000);
 }
 
@@ -1171,4 +1304,4 @@ if (initialMint) {
   $("#mint").value = initialMint;
   analyze();
 }
-monitorPaper();
+monitorPaper({ silent: true });
