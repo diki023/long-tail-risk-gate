@@ -776,6 +776,8 @@ input {
 .check-row.warn { border-color: rgba(255, 194, 75, 0.32); background: rgba(255, 194, 75, 0.045); }
 .check-row.fail { border-color: rgba(255, 113, 102, 0.36); background: rgba(255, 113, 102, 0.055); }
 .check-row.unknown { border-style: dashed; background: rgba(255, 255, 255, 0.015); }
+.check-row.neutral { border-color: var(--line); background: var(--surface); }
+.check-row.neutral .check-icon { color: var(--muted); background: rgba(255, 255, 255, 0.06); }
 .check-icon { width: 32px; height: 32px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; }
 .check-label { font-size: 0.95rem; font-weight: 600; color: var(--text); }
 .check-detail { font-size: 0.87rem; font-weight: 500; color: var(--muted); max-width: 240px; }

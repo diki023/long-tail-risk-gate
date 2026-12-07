@@ -51,6 +51,104 @@ function ageHours(createdAt, now) {
   return (now.getTime() - created.getTime()) / 3_600_000;
 }
 
+function normalizeLaunchpad(token, info) {
+  const candidates = [token?.launchpad_details, info?.launchpad_details];
+  const details = candidates.find((candidate) => {
+    if (!candidate || typeof candidate !== "object") return false;
+    return (
+      typeof candidate.completed === "boolean" ||
+      candidate.completed === "true" ||
+      candidate.completed === "false" ||
+      toNumber(candidate.graduation_percentage) !== null ||
+      Boolean(candidate.completed_at) ||
+      Boolean(candidate.migrated_destination_pool_address)
+    );
+  });
+  if (!details) {
+    return {
+      status: "not_reported",
+      graduationPercentage: null,
+      completed: null,
+      completedAt: null,
+      migratedDestinationPoolAddress: null,
+    };
+  }
+
+  const completed =
+    typeof details.completed === "boolean"
+      ? details.completed
+      : details.completed === "true"
+        ? true
+        : details.completed === "false"
+          ? false
+          : null;
+  const rawPercentage = toNumber(details.graduation_percentage);
+  const graduationPercentage =
+    rawPercentage !== null && rawPercentage >= 0
+      ? Math.min(100, rawPercentage)
+      : null;
+  const completedAt =
+    typeof details.completed_at === "string" && details.completed_at
+      ? details.completed_at
+      : null;
+  const migratedDestinationPoolAddress =
+    typeof details.migrated_destination_pool_address === "string" &&
+    details.migrated_destination_pool_address
+      ? details.migrated_destination_pool_address
+      : null;
+
+  let status = "not_reported";
+  if (completed === true) {
+    status = "graduated";
+  } else if (completed === false) {
+    // A filled curve whose migration is not confirmed complete is still a
+    // pre-migration risk, even when the reported percentage reaches 100.
+    status = "bonding_curve";
+  } else if (
+    graduationPercentage !== null &&
+    graduationPercentage >= 100 &&
+    (completedAt || migratedDestinationPoolAddress)
+  ) {
+    status = "graduated";
+  } else if (graduationPercentage !== null) {
+    status = "bonding_curve";
+  } else if (completedAt || migratedDestinationPoolAddress) {
+    status = "graduated";
+  }
+
+  return {
+    status,
+    graduationPercentage,
+    completed,
+    completedAt,
+    migratedDestinationPoolAddress,
+  };
+}
+
+export function analyzeRecentMove(evidence) {
+  const changes = evidence?.primaryPool?.priceChanges ?? {};
+  const h1 = toNumber(changes.h1);
+  const h6 = toNumber(changes.h6);
+  const h24 = toNumber(changes.h24);
+  if (h1 === null && h24 === null) {
+    return { state: "unavailable", h1, h6, h24, caution: false };
+  }
+
+  // Deliberately wide thresholds: this flags extreme recent volatility as an
+  // execution risk. It is not a trend or entry-timing signal.
+  const sharpDrop = (h1 !== null && h1 <= -15) || (h24 !== null && h24 <= -30);
+  const sharpSurge = (h1 !== null && h1 >= 30) || (h24 !== null && h24 >= 100);
+  const state =
+    sharpDrop && sharpSurge
+      ? "whipsaw"
+      : sharpDrop
+        ? "sharp_drop"
+        : sharpSurge
+          ? "sharp_surge"
+          : "within_range";
+  return { state, h1, h6, h24, caution: state !== "within_range" };
+}
+
 export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
   const token = raw?.token_data?.data?.data?.attributes ?? {};
   const info = raw?.token_info?.data?.data?.attributes ?? {};
@@ -201,6 +299,7 @@ export function normalizeEvidence(raw, mint, now = new Date(), solana = null) {
       valueUsd: toNumber(holder?.value),
     })),
     developerHoldingPercentage: toNumber(info.developer_holding_percentage),
+    launchpad: normalizeLaunchpad(token, info),
     mintAuthority: info.mint_authority ?? null,
     freezeAuthority: info.freeze_authority ?? null,
     honeypot: info.is_honeypot ?? null,
@@ -233,6 +332,14 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
   const primaryAge = evidence.primaryPool?.ageHours ?? null;
   const top10 = evidence.holderDistribution?.top10 ?? null;
   const dev = evidence.developerHoldingPercentage;
+  const recentMove = analyzeRecentMove(evidence);
+  const launchpad = evidence.launchpad ?? {
+    status: "not_reported",
+    graduationPercentage: null,
+    completed: null,
+    completedAt: null,
+    migratedDestinationPoolAddress: null,
+  };
 
   let suggestedMaxUsd = null;
   let bindingConstraint = null;
@@ -412,11 +519,24 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
   if (vlToken !== null && vlToken < 0.05) {
     caution.push("Token volume/liquidity ratio is below 0.05.");
   }
+  if (recentMove.state === "sharp_drop") {
+    caution.push("Recent primary-pool move is a sharp drop; entry and exit prices can shift quickly.");
+  } else if (recentMove.state === "sharp_surge") {
+    caution.push("Recent primary-pool move is a sharp surge; entry and exit prices can shift quickly.");
+  } else if (recentMove.state === "whipsaw") {
+    caution.push("Recent primary-pool move is a sharp whipsaw; entry and exit prices can shift quickly.");
+  }
+  if (launchpad.status === "bonding_curve") {
+    caution.push("Token is still on the launchpad bonding curve or migration is not confirmed complete; pre-migration liquidity can be thin and migration can disrupt trading.");
+  }
 
   if (isReference) {
     notes.push(
       `${REFERENCE_MINTS.get(evidence.mint)} is a reference asset, not a long-tail token. Issuer authority is shown for context.`,
     );
+  }
+  if (launchpad.status === "graduated") {
+    notes.push("Launchpad migration is reported complete; that does not mean low risk or stable liquidity.");
   }
   if (String(evidence.honeypot).toLowerCase() === "unknown" && honeypotUnknownWaived) {
     notes.push("Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.");
@@ -491,6 +611,8 @@ export function evaluateRisk(evidence, plannedCapitalUsd) {
         : null,
     vlToken,
     vlPool,
+    recentMove,
+    launchpad,
     avoidReasons: avoid,
     cautionReasons: caution,
     notes,
@@ -526,15 +648,63 @@ export function estimateTradeCosts(plannedCapitalUsd, effectiveLiquidityUsd, tra
       breakEvenPct: ((1 + fixedRoundTripUsd / planned) / (1 - feePerSide) ** 2 - 1) * 100,
     };
   });
+  // Downside cards use the typical fee scenario on both sides plus a rough
+  // constant-product impact estimate. They are not a live quote, and a real
+  // crash can have worse slippage if liquidity is withdrawn.
+  const typical = assumptions[1];
+  const fixedPerSideUsd = typical.fixedRoundTripUsd / 2;
+  const impactAvailable = liquidity !== null && liquidity > 0;
+  const entryBaseUsd = Math.max(0, planned - fixedPerSideUsd);
+  const entryImpact = impactAvailable
+    ? entryBaseUsd / (liquidity / 2 + entryBaseUsd)
+    : 0;
+  const entryNetUsd = entryBaseUsd * (1 - typical.feePerSide) * (1 - entryImpact);
+  const downside = [30, 50, 90, 100].map((dropPct) => {
+    const drop = dropPct / 100;
+    const grossRemainingUsd = planned * (1 - drop);
+    if (dropPct >= 100) {
+      return {
+        dropPct,
+        grossRemainingUsd: 0,
+        remainingUsd: 0,
+        lossUsd: planned,
+        costDragUsd: 0,
+        recoveryPct: null,
+      };
+    }
+    const grossAfterDropUsd = entryNetUsd * (1 - drop);
+    const scaledHalfLiquidity = impactAvailable
+      ? (liquidity / 2) * Math.sqrt(1 - drop)
+      : null;
+    const exitImpact =
+      scaledHalfLiquidity !== null && scaledHalfLiquidity + grossAfterDropUsd > 0
+        ? grossAfterDropUsd / (scaledHalfLiquidity + grossAfterDropUsd)
+        : 0;
+    const remainingUsd = Math.max(
+      0,
+      grossAfterDropUsd * (1 - typical.feePerSide) * (1 - exitImpact) -
+        fixedPerSideUsd,
+    );
+    return {
+      dropPct,
+      grossRemainingUsd,
+      remainingUsd,
+      lossUsd: planned - remainingUsd,
+      costDragUsd: Math.max(0, grossRemainingUsd - remainingUsd),
+      recoveryPct:
+        remainingUsd >= 0.01 ? (planned / remainingUsd - 1) * 100 : null,
+    };
+  });
+
   return {
     plannedCapitalUsd: planned,
     scenarios,
-    downside: [30, 50, 90, 100].map((dropPct) => ({
-      dropPct,
-      lossUsd: planned * dropPct / 100,
-      remainingUsd: planned * (1 - dropPct / 100),
-      recoveryPct: dropPct >= 100 ? null : (dropPct / (100 - dropPct)) * 100,
-    })),
+    downside,
+    downsideAssumptions: {
+      feePerSidePct: typical.feePerSide * 100,
+      fixedPerSideUsd,
+      impactAvailable,
+    },
     pctOfCap: cap && cap > 0 ? (planned / cap) * 100 : null,
     pctOfLiquidity: liquidity && liquidity > 0 ? (planned / liquidity) * 100 : null,
     roughSizeImpactPct:

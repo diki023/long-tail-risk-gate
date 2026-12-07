@@ -13,7 +13,9 @@ The interface uses a beginner-first two-step flow in English or Indonesian:
 choose a token, enter planned capital, then read one plain-language answer with
 the market absorption limit, top reasons, next step, and a four-point summary
 covering capital fit and total-loss risk, an entry price-shift example, recent
-activity, and wallet control. A plain-language glossary is available without
+activity, and wallet control. Extreme recent pool movement is shown as
+volatility context, and launchpad bonding-curve status is flagged when
+CoinGecko reports it. A plain-language glossary is available without
 opening the detail. On desktop the setup stays in a compact left column beside
 the result; result tabs switch between Summary, Reasons, and Data instead of
 extending one long page. Reasons groups serious risks, cautions, and data
@@ -22,7 +24,8 @@ calculation; Data contains five question-led number sections, trading markets,
 largest accounts, and direct Solana evidence. Entry scenarios show how many fewer
 tokens a user would receive if price rises before the transaction lands.
 Activity labels are descriptive only, not pump predictions. Fee scenarios are
-labelled simulations, not live quotes. A realtime “popular now” strip uses
+labelled simulations, not live quotes. Downside cards estimate typical
+round-trip fees plus rough size impact; real crash slippage can be worse. A realtime “popular now” strip uses
 CoinGecko Solana trending pools, filtered and deduplicated server-side;
 popularity is explicitly not presented as safety. Capital scenarios recompute
 locally without another API call.
@@ -63,7 +66,7 @@ The server calls these CoinGecko Pro API endpoints for the submitted Solana
 mint:
 
 - `/onchain/networks/solana/tokens/{address}` for token reserve, price, market
-  cap, FDV, and 24-hour volume.
+  cap, FDV, 24-hour volume, and launchpad graduation details when reported.
 - `/onchain/networks/solana/tokens/{address}/info` for mint/freeze authority,
   honeypot status, developer holding, holder count, holder distribution, and
   GT Score.

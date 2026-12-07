@@ -1,7 +1,8 @@
 # Risk formula v2 — validation-audit tightening
 
 Updated: 3 Dec 2026, after web + followed-X validation audit and Antigravity
-review. This is a transparent pre-buy risk gate and tradability cap. It is not
+review. A 7 Dec 2026 risk-gap update is documented at the end; its thresholds
+were not recalibrated or backtested. This is a transparent pre-buy risk gate and tradability cap. It is not
 a safety guarantee, price prediction, exact slippage estimate, or recommended
 position size.
 
@@ -84,3 +85,27 @@ that a live sell simulation was not run.
 - Not checked in v2: LP burn/lock status, wallet bundling/snipers/insiders,
   deployer history, concentrated-liquidity depth, and live sell-quote
   simulation.
+
+
+## 7 Dec 2026 risk-gap update
+
+After a 24-hour virtual paper run exposed repeated entries into falling
+`Consider` tokens, the gate added two caution-only context checks. They do
+not create `Avoid`, override reference-asset handling, or predict direction:
+
+- Extreme recent primary-pool movement downgrades `Consider` to `Caution`:
+  1-hour change at or below -15% or 24-hour change at or below -30% is a sharp
+  drop; 1-hour change at or above +30% or 24-hour change at or above +100% is
+  a sharp surge. If both fire, it is labelled a sharp whipsaw. Routine moves
+  do not change the verdict. Quote-side tokens with unavailable price changes
+  are not assigned an invented move.
+- CoinGecko `launchpad_details` is normalized to graduated, still on bonding
+  curve / migration not confirmed, or not reported. Bonding-curve status is
+  `Caution`. Not reported is neutral because established non-launchpad tokens
+  normally lack the field. Graduated is disclosed as migration completion,
+  not as a safety badge.
+
+Downside cards now estimate typical round-trip costs: 0.5% fee per side,
+$0.025 fixed cost per side, and rough constant-product size impact using
+current effective liquidity scaled for the price drop. This is an estimate,
+not a quote; real crash slippage can be worse if liquidity is withdrawn.

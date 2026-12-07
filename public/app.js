@@ -1,4 +1,4 @@
-import { analyzeTape, estimateEntry, estimateTradeCosts, evaluateRisk } from "./risk.js";
+import { analyzeRecentMove, analyzeTape, estimateEntry, estimateTradeCosts, evaluateRisk } from "./risk.js?v=20261207-risk-gaps";
 
 const presets = {
   bonk: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
@@ -102,6 +102,10 @@ const copy = {
     reasonExtensionCheck: "This token has a special transfer rule that needs checking before buying.",
     reasonReference: "This token has deep, active markets compared with long-tail tokens.",
     reasonMissing: "Some important market data is missing, so the result is less certain.",
+    reasonRecentDrop: (h1, h24) => `The main pool has dropped sharply recently (1h ${h1}, 24h ${h24}), so entry and exit prices can shift quickly. This is volatility context, not a prediction.`,
+    reasonRecentSurge: (h1, h24) => `The main pool has surged sharply recently (1h ${h1}, 24h ${h24}), so entry and exit prices can shift quickly. This is volatility context, not a prediction.`,
+    reasonRecentWhipsaw: (h1, h24) => `The main pool has whipsawed sharply recently (1h ${h1}, 24h ${h24}), so entry and exit prices can shift quickly. This is volatility context, not a prediction.`,
+    reasonBondingCurve: "This token is still on the launchpad bonding curve, or migration is not confirmed complete. Pre-migration liquidity can be thin and migration can disrupt trading.",
     hardGates: "Serious-risk checks",
     context: "Market context",
     mintAccount: "Token address confirmed",
@@ -121,6 +125,20 @@ const copy = {
     largestUnlabeled: "Largest unnamed wallet",
     poolAge: "Main market age",
     volumeLiquidity: "Trading value vs trading funds",
+    recentMove: "Recent pool move",
+    recentMoveStates: {
+      unavailable: "Unavailable",
+      within_range: "No extreme swing",
+      sharp_drop: "Sharp drop",
+      sharp_surge: "Sharp surge",
+      whipsaw: "Sharp whipsaw",
+    },
+    launchpadStatus: "Launchpad status",
+    launchpadStates: {
+      graduated: "Graduated from launchpad",
+      bonding_curve: "Still on bonding curve",
+      not_reported: "Not reported",
+    },
     liquidityCap: "From trading funds · 0.5%",
     volumeCap: "From 24h trading · 2%",
     suggestedMaximum: "Market absorption limit",
@@ -152,10 +170,12 @@ const copy = {
     costAssumption: (fee, fixed) => `${fee}% per side + ${fixed} total network/priority`,
     costTotal: (amount, pct) => `~${amount} (${pct}%)`,
     breakEven: (pct) => `Price must rise +${pct}% to break even`,
-    costNote: "The high scenario is not a cost ceiling. Actual pool fee is not checked. Excludes live slippage, MEV, wallet/bot fees, and token transfer taxes. A first buy may also lock about 0.002 SOL in refundable token-account rent.",
-    downsideTitle: "If the price drops (before fees)",
+    costNote: "The high scenario is not a cost ceiling. Actual pool fee is not checked. These fee scenarios exclude live slippage, MEV, wallet/bot fees, and token transfer taxes; downside cards separately add a rough size-impact estimate. A first buy may also lock about 0.002 SOL in refundable token-account rent.",
+    downsideTitle: "If price drops (estimated after typical round-trip fees and rough impact)",
     downsideLeft: (loss, left) => `-${loss} · left ${left}`,
     downsideTotal: (loss) => `-${loss} · total loss`,
+    downsideNoRecovery: "remaining estimate is too small to recover from",
+    downsideNote: "Estimate only, not a quote. Real crash slippage is often worse, especially if liquidity is withdrawn.",
 
     analysisTitle: (amount) => `Summary for your ${amount}`,
 
@@ -173,6 +193,9 @@ const copy = {
     beginnerTurnoverRepeated: (turnover) => `Pool funds turned over ${turnover}× in 24 hours. There are signs the same wallets trade repeatedly, so volume may look busier than it really is. Not a buy signal.`,
     beginnerTurnover: (turnover) => `Pool funds turned over ${turnover}× in 24 hours. This describes activity only, not a buy signal.`,
     beginnerTurnoverUnknown: "Pool turnover could not be computed from the available data. This is not a buy signal.",
+    beginnerRecentMoveCaution: (state, h1, h6, h24) => `Recent move: ${state} (1h ${h1}, 6h ${h6}, 24h ${h24}) — prices can shift quickly.`,
+    beginnerRecentMoveCalm: (h1, h6, h24) => `Recent move: 1h ${h1}, 6h ${h6}, 24h ${h24} (no extreme swing).`,
+    beginnerRecentMoveUnavailable: "Recent pool move is unavailable, so extreme-swing context could not be checked.",
     beginnerControl: (top10) => `The 10 largest visible wallets hold ${top10}. Linked/bundled wallets are not checked, so real control could be greater.`,
     beginnerControlDev: (top10, dev) => `The 10 largest visible wallets hold ${top10}, and the labeled creator wallet holds ${dev}. Linked/bundled wallets are not checked, so real control could be greater.`,
     glossarySummary: "What do these terms mean?",
@@ -188,6 +211,7 @@ const copy = {
       ["Honeypot", "A token that is easy to buy but hard or impossible to sell."],
       ["FDV / market cap", "Valuation estimates. A high valuation with little trading money can fall very fast."],
       ["Token-2022", "A Solana token type with extra rules, such as transfer fees or special controls."],
+      ["Bonding curve / graduation", "Some launchpad tokens trade on a bonding curve before migrating to a DEX pool. Still being on the curve can mean thinner liquidity and migration disruption; graduating does not mean low risk."],
     ],
     marketTab: "Numbers",
     entryTitle: "1. If price moves before you enter",
@@ -206,7 +230,7 @@ const copy = {
     windowLabels: { m5: "5m", m15: "15m", m30: "30m", h1: "1h", h6: "6h", h24: "24h" },
     priceChange: "Price",
     volumeWindow: "Primary-pool volume",
-    buyTxShare: "Buy share of transactions (1h)",
+    buyTxShare: "Buy share of transaction count (1h)",
     buyerShare: "Buyer share of wallets (1h)",
     uniqueTraders: "Wallets that traded (1h)",
     averageTrade: "Average transaction value (1h)",
@@ -218,10 +242,10 @@ const copy = {
       "high-turnover": "Volume is very high versus liquidity; churn or wash volume is possible.",
       "count-divergence": "Buy transaction share and buyer wallet share diverge; a few wallets may be splitting trades.",
     },
-    tapeNote: "Primary pool only. Descriptive only — not a pump prediction. Buy/sell data here is transaction and wallet counts, not buy/sell USD flow. Unique traders are wallet addresses, not unique people; bots and bundles can rotate wallets.",
+    tapeNote: "Primary pool only. Descriptive only — not a pump prediction. Buy/sell data here is transaction and wallet counts, not buy/sell USD flow; small bot trades can skew count share. Unique traders are wallet addresses, not unique people; bots and bundles can rotate wallets.",
 
     downsideSectionTitle: "3. If price falls, how much could you lose?",
-    downsideSummary: (amount, drag) => `Maximum loss ${amount} plus fees · illustrative round-trip drag ${drag}`,
+    downsideSummary: (amount) => `Maximum loss ${amount} plus any external fees · cards include typical round-trip estimate`,
     recoveryNeeded: (pct) => `Needs +${pct}% to recover`,
     honeypotMetric: "Hard-to-sell warning",
     tokenProgram: "Special token rules",
@@ -263,6 +287,7 @@ const copy = {
     volumeLiquidityRatio: "Trading value vs funds",
     primaryPoolAge: "Main market age",
     poolsReturned: "Markets found",
+    launchpadEvidence: "Launchpad status",
     top10Raw: "Held by 10 largest wallets",
     mintAuthorityCg: "Can create more tokens? (CoinGecko)",
     freezeAuthorityCg: "Can freeze wallets? (CoinGecko)",
@@ -386,6 +411,10 @@ const copy = {
     reasonExtensionCheck: "Token ini punya aturan transfer khusus yang perlu diperiksa sebelum membeli.",
     reasonReference: "Token ini punya pasar yang dalam dan aktif dibanding token long-tail.",
     reasonMissing: "Sebagian data pasar penting tidak tersedia, jadi hasilnya kurang pasti.",
+    reasonRecentDrop: (h1, h24) => `Pool utama baru turun tajam (1 jam ${h1}, 24 jam ${h24}), jadi harga masuk dan keluar bisa bergeser cepat. Ini konteks volatilitas, bukan prediksi.`,
+    reasonRecentSurge: (h1, h24) => `Pool utama baru naik tajam (1 jam ${h1}, 24 jam ${h24}), jadi harga masuk dan keluar bisa bergeser cepat. Ini konteks volatilitas, bukan prediksi.`,
+    reasonRecentWhipsaw: (h1, h24) => `Pool utama baru berayun tajam dua arah (1 jam ${h1}, 24 jam ${h24}), jadi harga masuk dan keluar bisa bergeser cepat. Ini konteks volatilitas, bukan prediksi.`,
+    reasonBondingCurve: "Token ini masih di bonding curve launchpad, atau migrasinya belum terkonfirmasi selesai. Likuiditas sebelum migrasi bisa tipis dan migrasi bisa mengganggu perdagangan.",
     hardGates: "Pemeriksaan risiko serius",
     context: "Konteks pasar",
     mintAccount: "Alamat token terkonfirmasi",
@@ -405,6 +434,20 @@ const copy = {
     largestUnlabeled: "Dompet tanpa nama terbesar",
     poolAge: "Usia pasar utama",
     volumeLiquidity: "Nilai transaksi vs dana jual-beli",
+    recentMove: "Pergerakan pool terbaru",
+    recentMoveStates: {
+      unavailable: "Tidak tersedia",
+      within_range: "Tidak ada ayunan ekstrem",
+      sharp_drop: "Turun tajam",
+      sharp_surge: "Naik tajam",
+      whipsaw: "Berayun tajam",
+    },
+    launchpadStatus: "Status launchpad",
+    launchpadStates: {
+      graduated: "Sudah lulus dari launchpad",
+      bonding_curve: "Masih di bonding curve",
+      not_reported: "Tidak dilaporkan",
+    },
     liquidityCap: "Dari dana jual-beli · 0,5%",
     volumeCap: "Dari transaksi 24 jam · 2%",
     suggestedMaximum: "Batas daya serap pasar",
@@ -436,10 +479,12 @@ const copy = {
     costAssumption: (fee, fixed) => `${fee}% per sisi + total ${fixed} jaringan/prioritas`,
     costTotal: (amount, pct) => `~${amount} (${pct}%)`,
     breakEven: (pct) => `Harga harus naik +${pct}% agar impas`,
-    costNote: "Skenario tinggi bukan batas maksimum biaya. Biaya pool sebenarnya belum diperiksa. Belum termasuk slippage nyata, MEV, biaya dompet/bot, dan pajak transfer token. Pembelian pertama juga bisa menahan sekitar 0,002 SOL sebagai sewa akun token yang dapat kembali.",
-    downsideTitle: "Jika harga turun (sebelum biaya)",
+    costNote: "Skenario tinggi bukan batas maksimum biaya. Biaya pool sebenarnya belum diperiksa. Skenario biaya ini belum termasuk slippage nyata, MEV, biaya dompet/bot, dan pajak transfer token; kartu downside menambahkan perkiraan kasar dampak ukuran modal. Pembelian pertama juga bisa menahan sekitar 0,002 SOL sebagai sewa akun token yang dapat kembali.",
+    downsideTitle: "Jika harga turun (perkiraan setelah biaya beli+jual umum dan dampak kasar)",
     downsideLeft: (loss, left) => `-${loss} · sisa ${left}`,
     downsideTotal: (loss) => `-${loss} · hilang semua`,
+    downsideNoRecovery: "sisa perkiraannya terlalu kecil untuk pulih",
+    downsideNote: "Hanya perkiraan, bukan kuotasi. Slippage saat crash nyata sering lebih buruk, apalagi jika likuiditas ditarik.",
 
     analysisTitle: (amount) => `Ringkasan untuk modal ${amount} kamu`,
 
@@ -457,6 +502,9 @@ const copy = {
     beginnerTurnoverRepeated: (turnover) => `Dana di pool berputar ${turnover}× dalam 24 jam. Ada tanda dompet yang sama bertransaksi berulang, jadi volume bisa terlihat lebih ramai dari aslinya. Bukan sinyal beli.`,
     beginnerTurnover: (turnover) => `Dana di pool berputar ${turnover}× dalam 24 jam. Ini gambaran aktivitas saja, bukan sinyal beli.`,
     beginnerTurnoverUnknown: "Perputaran dana di pool belum bisa dihitung dari data yang ada. Ini bukan sinyal beli.",
+    beginnerRecentMoveCaution: (state, h1, h6, h24) => `Pergerakan terbaru: ${state} (1 jam ${h1}, 6 jam ${h6}, 24 jam ${h24}) — harga bisa bergeser cepat.`,
+    beginnerRecentMoveCalm: (h1, h6, h24) => `Pergerakan terbaru: 1 jam ${h1}, 6 jam ${h6}, 24 jam ${h24} (tidak ada ayunan ekstrem).`,
+    beginnerRecentMoveUnavailable: "Pergerakan pool terbaru tidak tersedia, jadi konteks ayunan ekstrem belum bisa diperiksa.",
     beginnerControl: (top10) => `10 dompet terbesar yang terlihat memegang ${top10}. Dompet terhubung/bundle belum diperiksa, jadi penguasaan sebenarnya bisa lebih besar.`,
     beginnerControlDev: (top10, dev) => `10 dompet terbesar yang terlihat memegang ${top10}, dan dompet pembuat terlabel memegang ${dev}. Dompet terhubung/bundle belum diperiksa, jadi penguasaan sebenarnya bisa lebih besar.`,
     glossarySummary: "Apa arti istilah-istilah ini?",
@@ -472,6 +520,7 @@ const copy = {
       ["Honeypot", "Token yang mudah dibeli, tetapi sulit atau tidak bisa dijual."],
       ["FDV / kapitalisasi pasar", "Perkiraan nilai token. Nilai besar dengan dana jual-beli kecil bisa jatuh sangat cepat."],
       ["Token-2022", "Jenis token Solana dengan aturan tambahan, misalnya biaya transfer atau kontrol khusus."],
+      ["Bonding curve / graduation", "Sebagian token launchpad diperdagangkan di bonding curve sebelum migrasi ke pool DEX. Masih di kurva bisa berarti likuiditas lebih tipis dan gangguan migrasi; sudah lulus pun tidak berarti risiko rendah."],
     ],
     marketTab: "Angka",
     entryTitle: "1. Jika harga bergerak sebelum kamu masuk",
@@ -490,7 +539,7 @@ const copy = {
     windowLabels: { m5: "5 menit", m15: "15 menit", m30: "30 menit", h1: "1 jam", h6: "6 jam", h24: "24 jam" },
     priceChange: "Harga",
     volumeWindow: "Volume pool utama",
-    buyTxShare: "Porsi beli dari transaksi (1 jam)",
+    buyTxShare: "Porsi beli dari jumlah transaksi (1 jam)",
     buyerShare: "Porsi pembeli dari dompet (1 jam)",
     uniqueTraders: "Dompet yang bertransaksi (1 jam)",
     averageTrade: "Rata-rata nilai transaksi (1 jam)",
@@ -502,10 +551,10 @@ const copy = {
       "high-turnover": "Volume sangat tinggi dibanding likuiditas; mungkin perputaran cepat atau volume palsu.",
       "count-divergence": "Porsi transaksi beli dan porsi dompet pembeli berbeda jauh; sedikit dompet mungkin memecah transaksi.",
     },
-    tapeNote: "Hanya pool utama. Gambaran aktivitas terbaru — bukan prediksi pump. Data beli/jual di sini adalah jumlah transaksi dan dompet, bukan aliran dolar beli/jual. Trader unik berarti alamat dompet unik, bukan orang unik; bot dan bundle bisa berganti dompet.",
+    tapeNote: "Hanya pool utama. Gambaran aktivitas terbaru — bukan prediksi pump. Data beli/jual di sini adalah jumlah transaksi dan dompet, bukan aliran dolar beli/jual; transaksi bot kecil bisa menggeser porsi jumlah. Trader unik berarti alamat dompet unik, bukan orang unik; bot dan bundle bisa berganti dompet.",
 
     downsideSectionTitle: "3. Kalau harga turun, rugi berapa?",
-    downsideSummary: (amount, drag) => `Rugi maksimal ${amount} ditambah biaya · simulasi biaya beli+jual ${drag}`,
+    downsideSummary: (amount) => `Rugi maksimal ${amount} ditambah biaya eksternal · kartu sudah termasuk perkiraan beli+jual umum`,
     recoveryNeeded: (pct) => `Butuh naik +${pct}% untuk pulih`,
     honeypotMetric: "Peringatan sulit dijual",
     tokenProgram: "Aturan khusus token",
@@ -547,6 +596,7 @@ const copy = {
     volumeLiquidityRatio: "Nilai transaksi vs dana",
     primaryPoolAge: "Usia pasar utama",
     poolsReturned: "Pasar ditemukan",
+    launchpadEvidence: "Status launchpad",
     top10Raw: "Dipegang 10 dompet terbesar",
     mintAuthorityCg: "Bisa membuat token baru? (CoinGecko)",
     freezeAuthorityCg: "Bisa membekukan dompet? (CoinGecko)",
@@ -981,6 +1031,17 @@ function plainReasons(evidence, evaluation) {
   if (String(evidence.honeypot).toLowerCase() === "true") {
     reasons.unshift(t("reasonHoneypot"));
   }
+  const recentMove = evaluation.recentMove ?? analyzeRecentMove(evidence);
+  if (evaluation.verdict !== "reference" && recentMove.state === "sharp_drop") {
+    reasons.push(t("reasonRecentDrop", signedPercent(recentMove.h1), signedPercent(recentMove.h24)));
+  } else if (evaluation.verdict !== "reference" && recentMove.state === "sharp_surge") {
+    reasons.push(t("reasonRecentSurge", signedPercent(recentMove.h1), signedPercent(recentMove.h24)));
+  } else if (evaluation.verdict !== "reference" && recentMove.state === "whipsaw") {
+    reasons.push(t("reasonRecentWhipsaw", signedPercent(recentMove.h1), signedPercent(recentMove.h24)));
+  }
+  if (evaluation.verdict !== "reference" && (evaluation.launchpad ?? evidence.launchpad)?.status === "bonding_curve") {
+    reasons.push(t("reasonBondingCurve"));
+  }
   if (evaluation.suggestedMaxUsd !== null && currentCapital > evaluation.suggestedMaxUsd) {
     reasons.push(t("reasonOverLimit"));
   }
@@ -1047,6 +1108,11 @@ const reasonText = {
     "Token volume/liquidity ratio is above 25.": "Trading value is far larger than trading funds, so price can move sharply.",
     "Primary-pool volume/liquidity ratio is above 15.": "Trading value in the main market is far larger than its funds, so price can move sharply.",
     "Token volume/liquidity ratio is below 0.05.": "Trading activity is very low compared with trading funds, so exiting may be slow.",
+    "Recent primary-pool move is a sharp drop; entry and exit prices can shift quickly.": "The main pool has dropped sharply recently, so entry and exit prices can shift quickly. This is volatility context, not a prediction.",
+    "Recent primary-pool move is a sharp surge; entry and exit prices can shift quickly.": "The main pool has surged sharply recently, so entry and exit prices can shift quickly. This is volatility context, not a prediction.",
+    "Recent primary-pool move is a sharp whipsaw; entry and exit prices can shift quickly.": "The main pool has whipsawed sharply recently, so entry and exit prices can shift quickly. This is volatility context, not a prediction.",
+    "Token is still on the launchpad bonding curve or migration is not confirmed complete; pre-migration liquidity can be thin and migration can disrupt trading.": "This token is still on the launchpad bonding curve, or migration is not confirmed complete. Pre-migration liquidity can be thin and migration can disrupt trading.",
+    "Launchpad migration is reported complete; that does not mean low risk or stable liquidity.": "Launchpad migration is reported complete; that does not mean low risk or stable liquidity.",
     "Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.": "No dangerous transfer control was found and creator powers are revoked, but a live sell test was not run, so sellability is not fully proven.",
     "Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.": "Creator-wallet holding is unavailable. Linked or insider wallets are not checked.",
     "Low developer holding does not rule out bundled or insider wallets.": "The labeled creator wallet looks small, but that does not prove holdings are clean; linked or insider wallets may still exist.",
@@ -1083,6 +1149,11 @@ const reasonText = {
     "Token volume/liquidity ratio is above 25.": "Nilai transaksi jauh lebih besar dari dana jual-beli, jadi harga bisa bergerak tajam.",
     "Primary-pool volume/liquidity ratio is above 15.": "Nilai transaksi di pasar utama jauh lebih besar dari dananya, jadi harga bisa bergerak tajam.",
     "Token volume/liquidity ratio is below 0.05.": "Aktivitas transaksi sangat rendah dibanding dana jual-beli, jadi keluar bisa lambat.",
+    "Recent primary-pool move is a sharp drop; entry and exit prices can shift quickly.": "Pool utama baru turun tajam, jadi harga masuk dan keluar bisa bergeser cepat. Ini konteks volatilitas, bukan prediksi.",
+    "Recent primary-pool move is a sharp surge; entry and exit prices can shift quickly.": "Pool utama baru naik tajam, jadi harga masuk dan keluar bisa bergeser cepat. Ini konteks volatilitas, bukan prediksi.",
+    "Recent primary-pool move is a sharp whipsaw; entry and exit prices can shift quickly.": "Pool utama baru berayun tajam dua arah, jadi harga masuk dan keluar bisa bergeser cepat. Ini konteks volatilitas, bukan prediksi.",
+    "Token is still on the launchpad bonding curve or migration is not confirmed complete; pre-migration liquidity can be thin and migration can disrupt trading.": "Token ini masih di bonding curve launchpad, atau migrasinya belum terkonfirmasi selesai. Likuiditas sebelum migrasi bisa tipis dan migrasi bisa mengganggu perdagangan.",
+    "Launchpad migration is reported complete; that does not mean low risk or stable liquidity.": "Migrasi launchpad dilaporkan selesai; itu tidak berarti risiko rendah atau likuiditas stabil.",
     "Honeypot feed is unavailable; authorities are revoked and no dangerous token-program transfer control was detected, but a live sell simulation was not run.": "Kontrol transfer berbahaya tidak ditemukan dan kuasa pembuat sudah dicabut, tetapi tes jual langsung belum dijalankan, jadi kemampuan menjual belum terbukti penuh.",
     "Developer holding is unavailable; unavailable or low developer holding does not rule out bundled or insider wallets.": "Kepemilikan dompet pembuat tidak tersedia. Dompet terhubung atau orang dalam belum diperiksa.",
     "Low developer holding does not rule out bundled or insider wallets.": "Dompet pembuat terlabel terlihat kecil, tetapi itu tidak membuktikan sebaran bersih; dompet terhubung atau orang dalam masih mungkin ada.",
@@ -1267,16 +1338,15 @@ function renderCapitalPanel(evidence, evaluation) {
           "beginnerControl",
           percent(evidence.holderDistribution.top10),
         );
-  // Tile 3 (2026-12-06 fix): pace ("busier than usual") read as a buy signal
-  // in the top-4 summary, so the tile now reports pool turnover with a
-  // skepticism cue instead of a pace label.
+  // Tile 3 reports extreme recent movement as volatility context, plus pool
+  // turnover with a skepticism cue. Neither is framed as a buy signal.
   const turnover = tape.turnoverH24;
   const repeatedVolume =
     turnover !== null &&
     tape.flags.some((flag) =>
       ["repeat-wallets", "micro-transactions", "count-divergence"].includes(flag),
     );
-  const beginnerActivityText =
+  const turnoverText =
     turnover === null
       ? t("beginnerTurnoverUnknown")
       : turnover > 10
@@ -1284,6 +1354,25 @@ function renderCapitalPanel(evidence, evaluation) {
         : repeatedVolume
           ? t("beginnerTurnoverRepeated", decimal(turnover, 1))
           : t("beginnerTurnover", decimal(turnover, 1));
+  const recentMove = evaluation.recentMove ?? analyzeRecentMove(evidence);
+  const recentMoveText =
+    recentMove.state === "unavailable"
+      ? t("beginnerRecentMoveUnavailable")
+      : recentMove.caution
+        ? t(
+            "beginnerRecentMoveCaution",
+            t("recentMoveStates")[recentMove.state],
+            signedPercent(recentMove.h1),
+            signedPercent(recentMove.h6),
+            signedPercent(recentMove.h24),
+          )
+        : t(
+            "beginnerRecentMoveCalm",
+            signedPercent(recentMove.h1),
+            signedPercent(recentMove.h6),
+            signedPercent(recentMove.h24),
+          );
+  const beginnerActivityText = `${recentMoveText} ${turnoverText}`;
   document.querySelector("#beginner-summary").replaceChildren(
     ...[
       beginnerCapital,
@@ -1378,11 +1467,9 @@ function renderCapitalPanel(evidence, evaluation) {
 
   document.querySelector("#downside-section-title").textContent =
     t("downsideSectionTitle");
-  const typical = estimate.scenarios[1];
   document.querySelector("#downside-summary").textContent = t(
     "downsideSummary",
     money(currentCapital),
-    `${decimal(estimate.scenarios[0].costPct, 1)}%–${decimal(estimate.scenarios[2].costPct, 1)}%`,
   );
   document.querySelector("#max-loss-line").textContent =
     t("maxLossLine", money(currentCapital));
@@ -1391,7 +1478,7 @@ function renderCapitalPanel(evidence, evaluation) {
   warning.textContent = t(
     "smallCapitalWarning",
     money(currentCapital),
-    money(currentCapital * 0.1),
+    money(estimate.downside.find((item) => item.dropPct === 90)?.remainingUsd),
   );
   document.querySelector("#cost-title").textContent = t("costTitle");
   document.querySelector("#cost-scenarios").replaceChildren(
@@ -1435,12 +1522,17 @@ function renderCapitalPanel(evidence, evaluation) {
           "",
           item.dropPct === 100
             ? t("downsideTotal", money(item.lossUsd))
-            : `${t("downsideLeft", money(item.lossUsd), money(item.remainingUsd))} · ${t("recoveryNeeded", decimal(item.recoveryPct, 0))}`,
+            : `${t("downsideLeft", money(item.lossUsd), money(item.remainingUsd))} · ${
+                item.recoveryPct === null
+                  ? t("downsideNoRecovery")
+                  : t("recoveryNeeded", decimal(item.recoveryPct, 0))
+              }`,
         ),
       );
       return card;
     }),
   );
+  document.querySelector("#downside-note").textContent = t("downsideNote");
 
 }
 
@@ -1450,6 +1542,17 @@ function renderChecklist(evidence, evaluation) {
   const honeypot = String(evidence.honeypot ?? "unknown").toLowerCase();
   const top10 = evidence.holderDistribution.top10;
   const dev = evidence.developerHoldingPercentage;
+  const recentMove = evaluation.recentMove ?? analyzeRecentMove(evidence);
+  const launchpad = evaluation.launchpad ?? evidence.launchpad ?? { status: "not_reported" };
+  const launchpadDetail =
+    launchpad.status === "not_reported"
+      ? t("launchpadStates").not_reported
+      : `${t("launchpadStates")[launchpad.status]}${
+          launchpad.graduationPercentage === null ||
+          launchpad.graduationPercentage === undefined
+            ? ""
+            : ` · ${percent(launchpad.graduationPercentage)}`
+        }`;
   const rows = [
     ["group", t("hardGates")],
     [
@@ -1526,8 +1629,20 @@ function renderChecklist(evidence, evaluation) {
       t("volumeLiquidity"),
       ratio(evaluation.vlToken),
     ],
+    [
+      recentMove.state === "unavailable" ? "unknown" : recentMove.caution ? "warn" : "pass",
+      t("recentMove"),
+      recentMove.state === "unavailable"
+        ? t("recentMoveStates").unavailable
+        : `${t("recentMoveStates")[recentMove.state]} · ${t("windowLabels").h1} ${signedPercent(recentMove.h1)} · ${t("windowLabels").h24} ${signedPercent(recentMove.h24)}`,
+    ],
+    [
+      launchpad.status === "bonding_curve" ? "warn" : "neutral",
+      t("launchpadStatus"),
+      launchpadDetail,
+    ],
   ];
-  const icons = { pass: "✓", warn: "!", fail: "×", unknown: "?" };
+  const icons = { pass: "✓", warn: "!", fail: "×", unknown: "?", neutral: "i" };
   document.querySelector("#risk-checklist").replaceChildren(
     ...rows.map((row) => {
       if (row[0] === "group") return el("div", "check-group", row[1]);
@@ -1694,6 +1809,20 @@ function renderDrilldown(evidence, solana, evaluation) {
     [t("volumeLiquidityRatio"), ratio(evaluation.vlToken)],
     [t("primaryPoolAge"), age(evidence.primaryPool?.ageHours)],
     [t("poolsReturned"), String(evidence.poolCountReturned)],
+    [
+      t("launchpadEvidence"),
+      (() => {
+        const launchpad = evaluation.launchpad ?? evidence.launchpad ?? { status: "not_reported" };
+        return launchpad.status === "not_reported"
+          ? t("launchpadStates").not_reported
+          : `${t("launchpadStates")[launchpad.status]}${
+              launchpad.graduationPercentage === null ||
+              launchpad.graduationPercentage === undefined
+                ? ""
+                : ` · ${percent(launchpad.graduationPercentage)}`
+            }`;
+      })(),
+    ],
   ]);
   setDefinitionList("#holder-evidence", [
     [t("holderCount"), evidence.holderCount?.toLocaleString(lang === "id" ? "id-ID" : "en-US") || t("unavailable")],

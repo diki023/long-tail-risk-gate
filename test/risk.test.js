@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzeTape, estimateEntry, estimateTradeCosts, evaluateRisk, normalizeEvidence } from "../public/risk.js";
+import { analyzeRecentMove, analyzeTape, estimateEntry, estimateTradeCosts, evaluateRisk, normalizeEvidence } from "../public/risk.js";
 import { createAnalyzer, createRateLimiter, normalizePopularPools } from "../lib/analyze.mjs";
 
 function evidence(overrides = {}) {
@@ -9,11 +9,17 @@ function evidence(overrides = {}) {
     totalReserveUsd: 500_000,
     volumeH24Usd: 200_000,
     effectiveLiquidityUsd: 500_000,
-    primaryPool: { reserveUsd: 500_000, volumeH24Usd: 200_000, ageHours: 720 },
+    primaryPool: {
+      reserveUsd: 500_000,
+      volumeH24Usd: 200_000,
+      ageHours: 720,
+      priceChanges: { h1: 2, h6: 4, h24: 8 },
+    },
     oldestReturnedPoolAgeHours: 720,
     holderDistribution: { top10: 25 },
     unlabeledMaxHolder: 5,
     developerHoldingPercentage: 0,
+    launchpad: { status: "not_reported", graduationPercentage: null },
     mintAuthority: "no",
     freezeAuthority: "no",
     honeypot: "unknown",
@@ -267,13 +273,40 @@ test("small capital cost scenarios show fee drag and downside", () => {
   assert.equal(ten.smallCapital, true);
   assert.ok(Math.abs(ten.scenarios[1].costUsd - 0.14975) < 0.00001);
   assert.ok(Math.abs(ten.scenarios[1].breakEvenPct - 1.51) < 0.02);
-  assert.ok(Math.abs(ten.downside[2].remainingUsd - 1) < 0.00001);
+  assert.ok(ten.downside[2].remainingUsd < 1);
+  assert.ok(ten.downside[2].remainingUsd > 0.9);
   assert.equal(ten.pctOfCap, 1);
   assert.ok(ten.roughSizeImpactPct < 0.1);
 
   const twenty = estimateTradeCosts(20, 20_000, 100);
   assert.ok(Math.abs(twenty.scenarios[2].costUsd - 0.548) < 0.00001);
-  assert.equal(twenty.downside[1].lossUsd, 10);
+  assert.ok(twenty.downside[1].lossUsd > 10);
+  assert.ok(twenty.downside[1].remainingUsd < 10);
+});
+
+test("downside cards include typical round-trip costs and stay bounded", () => {
+  for (const [planned, liquidity] of [[50, 53_707], [0.1, 10_000], [25, null], [25, 0]]) {
+    const result = estimateTradeCosts(planned, liquidity, 1_000);
+    let previousRemaining = planned;
+    for (const item of result.downside) {
+      assert.ok(Number.isFinite(item.remainingUsd));
+      assert.ok(item.remainingUsd >= 0 && item.remainingUsd <= planned);
+      assert.ok(item.remainingUsd <= previousRemaining);
+      assert.ok(Math.abs(item.lossUsd - (planned - item.remainingUsd)) < 1e-9);
+      if (item.remainingUsd === 0) assert.equal(item.recoveryPct, null);
+      previousRemaining = item.remainingUsd;
+    }
+    assert.equal(result.downside.at(-1).remainingUsd, 0);
+    assert.equal(result.downside.at(-1).lossUsd, planned);
+    assert.equal(result.downside.at(-1).recoveryPct, null);
+    assert.equal(result.downside.at(-1).costDragUsd, 0);
+  }
+  assert.equal(estimateTradeCosts(25, null, 1_000).downsideAssumptions.impactAvailable, false);
+  assert.equal(estimateTradeCosts(25, 0, 1_000).downsideAssumptions.impactAvailable, false);
+  assert.equal(estimateTradeCosts(25, 10_000, 1_000).downsideAssumptions.impactAvailable, true);
+  const subCent = estimateTradeCosts(0.3, 10_000, 1_000).downside.find((item) => item.dropPct === 90);
+  assert.ok(subCent.remainingUsd < 0.01);
+  assert.equal(subCent.recoveryPct, null);
 });
 
 test("entry scenarios use inverse price math", () => {
@@ -320,6 +353,72 @@ test("quote-side pool swaps counts but does not fabricate price changes", () => 
   assert.equal(result.primaryPool.priceChanges.h24, null);
   assert.equal(result.primaryPool.transactions.h1.buys, 30);
   assert.equal(result.primaryPool.transactions.h1.buyers, 15);
+});
+
+test("recent move flags only extreme primary-pool swings", () => {
+  const withChanges = (priceChanges) => evidence({ primaryPool: { reserveUsd: 500_000, volumeH24Usd: 200_000, ageHours: 720, priceChanges } });
+  assert.equal(analyzeRecentMove(withChanges({ h1: null, h6: null, h24: null })).state, "unavailable");
+  assert.equal(analyzeRecentMove(withChanges({ h1: -8, h6: -10, h24: -12 })).state, "within_range");
+  assert.equal(analyzeRecentMove(withChanges({ h1: -15, h6: 0, h24: 0 })).state, "sharp_drop");
+  assert.equal(analyzeRecentMove(withChanges({ h1: 0, h6: 0, h24: -30 })).state, "sharp_drop");
+  assert.equal(analyzeRecentMove(withChanges({ h1: 30, h6: 0, h24: 0 })).state, "sharp_surge");
+  assert.equal(analyzeRecentMove(withChanges({ h1: 0, h6: 0, h24: 100 })).state, "sharp_surge");
+  assert.equal(analyzeRecentMove(withChanges({ h1: -20, h6: 0, h24: 120 })).state, "whipsaw");
+  assert.equal(analyzeRecentMove(withChanges({ h1: 40, h6: null, h24: null })).state, "sharp_surge");
+
+  const dropped = evaluateRisk(withChanges({ h1: -20, h6: -25, h24: -35 }), 100);
+  assert.equal(dropped.verdict, "caution");
+  assert.ok(dropped.cautionReasons.some((reason) => reason.includes("sharp drop")));
+  assert.equal(evaluateRisk(withChanges({ h1: 40, h6: 50, h24: 60 }), 100).verdict, "caution");
+  assert.equal(evaluateRisk(withChanges({ h1: -20, h6: 0, h24: 120 }), 100).verdict, "caution");
+  assert.equal(evaluateRisk(withChanges({ h1: null, h6: null, h24: null }), 100).verdict, "consider");
+  const avoidWithDrop = evaluateRisk(
+    { ...withChanges({ h1: -20, h6: -25, h24: -35 }), honeypot: "true" },
+    100,
+  );
+  assert.equal(avoidWithDrop.verdict, "avoid");
+});
+
+test("launchpad status normalization distinguishes bonding curve from not reported", () => {
+  const rawWithLaunchpad = (launchpadDetails) => ({
+    token_data: { status: 200, data: { data: { attributes: { name: "Test", symbol: "TEST", total_reserve_in_usd: "500000", volume_usd: { h24: "200000" }, launchpad_details: launchpadDetails } } } },
+    token_info: { status: 200, data: { data: { attributes: { mint_authority: null, freeze_authority: null, is_honeypot: "no", gt_score: 80 } } } },
+    token_pools: { status: 200, data: { data: [{ attributes: { reserve_in_usd: "500000", pool_created_at: "2026-11-01T00:00:00Z", volume_usd: { h24: "200000" } } }] } },
+    top_holders: { status: 200, data: { data: { attributes: { holders: [] } } } },
+  });
+  const now = new Date("2026-12-07T00:00:00Z");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ completed: true, graduation_percentage: 100 }), "mint", now).launchpad.status, "graduated");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ completed: false, graduation_percentage: 45 }), "mint", now).launchpad.status, "bonding_curve");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ completed: false, graduation_percentage: 100 }), "mint", now).launchpad.status, "bonding_curve");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({}), "mint", now).launchpad.status, "not_reported");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ completed: null, graduation_percentage: null, completed_at: null, migrated_destination_pool_address: null }), "mint", now).launchpad.status, "not_reported");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ graduation_percentage: "55" }), "mint", now).launchpad.status, "bonding_curve");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ completed: null, graduation_percentage: 100, completed_at: "2026-10-09T00:00:00Z" }), "mint", now).launchpad.status, "graduated");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ completed: null, graduation_percentage: 100 }), "mint", now).launchpad.status, "bonding_curve");
+  assert.equal(normalizeEvidence(rawWithLaunchpad({ completed_at: "2026-10-09T00:00:00Z" }), "mint", now).launchpad.status, "graduated");
+  const infoFallback = rawWithLaunchpad({});
+  infoFallback.token_info.data.data.attributes.launchpad_details = { completed: false, graduation_percentage: 20 };
+  assert.equal(normalizeEvidence(infoFallback, "mint", now).launchpad.status, "bonding_curve");
+
+  const bonding = evaluateRisk(
+    evidence({ launchpad: { status: "bonding_curve", graduationPercentage: 55 } }),
+    100,
+  );
+  assert.equal(bonding.verdict, "caution");
+  assert.ok(bonding.cautionReasons.some((reason) => reason.includes("bonding curve")));
+  const notReported = evaluateRisk(evidence(), 100);
+  assert.equal(notReported.verdict, "consider");
+  const graduated = evaluateRisk(
+    evidence({ launchpad: { status: "graduated", graduationPercentage: 100 } }),
+    100,
+  );
+  assert.equal(graduated.verdict, "consider");
+  assert.ok(graduated.notes.some((note) => note.includes("does not mean low risk")));
+  const avoidBonding = evaluateRisk(
+    evidence({ honeypot: "true", launchpad: { status: "bonding_curve", graduationPercentage: 55 } }),
+    100,
+  );
+  assert.equal(avoidBonding.verdict, "avoid");
 });
 
 test("tape analysis labels velocity pace and bot-like flow descriptively", () => {
