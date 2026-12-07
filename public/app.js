@@ -6,7 +6,7 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261207-detail";
+} from "./pilot.js?v=20261207-efficient";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -62,6 +62,8 @@ const strings = {
     diagnostics: "Diagnostik setup",
     chartNote: "Garis harga 15 menit dari CoinGecko. Garis horizontal: entry, stop, TP1, TP2.",
     evidenceTitle: "Bukti keamanan dan pasar",
+    reasonsTitle: "Alasan utama",
+    planTabs: { plan: "Rencana", evidence: "Bukti", holders: "Holder & Flow", pools: "Pool", chart: "Grafik & Diagnostik" },
     positionsEyebrow: "Monitoring paper",
     positionsTitle: "Posisi dan trigger",
     positionsNote: "Aplikasi memeriksa posisi saat terbuka dan mengejar candle yang terlewat saat dibuka lagi. Ini simulasi paper, bukan eksekusi uang asli.",
@@ -217,6 +219,8 @@ const strings = {
     diagnostics: "Setup diagnostics",
     chartNote: "15-minute CoinGecko price line. Horizontal lines: entry, stop, TP1, TP2.",
     evidenceTitle: "Safety and market evidence",
+    reasonsTitle: "Main reasons",
+    planTabs: { plan: "Plan", evidence: "Evidence", holders: "Holders & Flow", pools: "Pools", chart: "Chart & Diagnostics" },
     positionsEyebrow: "Paper monitoring",
     positionsTitle: "Positions and triggers",
     positionsNote: "The app checks positions while open and catches up missed candles when reopened. This is paper simulation, not real-money execution.",
@@ -330,6 +334,7 @@ let current = null;
 let popularTokens = [];
 let popularState = "loading";
 let monitoring = false;
+let planPanel = "plan";
 
 const storage = {
   read(key, fallback) {
@@ -423,6 +428,20 @@ function showView(view) {
   if (view === "validation") renderValidation();
 }
 
+function showPlanPanel(panel) {
+  if (panel === "chart" && mode !== "intermediate") panel = "plan";
+  planPanel = panel;
+  $$("[data-plan-panel]").forEach((button) => {
+    const active = button.dataset.planPanel === panel;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+  $$(".plan-panel").forEach((node) => {
+    node.hidden = node.dataset.panel !== panel;
+  });
+  if (panel === "chart") drawChart();
+}
+
 function renderStatic() {
   const copy = t();
   document.documentElement.lang = lang;
@@ -463,6 +482,12 @@ function renderStatic() {
   $("#diagnostics-title").textContent = copy.diagnostics;
   $("#chart-note").textContent = copy.chartNote;
   $("#evidence-title").textContent = copy.evidenceTitle;
+  $("#reasons-title").textContent = copy.reasonsTitle;
+  $$("[data-plan-panel]").forEach((button) => {
+    if (!button.dataset.badge) button.textContent = copy.planTabs[button.dataset.planPanel];
+  });
+  $("#chart-tab").hidden = mode !== "intermediate";
+  showPlanPanel(planPanel);
   $("#positions-eyebrow").textContent = copy.positionsEyebrow;
   $("#positions-title").textContent = copy.positionsTitle;
   $("#positions-note").textContent = copy.positionsNote;
@@ -625,7 +650,7 @@ function renderPlan() {
     [copy.labels.cap, money(evaluation.suggestedMaxUsd)],
   ]);
 
-  $("#diagnostics").hidden = mode !== "intermediate";
+  $("#diagnostics").hidden = false;
   $("#score-components").innerHTML = numberItems([
     [copy.labels.extension, `${pilot.components.extension}/35`],
     [copy.labels.trend, `${pilot.components.trend}/25`],
@@ -658,6 +683,18 @@ function renderPlan() {
   }
   $("#blind-spots").textContent = blindSpots.join(" ");
   renderDetail(evidence, market, pilot);
+  const badges = {
+    plan: copy.planTabs.plan,
+    evidence: `${copy.planTabs.evidence} · ${evaluation.verdict}`,
+    holders: `${copy.planTabs.holders} · Top10 ${pct(evidence.holderDistribution?.top10, 0)}`,
+    pools: `${copy.planTabs.pools} · ${evidence.poolCountReturned ?? 0}`,
+    chart: copy.planTabs.chart,
+  };
+  $$("[data-plan-panel]").forEach((button) => {
+    button.dataset.badge = "1";
+    button.textContent = badges[button.dataset.planPanel];
+  });
+  showPlanPanel(planPanel);
 }
 
 
@@ -1071,6 +1108,9 @@ function renderValidation() {
 function bindEvents() {
   $$(".tabs [data-view]").forEach((button) => {
     button.addEventListener("click", () => showView(button.dataset.view));
+  });
+  $$("[data-plan-panel]").forEach((button) => {
+    button.addEventListener("click", () => showPlanPanel(button.dataset.planPanel));
   });
   $$("[data-lang]").forEach((button) => {
     button.addEventListener("click", () => {

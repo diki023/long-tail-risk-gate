@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Long Tail Pilot</title>
     <meta name="description" content="Plan, size, monitor, and journal Solana long-tail paper trades with CoinGecko data and Solana RPC verification." />
-    <link rel="stylesheet" href="/styles.css?v=20261207-pilot" />
+    <link rel="stylesheet" href="/styles.css?v=20261207-efficient" />
   </head>
   <body>
     <main class="shell">
@@ -94,90 +94,114 @@
       <section id="view-plan" class="view" hidden>
         <div id="plan-empty" class="card empty-card"></div>
         <div id="plan-content" hidden>
-          <div class="grid plan-grid">
-            <article class="card action-card">
-              <div class="token-line">
-                <div>
-                  <p class="eyebrow" id="plan-eyebrow">Keputusan</p>
-                  <h2 id="token-title">Token</h2>
-                  <p id="token-subtitle" class="muted mono"></p>
-                </div>
-                <span id="freshness" class="pill"></span>
+          <div class="plan-strip">
+            <div class="plan-strip-main">
+              <p class="eyebrow" id="plan-eyebrow">Keputusan</p>
+              <h2 id="token-title">Token</h2>
+              <p id="token-subtitle" class="muted mono"></p>
+            </div>
+            <div id="action-hero" class="action-hero compact-hero">
+              <span id="action-badge" class="action-badge">WAIT</span>
+              <div>
+                <h3 id="action-title"></h3>
+                <p id="action-copy"></p>
               </div>
-              <div id="action-hero" class="action-hero">
-                <span id="action-badge" class="action-badge">WAIT</span>
-                <div>
-                  <h3 id="action-title"></h3>
-                  <p id="action-copy"></p>
-                </div>
-                <div class="score-box">
-                  <span id="score-label">Skor setup</span>
-                  <strong id="setup-score">—</strong>
-                </div>
+              <div class="score-box">
+                <span id="score-label">Skor setup</span>
+                <strong id="setup-score">—</strong>
               </div>
-              <ul id="plan-reasons" class="reason-list"></ul>
-              <div class="action-buttons">
-                <button id="arm-button" class="primary-button" type="button"></button>
-                <button id="refresh-plan" class="soft-button" type="button"></button>
-              </div>
-              <p id="plan-note" class="helper"></p>
-            </article>
+            </div>
+            <span id="freshness" class="pill"></span>
+            <div class="action-buttons strip-actions">
+              <button id="arm-button" class="primary-button" type="button"></button>
+              <button id="refresh-plan" class="soft-button" type="button"></button>
+            </div>
+          </div>
+          <nav class="plan-tabs" aria-label="Plan panels" role="tablist">
+            <button type="button" role="tab" data-plan-panel="plan" class="active">Rencana</button>
+            <button type="button" role="tab" data-plan-panel="evidence">Bukti</button>
+            <button type="button" role="tab" data-plan-panel="holders">Holder &amp; Flow</button>
+            <button type="button" role="tab" data-plan-panel="pools">Pool</button>
+            <button type="button" role="tab" data-plan-panel="chart" id="chart-tab">Grafik</button>
+          </nav>
 
-            <article class="card plan-card">
-              <div class="card-head">
-                <div>
-                  <p class="eyebrow" id="trade-plan-eyebrow">Rencana terkunci</p>
-                  <h2 id="trade-plan-title">Angka trade</h2>
+          <div class="plan-panel" data-panel="plan">
+            <div class="grid plan-grid">
+              <article class="card action-card">
+                <h2 id="reasons-title">Alasan utama</h2>
+                <ul id="plan-reasons" class="reason-list"></ul>
+                <p id="plan-note" class="helper"></p>
+              </article>
+              <article class="card plan-card">
+                <div class="card-head">
+                  <div>
+                    <p class="eyebrow" id="trade-plan-eyebrow">Rencana terkunci</p>
+                    <h2 id="trade-plan-title">Angka trade</h2>
+                  </div>
+                  <span class="pill">Paper only</span>
                 </div>
-                <span class="pill">Paper only</span>
+                <dl id="plan-numbers" class="number-grid"></dl>
+              </article>
+            </div>
+          </div>
+
+          <div class="plan-panel" data-panel="evidence" hidden>
+            <article class="card evidence-card">
+              <div class="card-head">
+                <h2 id="evidence-title">Bukti keamanan dan pasar</h2>
+                <span id="evidence-source" class="muted"></span>
               </div>
-              <dl id="plan-numbers" class="number-grid"></dl>
+              <dl id="evidence-grid" class="evidence-grid"></dl>
+              <p id="blind-spots" class="helper"></p>
+            </article>
+            <div id="control-strip" class="control-strip"></div>
+          </div>
+
+          <div class="plan-panel" data-panel="holders" hidden>
+            <div class="grid detail-grid">
+              <article class="card detail-card">
+                <div class="card-head">
+                  <h2 id="holders-title">Holder</h2>
+                  <span id="holder-updated" class="muted"></span>
+                </div>
+                <div id="holder-summary"></div>
+                <div id="holder-bar" class="holder-bar" aria-label="Holder distribution"></div>
+                <dl id="holder-distribution" class="mini-grid"></dl>
+                <div id="top-holders" class="compact-list"></div>
+                <p id="holder-caveat" class="helper"></p>
+              </article>
+              <article class="card detail-card">
+                <div class="card-head">
+                  <h2 id="activity-title">Volume &amp; aktivitas</h2>
+                  <span id="activity-scope" class="muted"></span>
+                </div>
+                <dl id="activity-grid" class="mini-grid"></dl>
+                <div id="tape-flags" class="flag-list"></div>
+                <p id="activity-caveat" class="helper"></p>
+              </article>
+            </div>
+          </div>
+
+          <div class="plan-panel" data-panel="pools" hidden>
+            <article class="card detail-card pools-card">
+              <div class="card-head">
+                <h2 id="pools-title">Pool</h2>
+                <span id="pools-count" class="muted"></span>
+              </div>
+              <div id="pool-list" class="compact-list"></div>
+            </article>
+          </div>
+
+          <div class="plan-panel" data-panel="chart" hidden>
+            <article class="card diagnostics-card">
               <div id="diagnostics" class="diagnostics">
-                <h3 id="diagnostics-title">Diagnostik setup</h3>
+                <h2 id="diagnostics-title">Diagnostik setup</h2>
                 <dl id="score-components" class="component-grid"></dl>
                 <canvas id="price-chart" width="720" height="220" aria-label="Price chart"></canvas>
                 <p id="chart-note" class="helper"></p>
               </div>
             </article>
           </div>
-          <article class="card evidence-card">
-            <div class="card-head">
-              <h2 id="evidence-title">Bukti keamanan dan pasar</h2>
-              <span id="evidence-source" class="muted"></span>
-            </div>
-            <dl id="evidence-grid" class="evidence-grid"></dl>
-            <p id="blind-spots" class="helper"></p>
-          </article>
-          <div id="control-strip" class="control-strip"></div>
-          <div class="grid detail-grid">
-            <article class="card detail-card">
-              <div class="card-head">
-                <h2 id="holders-title">Holder</h2>
-                <span id="holder-updated" class="muted"></span>
-              </div>
-              <div id="holder-summary"></div>
-              <div id="holder-bar" class="holder-bar" aria-label="Holder distribution"></div>
-              <dl id="holder-distribution" class="mini-grid"></dl>
-              <div id="top-holders" class="compact-list"></div>
-              <p id="holder-caveat" class="helper"></p>
-            </article>
-            <article class="card detail-card">
-              <div class="card-head">
-                <h2 id="activity-title">Volume &amp; aktivitas</h2>
-                <span id="activity-scope" class="muted"></span>
-              </div>
-              <dl id="activity-grid" class="mini-grid"></dl>
-              <div id="tape-flags" class="flag-list"></div>
-              <p id="activity-caveat" class="helper"></p>
-            </article>
-          </div>
-          <article class="card detail-card pools-card">
-            <div class="card-head">
-              <h2 id="pools-title">Pool</h2>
-              <span id="pools-count" class="muted"></span>
-            </div>
-            <div id="pool-list" class="compact-list"></div>
-          </article>
         </div>
       </section>
 
@@ -231,6 +255,6 @@
       </footer>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=20261207-detail"></script>
+    <script type="module" src="/app.js?v=20261207-efficient"></script>
   </body>
 </html>

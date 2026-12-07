@@ -431,3 +431,121 @@ footer {
   .compact-row { flex-direction: column; gap: 3px; }
   .compact-row strong { text-align: left; }
 }
+
+/* Efficient no-scroll layout */
+.shell { padding: 10px 0 14px; }
+.topbar { margin-bottom: 8px; gap: 12px; }
+.brand { gap: 10px; }
+.brand-mark { width: 38px; height: 38px; border-radius: 11px; }
+h1 { font-size: 1.35rem; }
+h2 { font-size: 1.12rem; margin-bottom: 5px; }
+h3 { font-size: .95rem; margin-bottom: 5px; }
+#tagline { font-size: .9rem; }
+.segmented { padding: 3px; }
+.segmented button { padding: 5px 10px; }
+.tabs { padding: 4px; margin-bottom: 10px; border-radius: 13px; }
+.tabs button { padding: 8px 12px; border-radius: 9px; }
+.grid { gap: 10px; }
+.card { padding: 14px; border-radius: 16px; }
+.eyebrow { margin-bottom: 3px; font-size: .7rem; }
+form { gap: 10px; }
+input { padding: 10px 12px; }
+.primary-button { padding: 10px 15px; }
+.soft-button { padding: 9px 12px; }
+.popular-head { margin-top: 14px; }
+.popular-list { gap: 8px; margin-top: 8px; }
+.popular-card { padding: 9px; border-radius: 12px; }
+.token-badge { width: 34px; height: 34px; border-radius: 10px; }
+.loop-list { gap: 8px; margin: 12px 0; }
+.loop-list li > span { width: 25px; height: 25px; }
+.loop-list p { line-height: 1.35; }
+.guardrails { padding-top: 10px; }
+.guardrails ul, .check-list { line-height: 1.45; }
+.plan-strip {
+  display: grid;
+  grid-template-columns: minmax(180px, .8fr) minmax(360px, 1.6fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(21,29,39,.96), rgba(16,22,30,.96));
+}
+.plan-strip-main h2 { margin-bottom: 1px; }
+.plan-strip-main p { margin-bottom: 0; }
+.compact-hero { margin: 0; padding: 10px 12px; gap: 12px; border-radius: 13px; }
+.compact-hero h3 { font-size: 1rem; margin-bottom: 2px; }
+.compact-hero p { font-size: .88rem; line-height: 1.35; }
+.score-box strong { font-size: 1.25rem; }
+.strip-actions { margin: 0; flex-wrap: nowrap; }
+.plan-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 8px 0 10px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(16,22,30,.88);
+}
+.plan-tabs button {
+  flex: 1 0 auto;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.plan-tabs button.active { background: var(--surface-2); color: var(--text); }
+.plan-panel[hidden] { display: none; }
+.reason-list { gap: 7px; margin-bottom: 10px; }
+.reason-list li { padding: 8px 10px; line-height: 1.38; }
+.number-grid, .evidence-grid, .component-grid, .mini-grid { gap: 8px; }
+.number-grid div, .evidence-grid div, .component-grid div, .mini-grid div { padding: 9px; border-radius: 11px; }
+dt { font-size: .78rem; }
+dd { margin-top: 2px; }
+.evidence-card, .detail-grid, .pools-card { margin-top: 0; }
+.control-strip { margin-top: 10px; padding: 10px 12px; }
+.compact-list { gap: 6px; margin-top: 10px; }
+.compact-row { padding-top: 6px; }
+.flag-list { margin: 10px 0; gap: 6px; }
+.flag-chip { padding: 6px 9px; font-size: .85rem; }
+.diagnostics { margin-top: 0; border-top: 0; padding-top: 0; }
+canvas { margin-top: 10px; }
+.position-list, .journal-list { gap: 10px; margin-top: 10px; }
+.position-card { padding: 12px; }
+footer { padding-top: 10px; }
+
+@media (min-width: 1024px) and (min-height: 740px) {
+  body { overflow: hidden; }
+  .shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .view { flex: 1; min-height: 0; }
+  .view[hidden] { display: none; }
+  .radar-grid, .validation-grid { height: 100%; }
+  .setup-card, .loop-card, .validation-grid > .card { overflow-y: auto; min-height: 0; }
+  #view-plan, #plan-content { min-height: 0; }
+  #plan-content { height: 100%; display: flex; flex-direction: column; }
+  #plan-content[hidden] { display: none; }
+  .plan-panel { flex: 1; min-height: 0; overflow-y: auto; }
+  .plan-panel > .grid { height: 100%; }
+  .plan-panel .card { overflow-y: auto; min-height: 0; }
+  #view-positions > .card, #view-journal > .card { height: 100%; overflow-y: auto; }
+  footer { display: none; }
+}
+@media (max-width: 1100px) {
+  .plan-strip { grid-template-columns: 1fr auto; }
+  .compact-hero { grid-column: 1 / -1; order: 3; }
+  .strip-actions { order: 4; }
+}
+@media (max-width: 640px) {
+  .plan-strip { grid-template-columns: 1fr; }
+  .compact-hero { grid-template-columns: auto 1fr; }
+  .score-box { text-align: left; }
+  .strip-actions { flex-wrap: wrap; }
+}
