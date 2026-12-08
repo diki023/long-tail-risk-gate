@@ -675,3 +675,14 @@ footer {
   .evidence-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .topbar { align-items: flex-start; }
 }
+
+/* Fill card interiors instead of leaving dead space */
+.setup-card, .action-card, .plan-card { display: flex; flex-direction: column; }
+.popular-list { flex: 1; align-content: stretch; }
+.popular-card { min-height: 92px; }
+.loop-card { justify-content: space-between; }
+.action-card #plan-note { margin-top: auto; }
+.plan-card .number-grid { flex: 1; align-content: stretch; }
+@media (min-width: 1024px) {
+  .plan-card .number-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
