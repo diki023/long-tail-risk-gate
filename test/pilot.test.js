@@ -6,6 +6,7 @@ import {
   evaluatePilot,
   journalStats,
   normalizeMarket,
+  computeTradePnl,
 } from "../public/pilot.js";
 
 function candles({ start = 1, drift = 0.001, count = 100 } = {}) {
@@ -28,6 +29,9 @@ function evidence(priceUsd = 1.1) {
     name: "Test Token",
     symbol: "TEST",
     priceUsd,
+    fetchedAt: new Date().toISOString(),
+    volumeH24Usd: 240_000,
+    holderDistribution: { top10: 25 },
     effectiveLiquidityUsd: 200_000,
     primaryPool: {
       address: "pool",
@@ -61,6 +65,8 @@ function market(candleRows = candles()) {
     anomalousVolumeSharePct: 0,
     recentBuyVolumeSharePct: 65,
     recentSellVolumeSharePct: 35,
+    fetchedAt: new Date().toISOString(),
+    statuses: { ohlcv: 200, trades: 200 },
   };
 }
 
@@ -338,4 +344,17 @@ test("evaluatePilot exposes tape detail for holder/flow restoration", () => {
   });
   assert.equal(result.tape.h1.uniqueTraders, 100);
   assert.ok(Array.isArray(result.tape.flags));
+});
+
+test("evaluatePilot fails closed as NO_DATA when core data is missing", () => {
+  const ev = evidence();
+  ev.holderDistribution = { top10: null };
+  const result = evaluatePilot({ evidence: ev, evaluation: evaluation(), market: market() });
+  assert.equal(result.action, "no_data");
+  assert.ok(result.trace.noDataFields.includes("holderConcentration"));
+  assert.equal(result.trace.configVersion, "pilot-policy-2026-12-08-v1");
+});
+
+test("computeTradePnl is the single PnL formula", () => {
+  assert.deepEqual(computeTradePnl({ quantity: 10, entryPrice: 2, exitPrice: 3, riskBudgetUsd: 5 }), { pnlUsd: 10, r: 2 });
 });

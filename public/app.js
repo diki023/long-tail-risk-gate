@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261208-screenshot";
-import { evaluateRisk } from "./risk.js?v=20261208-screenshot";
+} from "./pilot.js?v=20261208-trace";
+import { evaluateRisk } from "./risk.js?v=20261208-trace";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -88,6 +88,7 @@ const strings = {
       wait: ["WAIT — jangan entry sekarang", "Setup belum cukup bagus atau harga terlalu jauh. Pantau zona pullback, jangan FOMO."],
       skip: ["SKIP — lewati setup ini", "Token mungkin aman, tetapi timing, flow, atau data belum mendukung entry."],
       avoid: ["AVOID — trade diblokir", "Ada risiko struktural atau biaya keluar yang tidak layak diambil."],
+      no_data: ["NO_DATA — tidak bisa dinilai", "Data inti hilang, basi, atau bertentangan. Sistem menolak memberi READY."],
     },
     detail: {
       holdersTitle: "Holder & konsentrasi",
@@ -266,6 +267,7 @@ const strings = {
       wait: ["WAIT — do not enter now", "The setup is not good enough yet or price is too extended. Watch the pullback zone instead of FOMO buying."],
       skip: ["SKIP — pass on this setup", "The token may be safe, but timing, flow, or data does not support entry."],
       avoid: ["AVOID — trade blocked", "Structural risk or exit cost is not worth taking."],
+      no_data: ["NO_DATA — cannot judge", "Core data is missing, stale, or conflicting. The system refuses READY."],
     },
     detail: {
       holdersTitle: "Holders & concentration",
@@ -784,6 +786,19 @@ function numberItems(items) {
     <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
 }
 
+function appendDecisionLog(entry) {
+  const key = "long-tail-pilot-decision-log";
+  const log = storage.read(key, []);
+  const last = log.at(-1);
+  const fingerprint = `${entry.mint}|${entry.action}|${entry.trace.fetchedAt}|${entry.trace.configVersion}`;
+  if (last?.fingerprint === fingerprint) return;
+  let hash = 2166136261;
+  const text = `${last?.hash ?? "GENESIS"}|${fingerprint}|${JSON.stringify(entry.trace.rules)}`;
+  for (let i = 0; i < text.length; i += 1) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+  log.push({ seq: log.length + 1, at: new Date().toISOString(), prevHash: last?.hash ?? "GENESIS", hash: (hash >>> 0).toString(16), fingerprint, ...entry });
+  storage.write(key, log.slice(-500));
+}
+
 function renderPlan() {
   if (!current) return;
   recalculatePilot();
@@ -904,6 +919,11 @@ function renderPlan() {
     blindSpots.push(`${lang === "id" ? "Belum diperiksa" : "Not checked"}: ${evaluation.notChecked.map(localizeNotChecked).join(", ")}.`);
   }
   $("#blind-spots").textContent = blindSpots.join(" ");
+  const trace = pilot.trace;
+  if (trace) {
+    $("#blind-spots").textContent += ` ${lang === "id" ? "Jejak keputusan" : "Decision trace"}: ${trace.configVersion} · ${trace.fetchedAt} · ${Object.entries(trace.fieldStatus).map(([k,v]) => `${k}:${v}`).join(", ")} · ${trace.rules.map((rule) => `${rule.name}=${rule.actual ?? "—"}/${rule.threshold}:${rule.result}`).join(", ")}.`;
+    appendDecisionLog({ mint: evidence.mint, action: pilot.action, score: pilot.score, trace });
+  }
   renderDetail(evidence, market, pilot);
   const badges = {
     plan: copy.planTabs.plan,

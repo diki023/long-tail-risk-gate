@@ -118,3 +118,7 @@ pass criteria and current local journal evidence.
 ## Screenshots
 
 Screenshots/GIFs for the hackathon submission will be added after UI acceptance.
+
+## Traceability and fail-closed decisions
+
+Every Pilot decision is deterministic code, not an LLM. Thresholds live in `public/config.js` under a versioned policy (`pilot-policy-2026-12-08-v1`). Each decision returns a trace with fetch time, field status (`ok` / `missing` / `stale`), rule name, threshold, actual value, result, formula, and source statuses. Missing or stale core data produces `NO_DATA`, never `READY`. The browser keeps an append-only, hash-chained decision log in local storage; this is tamper-evident locally, not a server-side audit ledger. Backtest/validation claims remain limited until a frozen dataset including dead tokens is run against baselines.

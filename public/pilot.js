@@ -1,4 +1,5 @@
 import { analyzeTape, estimateTradeCosts, toNumber } from "./risk.js";
+import { POLICY } from "./config.js";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const finite = (value) => Number.isFinite(value) ? value : null;
@@ -125,7 +126,7 @@ function safetyState(evidence, evaluation, market) {
       reasons: evaluation.avoidReasons.map((text) => reason("veto", text, text)),
     };
   }
-  if ((evidence.effectiveLiquidityUsd ?? 0) < 25_000) {
+  if ((evidence.effectiveLiquidityUsd ?? 0) < POLICY.minLiquidityUsd) {
     reasons.push(reason(
       "thin-liquidity",
       "Effective liquidity is below $25,000.",
@@ -133,7 +134,7 @@ function safetyState(evidence, evaluation, market) {
     ));
     return { state: "avoid", reasons };
   }
-  if ((market.anomalousVolumeSharePct ?? 0) > 15) {
+  if ((market.anomalousVolumeSharePct ?? 0) > POLICY.maxAnomalousVolumePct) {
     reasons.push(reason(
       "anomalous-flow",
       "Anomalous trades exceed 15% of recent pool volume.",
@@ -177,7 +178,7 @@ function timingScore(evidence, market) {
   let forceWait = false;
   let fallingKnife = false;
 
-  if (!price || !ema20 || !atr14 || candles.length < 30) {
+  if (!price || !ema20 || !atr14 || candles.length < POLICY.minCandles) {
     return {
       score: null,
       components,
@@ -198,7 +199,7 @@ function timingScore(evidence, market) {
 
   const extensionAtr = (price - ema20) / atr14;
   const h1Change = evidence.primaryPool?.priceChanges?.h1 ?? null;
-  if (extensionAtr > 1.8 || (h1Change !== null && h1Change > 30)) {
+  if (extensionAtr > POLICY.maxExtensionAtr || (h1Change !== null && h1Change > POLICY.maxHourlySurgePct)) {
     components.extension = 0;
     forceWait = true;
     reasons.push(reason("chasing", "Price is too extended; chasing here has poor reward-to-risk.", "Harga sudah terlalu jauh naik; mengejar di sini reward-to-risk-nya buruk."));
@@ -286,10 +287,10 @@ function buildPlan({ evidence, evaluation, timing, action, equityUsd, riskPct })
     ? Math.min(recentSwingLow - 0.3 * timing.atr14, entryPrice - 1.5 * timing.atr14)
     : entryPrice - 1.5 * timing.atr14;
   const rawStopDistance = (entryPrice - structuralStop) / entryPrice;
-  const stopDistance = clamp(rawStopDistance, 0.08, 0.18);
+  const stopDistance = clamp(rawStopDistance, POLICY.stopDistanceMin, POLICY.stopDistanceMax);
   const stopPrice = entryPrice * (1 - stopDistance);
   const riskBudgetUsd = equityUsd * (riskPct / 100);
-  const sizeCapUsd = Math.min(evaluation.suggestedMaxUsd ?? 0, equityUsd * 0.2);
+  const sizeCapUsd = Math.min(evaluation.suggestedMaxUsd ?? 0, equityUsd * POLICY.maxEquityFraction);
   const impactForSize = (size) => clamp(
     evidence.effectiveLiquidityUsd && size > 0
       ? (size / (evidence.effectiveLiquidityUsd / 2 + size)) * 100
@@ -317,8 +318,8 @@ function buildPlan({ evidence, evaluation, timing, action, equityUsd, riskPct })
     pullbackPrice: action === "wait" ? entryPrice : null,
     stopPrice,
     stopDistancePct: stopDistance * 100,
-    tp1Price: entryPrice + 1.5 * rDistance,
-    tp2Price: entryPrice + 3 * rDistance,
+    tp1Price: entryPrice + POLICY.tp1R * rDistance,
+    tp2Price: entryPrice + POLICY.tp2R * rDistance,
     breakEvenPrice: entryPrice * (1 + roundTripFrictionPct / 100),
     equityUsd,
     riskPct,
@@ -330,10 +331,10 @@ function buildPlan({ evidence, evaluation, timing, action, equityUsd, riskPct })
     roughImpactPct,
     frictionPct,
     estimatedRoundTripCostUsd: costs?.scenarios?.[1]?.costUsd ?? null,
-    timeStopHours: 12,
-    triggerExpiryHours: 4,
-    maxOpenPositions: 3,
-    dailyLossLimitR: 4,
+    timeStopHours: POLICY.timeStopHours,
+    triggerExpiryHours: POLICY.triggerExpiryHours,
+    maxOpenPositions: POLICY.maxOpenPositions,
+    dailyLossLimitR: POLICY.dailyLossLimitR,
   };
 }
 
@@ -356,16 +357,16 @@ export function evaluatePilot({
   if (safety.state === "avoid") action = "avoid";
   else if (safety.state === "skip") action = "skip";
   else if (timing.score === null) action = "skip";
-  else if (timing.forceWait && timing.score >= 35) action = "wait";
-  else if (timing.score >= 70 && !timing.fallingKnife) action = "ready";
-  else if (timing.score >= 50 && !timing.fallingKnife) action = "wait";
+  else if (timing.forceWait && timing.score >= POLICY.forceWaitScore) action = "wait";
+  else if (timing.score >= POLICY.readyScore && !timing.fallingKnife) action = "ready";
+  else if (timing.score >= POLICY.waitScore && !timing.fallingKnife) action = "wait";
   else action = "skip";
 
-  if (openPositions >= 3 && action === "ready") {
+  if (openPositions >= POLICY.maxOpenPositions && action === "ready") {
     action = "wait";
     reasons.unshift(reason("position-limit", "Three paper positions are already open.", "Sudah ada tiga posisi paper terbuka."));
   }
-  if (dailyLossR >= 4 && ["ready", "wait"].includes(action)) {
+  if (dailyLossR >= POLICY.dailyLossLimitR && ["ready", "wait"].includes(action)) {
     action = "skip";
     reasons.unshift(reason("daily-loss-limit", "Daily loss limit reached; new entries are paused.", "Batas rugi harian tercapai; entry baru dijeda."));
   }
@@ -374,13 +375,58 @@ export function evaluatePilot({
   const plan = ["ready", "wait"].includes(action)
     ? buildPlan({ evidence: planEvidence, evaluation, timing, action, equityUsd: equity, riskPct: risk })
     : null;
-  if (plan && plan.sizeUsd < 10) {
+  if (plan && plan.sizeUsd < POLICY.minSizeUsd) {
     action = "skip";
     reasons.unshift(reason("size-too-small", "Risk-based size is below $10 after pool and risk limits.", "Ukuran berdasarkan risiko di bawah $10 setelah batas pool dan risiko."));
   }
 
+  const fetchedAt = evidence.fetchedAt ?? market.fetchedAt ?? null;
+  const ageMs = fetchedAt ? Date.now() - new Date(fetchedAt).getTime() : null;
+  const fieldStatus = {
+    priceUsd: evidence.priceUsd > 0 ? "ok" : "missing",
+    liquidityUsd: evidence.effectiveLiquidityUsd > 0 ? "ok" : "missing",
+    volume24hUsd: evidence.volumeH24Usd >= 0 && evidence.volumeH24Usd !== null ? "ok" : "missing",
+    candles: market.candleCount >= POLICY.minCandles ? "ok" : "missing",
+    holderConcentration: evidence.holderDistribution?.top10 !== null && evidence.holderDistribution?.top10 !== undefined ? "ok" : "missing",
+    authority: evaluation.cautionReasons?.some((item) => item.toLowerCase().includes("authority status is unknown")) ? "missing" : "ok",
+    freshness: ageMs !== null && ageMs <= POLICY.freshnessTtlMs ? "ok" : "stale",
+  };
+  const noDataFields = Object.entries(fieldStatus).filter(([, status]) => status !== "ok").map(([field]) => field);
+  if (noDataFields.length && action !== "avoid") {
+    action = "no_data";
+    reasons.unshift(reason("no-data", `Cannot judge safely; missing or stale: ${noDataFields.join(", ")}.`, `Tidak bisa dinilai dengan aman; data hilang atau basi: ${noDataFields.join(", ")}.`));
+  }
+  const trace = {
+    configVersion: POLICY.version,
+    fetchedAt,
+    ageMs,
+    fieldStatus,
+    noDataFields,
+    rules: [
+      { name: "min_liquidity_usd", threshold: POLICY.minLiquidityUsd, actual: evidence.effectiveLiquidityUsd ?? null, result: (evidence.effectiveLiquidityUsd ?? 0) >= POLICY.minLiquidityUsd ? "pass" : "fail", formula: "effectiveLiquidityUsd >= minLiquidityUsd" },
+      { name: "max_anomalous_volume_pct", threshold: POLICY.maxAnomalousVolumePct, actual: market.anomalousVolumeSharePct ?? null, result: market.anomalousVolumeSharePct === null ? "no_data" : market.anomalousVolumeSharePct <= POLICY.maxAnomalousVolumePct ? "pass" : "fail", formula: "anomalousVolumeSharePct <= maxAnomalousVolumePct" },
+      { name: "min_candles", threshold: POLICY.minCandles, actual: market.candleCount, result: market.candleCount >= POLICY.minCandles ? "pass" : "no_data", formula: "candleCount >= minCandles" },
+      { name: "ready_score", threshold: POLICY.readyScore, actual: timing.score, result: timing.score === null ? "no_data" : timing.score >= POLICY.readyScore ? "pass" : "fail", formula: "extension(35)+trend(25)+flow(25)+volume(15) >= readyScore" },
+      { name: "freshness_ttl_ms", threshold: POLICY.freshnessTtlMs, actual: ageMs, result: ageMs !== null && ageMs <= POLICY.freshnessTtlMs ? "pass" : "no_data", formula: "now - fetchedAt <= freshnessTtlMs" },
+    ],
+    formulas: {
+      sizing: "min(riskBudget/(stopDistance+friction), tradabilityCap, 20% equity)",
+      tradabilityCap: "min(0.5% effective liquidity, 2% 24h volume) with pool-age haircut",
+      pnl: "quantity*(exitPrice-entryPrice), exit/entry prices include modeled impact/fees",
+    },
+    inputs: {
+      mint: evidence.mint,
+      priceUsd: evidence.priceUsd ?? null,
+      effectiveLiquidityUsd: evidence.effectiveLiquidityUsd ?? null,
+      volumeH24Usd: evidence.volumeH24Usd ?? null,
+      candleCount: market.candleCount,
+      statuses: { ...(evidence.statuses ?? {}), ...(market.statuses ?? {}) },
+    },
+  };
+
   return {
     action,
+    trace,
     score: timing.score,
     components: timing.components,
     ema20: timing.ema20,
@@ -390,7 +436,7 @@ export function evaluatePilot({
     safetyState: safety.state,
     tape: timing.tape,
     reasons: reasons.slice(0, 6),
-    plan: action === "skip" || action === "avoid" ? null : plan,
+    plan: ["skip", "avoid", "no_data"].includes(action) ? null : plan,
     thresholdsValidated: false,
   };
 }
@@ -666,4 +712,10 @@ export function journalStats(positions) {
     worstR: closed.length ? Math.min(...closed.map((position) => position.finalR ?? 0)) : null,
     exitReasons,
   };
+}
+
+export function computeTradePnl({ quantity, entryPrice, exitPrice, riskBudgetUsd = null }) {
+  if (![quantity, entryPrice, exitPrice].every(Number.isFinite)) return null;
+  const pnlUsd = quantity * (exitPrice - entryPrice);
+  return { pnlUsd, r: riskBudgetUsd ? pnlUsd / riskBudgetUsd : null };
 }
