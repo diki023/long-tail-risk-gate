@@ -770,3 +770,10 @@ canvas{background:#fff;border:1px solid var(--line);border-radius:4px}
 .plan-card .number-grid{flex:none;align-content:start}
 .action-card,.plan-card{align-self:start}
 footer{max-width:100%;overflow:hidden}
+.plan-strip-main{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:start}
+.plan-strip-main .eyebrow{grid-column:1/-1;margin:0 0 2px}
+#token-title{grid-column:1/-1;font-size:20px;line-height:1.15;margin:0 0 5px}
+#token-subtitle{grid-column:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#767b86;max-width:340px;margin:0}
+#copy-mint{grid-column:2;grid-row:3;margin:0;padding:5px 9px;border:1px solid #c8c4b8;border-radius:4px;background:#fff;color:#141517;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+#copy-mint:hover{background:#f1f0ec}
+#plan-context{grid-column:1/-1;margin:7px 0 0;font-size:13px;color:#4a4e57;font-variant-numeric:tabular-nums}
