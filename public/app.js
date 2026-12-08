@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261208-redesign3";
-import { evaluateRisk } from "./risk.js?v=20261208-redesign3";
+} from "./pilot.js?v=20261208-screenshot";
+import { evaluateRisk } from "./risk.js?v=20261208-screenshot";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -882,11 +882,11 @@ function renderPlan() {
     [copy.labels.bindingCap, localizeBinding(evaluation.bindingConstraint)],
     [copy.labels.recentMove, `${localizeEnum(evaluation.recentMove?.state)} · 1h ${pct(evaluation.recentMove?.h1)} · 24h ${pct(evaluation.recentMove?.h24)}`],
     [copy.labels.launchpad, `${localizeEnum(evidence.launchpad?.status)}${evidence.launchpad?.graduationPercentage !== null && evidence.launchpad?.graduationPercentage !== undefined ? ` · ${pct(evidence.launchpad.graduationPercentage, 0)}` : ""}`],
-    [lang === "id" ? "Mint authority" : "Mint authority", evidence.solanaRpc?.mintAuthority || evidence.mintAuthority ? (lang === "id" ? "AKTIF" : "ACTIVE") : (lang === "id" ? "Tidak aktif" : "Inactive")],
-    [lang === "id" ? "Freeze authority" : "Freeze authority", evidence.solanaRpc?.freezeAuthority || evidence.freezeAuthority ? (lang === "id" ? "AKTIF" : "ACTIVE") : (lang === "id" ? "Tidak aktif" : "Inactive")],
+    ["Mint authority", authorityLabel(authorityState(evidence.solanaRpc?.mintAuthority, evidence.mintAuthority))],
+    ["Freeze authority", authorityLabel(authorityState(evidence.solanaRpc?.freezeAuthority, evidence.freezeAuthority))],
     [lang === "id" ? "Honeypot / sulit jual" : "Honeypot / hard to sell", String(evidence.honeypot).toLowerCase() === "true" ? (lang === "id" ? "TERDETEKSI" : "DETECTED") : evidence.honeypot === null || String(evidence.honeypot).toLowerCase() === "unknown" ? (lang === "id" ? "Belum terverifikasi" : "Not verified") : (lang === "id" ? "Tidak terdeteksi" : "Not detected")],
     [copy.labels.candles, String(market.candleCount)],
-    [copy.labels.dataStatus, Object.entries(evidence.statuses ?? {}).map(([key, value]) => `${key}:${value ?? "—"}`).join(" · ")],
+    [copy.labels.dataStatus, (() => { const values = Object.values(evidence.statuses ?? {}); const ok = values.filter((value) => value === 200).length; return values.length ? `${ok}/${values.length} ${lang === "id" ? "sumber OK" : "sources OK"}` : "—"; })()],
   ]);
   const safetyGroups = [
     [lang === "id" ? "Alasan hindari" : "Avoid reasons", evaluation.avoidReasons],
@@ -920,6 +920,21 @@ function renderPlan() {
 }
 
 
+function authorityState(rpcValue, evidenceValue) {
+  const value = rpcValue ?? evidenceValue;
+  if (value === null || value === undefined || value === "") return "unknown";
+  if (typeof value === "boolean") return value ? "active" : "revoked";
+  const text = String(value).trim().toLowerCase();
+  if (["no", "false", "0", "none", "null", "revoked"].includes(text)) return "revoked";
+  if (["yes", "true", "1", "active"].includes(text)) return "active";
+  return "active"; // a pubkey string means authority is still set
+}
+function authorityLabel(state) {
+  if (state === "active") return lang === "id" ? "AKTIF" : "ACTIVE";
+  if (state === "revoked") return lang === "id" ? "Sudah dicabut" : "Revoked";
+  return lang === "id" ? "Tidak diketahui" : "Unknown";
+}
+
 function count(value) {
   return Number.isFinite(value)
     ? new Intl.NumberFormat("en-US").format(Math.round(value))
@@ -943,8 +958,8 @@ function renderDetail(evidence, market, pilot) {
   const changes = pool.priceChanges ?? {};
   const rpc = evidence.solanaRpc ?? {};
   const controls = [];
-  if (rpc.mintAuthority || evidence.mintAuthority) controls.push(detail.mintActive);
-  if (rpc.freezeAuthority || evidence.freezeAuthority) controls.push(detail.freezeActive);
+  if (authorityState(rpc.mintAuthority, evidence.mintAuthority) === "active") controls.push(detail.mintActive);
+  if (authorityState(rpc.freezeAuthority, evidence.freezeAuthority) === "active") controls.push(detail.freezeActive);
   if (String(evidence.honeypot).toLowerCase() === "true") controls.push(detail.honeypot);
   else if (evidence.honeypot === null || String(evidence.honeypot).toLowerCase() === "unknown") controls.push(detail.honeypotUnknown);
   if (rpc.extensions?.length) controls.push(`${detail.extensions}: ${rpc.extensions.join(", ")}`);
@@ -1018,7 +1033,7 @@ function renderDetail(evidence, market, pilot) {
       <span><strong>${escapeHtml(item.name || item.dex || "Pool")}</strong>
         <small>${escapeHtml(item.dex || "")}${item.address === pool.address ? ` · ${escapeHtml(detail.primary)}` : ""} · ${escapeHtml(shortAddress(item.address))} · ${escapeHtml(detail.age)} ${Number.isFinite(item.ageHours) ? `${Math.round(item.ageHours)}h` : "—"}</small>
       </span>
-      <strong>${detail.reserve} ${money(item.reserveUsd)} · Vol 24h ${money(item.volumeH24Usd)} · Turnover ${item.reserveUsd > 0 ? ratio(item.volumeH24Usd / item.reserveUsd) : "—"}${item.reserveUsd > 0 && item.volumeH24Usd / item.reserveUsd > 15 ? ` · ${lang === "id" ? "perputaran ekstrem" : "extreme churn"}` : ""} · 24h ${pct(item.priceChangeH24)}</strong>
+      <span class="pool-metrics"><span>${detail.reserve}<strong>${money(item.reserveUsd)}</strong></span><span>Vol 24h<strong>${money(item.volumeH24Usd)}</strong></span><span>Turnover<strong>${item.reserveUsd > 0 ? ratio(item.volumeH24Usd / item.reserveUsd) : "—"}${item.reserveUsd > 0 && item.volumeH24Usd / item.reserveUsd > 15 ? ` · ${lang === "id" ? "ekstrem" : "extreme"}` : ""}</strong></span><span>24h<strong>${pct(item.priceChangeH24)}</strong></span></span>
     </div>`).join("") || `<p class="muted">—</p>`;
 }
 
@@ -1060,7 +1075,7 @@ function drawChart() {
     ctx.beginPath(); ctx.moveTo(24, y(value)); ctx.lineTo(width - 24, y(value)); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = color;
-    ctx.fillText(label, width - 58, y(value) - 4);
+    ctx.fillText(label, width - 72, y(value) + (label === "Entry" ? 14 : -5));
   }
   ctx.fillStyle = "#9fb1c4";
   ctx.fillText(price(max), 24, 16);
@@ -1097,7 +1112,7 @@ function drawChart() {
     });
     ctx.stroke();
     ctx.fillStyle = "#fbbf24";
-    ctx.fillText("EMA20", 24, 30);
+    ctx.fillText("EMA20", width - 72, 30);
   }
 }
 

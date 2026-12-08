@@ -686,3 +686,41 @@ footer {
 @media (min-width: 1024px) {
   .plan-card .number-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Screenshot-driven density fix 2026-12-08 */
+* { scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.28) transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(148,163,184,.28); border-radius: 999px; }
+.shell { width: min(1440px, calc(100% - 32px)); }
+.plan-strip { align-items: start; overflow: visible; }
+.plan-strip-main { min-width: 0; }
+#copy-mint { display: inline-block; margin-top: 4px; padding: 2px 0; }
+.compact-hero p { max-width: 52ch; }
+.evidence-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.safety-reasons ul { columns: 2; column-gap: 32px; }
+.safety-reasons li { break-inside: avoid; margin-bottom: 6px; }
+.control-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.control-pill { white-space: normal; }
+#pool-list { grid-template-columns: 1fr; }
+.pool-row { display: grid; grid-template-columns: minmax(240px, 1fr) auto; align-items: center; gap: 16px; padding: 10px 12px; }
+.pool-row small { display: block; margin-top: 2px; color: var(--muted); white-space: nowrap; }
+.pool-metrics { display: grid; grid-template-columns: repeat(4, minmax(104px, auto)); gap: 18px; text-align: right; }
+.pool-metrics span { color: var(--muted); font-size: .8rem; }
+.pool-metrics strong { display: block; color: var(--text); font-size: .95rem; margin-top: 2px; }
+.component-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#price-chart { width: 100%; height: min(46vh, 440px); }
+#journal-stats, #positions-summary { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#journal-stats > p { grid-column: 1 / -1; }
+.journal-list { min-height: 180px; display: grid; align-content: center; }
+@media (max-width: 1100px) {
+  .evidence-grid, .component-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #journal-stats, #positions-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pool-metrics { grid-template-columns: repeat(2, minmax(104px, auto)); }
+}
+@media (max-width: 760px) {
+  .safety-reasons ul { columns: 1; }
+  .pool-row { grid-template-columns: 1fr; }
+  .pool-metrics { text-align: left; }
+  #journal-stats, #positions-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
