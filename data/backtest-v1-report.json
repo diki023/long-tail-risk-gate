@@ -1,0 +1,49 @@
+{
+  "datasetVersion": "backtest-v1-2026-12-08",
+  "mode": "partial-evidence candle-only replay",
+  "limitations": "Historical CoinGecko candles do not reconstruct liquidity, holders, authority, or security at t0. Those fields are NO_DATA. Sample is small and curated; not survivorship-bias-free and not proof of edge.",
+  "rows": [
+    {
+      "symbol": "mihao",
+      "trendPass": false,
+      "gross": 20.169359013332368,
+      "net": 19.069359013332367
+    },
+    {
+      "symbol": "CLAUDIA",
+      "trendPass": true,
+      "gross": 8.584065000715276,
+      "net": 7.484065000715276
+    },
+    {
+      "symbol": "QI",
+      "trendPass": false,
+      "gross": -16.57209807277413,
+      "net": -17.67209807277413
+    },
+    {
+      "symbol": "Pois",
+      "trendPass": false,
+      "gross": -19.76187845051891,
+      "net": -20.861878450518912
+    },
+    {
+      "symbol": "BONK",
+      "trendPass": false,
+      "gross": 0.30760365538057627,
+      "net": -0.7923963446194238
+    }
+  ],
+  "buyAll": {
+    "trades": 5,
+    "coveragePct": 100,
+    "netPnlUsd": -12.772948853864822,
+    "worstNetUsd": -20.861878450518912
+  },
+  "candleTrendFilter": {
+    "trades": 1,
+    "coveragePct": 20,
+    "netPnlUsd": 7.484065000715276,
+    "worstNetUsd": 7.484065000715276
+  }
+}

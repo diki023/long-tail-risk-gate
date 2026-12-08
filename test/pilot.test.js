@@ -7,6 +7,7 @@ import {
   journalStats,
   normalizeMarket,
   computeTradePnl,
+  replayDecision,
 } from "../public/pilot.js";
 
 function candles({ start = 1, drift = 0.001, count = 100 } = {}) {
@@ -357,4 +358,13 @@ test("evaluatePilot fails closed as NO_DATA when core data is missing", () => {
 
 test("computeTradePnl is the single PnL formula", () => {
   assert.deepEqual(computeTradePnl({ quantity: 10, entryPrice: 2, exitPrice: 3, riskBudgetUsd: 5 }), { pnlUsd: 10, r: 2 });
+});
+
+test("replayDecision reproduces action from normalized snapshot", () => {
+  const ev = evidence();
+  const snapshot = { fetchedAt: ev.fetchedAt, evidence: ev, evaluation: evaluation(), market: market(), equityUsd: 1000, riskPct: 1.5 };
+  const first = replayDecision(snapshot);
+  const second = replayDecision(snapshot);
+  assert.equal(first.action, second.action);
+  assert.equal(first.trace.configVersion, second.trace.configVersion);
 });

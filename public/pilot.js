@@ -346,6 +346,7 @@ export function evaluatePilot({
   riskPct = 1.5,
   openPositions = 0,
   dailyLossR = 0,
+  now = new Date(),
 }) {
   const equity = clamp(toNumber(equityUsd) ?? 1000, 10, 10_000_000);
   const risk = clamp(toNumber(riskPct) ?? 1.5, 0.1, 3);
@@ -381,7 +382,7 @@ export function evaluatePilot({
   }
 
   const fetchedAt = evidence.fetchedAt ?? market.fetchedAt ?? null;
-  const ageMs = fetchedAt ? Date.now() - new Date(fetchedAt).getTime() : null;
+  const ageMs = fetchedAt ? now.getTime() - new Date(fetchedAt).getTime() : null;
   const fieldStatus = {
     priceUsd: evidence.priceUsd > 0 ? "ok" : "missing",
     liquidityUsd: evidence.effectiveLiquidityUsd > 0 ? "ok" : "missing",
@@ -510,9 +511,7 @@ function exitFill(price, position, emergency = false) {
 function closeFraction(position, fraction, rawPrice, at, type, emergency = false) {
   const fillPrice = exitFill(rawPrice, position, emergency);
   const quantity = position.quantity * fraction;
-  const proceeds = quantity * fillPrice;
-  const costBasis = position.sizeUsd * fraction;
-  const pnl = proceeds - costBasis;
+  const pnl = computeTradePnl({ quantity, entryPrice: position.entryPrice, exitPrice: fillPrice })?.pnlUsd ?? 0;
   position.realizedPnlUsd += pnl;
   position.remainingFraction = Math.max(0, position.remainingFraction - fraction);
   position.events.push({ at, type, price: fillPrice, fraction, pnlUsd: pnl });
@@ -649,7 +648,7 @@ export function evaluatePaperPosition(position, snapshot, candles = []) {
   next.lastCheckedAt = now.toISOString();
   next.lastPriceUsd = snapshot?.priceUsd ?? next.lastPriceUsd ?? null;
   next.unrealizedPnlUsd = next.status === "open" && next.lastPriceUsd
-    ? (next.lastPriceUsd - next.entryPrice) / next.entryPrice * next.sizeUsd * next.remainingFraction
+    ? computeTradePnl({ quantity: next.quantity * next.remainingFraction, entryPrice: next.entryPrice, exitPrice: next.lastPriceUsd })?.pnlUsd ?? 0
     : 0;
   next.totalPnlUsd = next.realizedPnlUsd + next.unrealizedPnlUsd;
   next.totalR = next.riskBudgetUsd ? next.totalPnlUsd / next.riskBudgetUsd : null;
@@ -718,4 +717,16 @@ export function computeTradePnl({ quantity, entryPrice, exitPrice, riskBudgetUsd
   if (![quantity, entryPrice, exitPrice].every(Number.isFinite)) return null;
   const pnlUsd = quantity * (exitPrice - entryPrice);
   return { pnlUsd, r: riskBudgetUsd ? pnlUsd / riskBudgetUsd : null };
+}
+
+export function replayDecision(snapshot) {
+  if (!snapshot?.evidence || !snapshot?.evaluation || !snapshot?.market) return null;
+  return evaluatePilot({
+    evidence: snapshot.evidence,
+    evaluation: snapshot.evaluation,
+    market: snapshot.market,
+    equityUsd: snapshot.equityUsd ?? 1000,
+    riskPct: snapshot.riskPct ?? 1.5,
+    now: new Date(snapshot.fetchedAt),
+  });
 }
