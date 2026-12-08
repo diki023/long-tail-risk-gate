@@ -763,3 +763,10 @@ dd{font-variant-numeric:tabular-nums}
 canvas{background:#fff;border:1px solid var(--line);border-radius:4px}
 .empty-card{display:grid;place-items:center;color:var(--muted)}
 @media(max-width:900px){html,body{overflow:auto}.shell{height:auto}.view{padding-bottom:20px}.grid{height:auto}}
+[hidden]{display:none!important}
+.reason-list li{color:#141517;background:#fff;border-left:3px solid #1d4ed8;padding:9px 11px}
+.popular-card{min-height:0;align-items:center}
+.loop-card{justify-content:flex-start}.loop-card .guardrails{order:2}.loop-card .loop-list{order:1}
+.plan-card .number-grid{flex:none;align-content:start}
+.action-card,.plan-card{align-self:start}
+footer{max-width:100%;overflow:hidden}
