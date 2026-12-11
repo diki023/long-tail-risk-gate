@@ -1,5 +1,5 @@
-import { analyzeTape, estimateTradeCosts, toNumber } from "./risk.js?v=20261211-fix";
-import { POLICY } from "./config.js?v=20261211-fix";
+import { analyzeTape, estimateTradeCosts, toNumber } from "./risk.js";
+import { POLICY } from "./config.js";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const finite = (value) => Number.isFinite(value) ? value : null;
