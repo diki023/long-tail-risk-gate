@@ -795,3 +795,6 @@ footer{max-width:100%;overflow:hidden}
 .pool-row{grid-template-columns:minmax(280px,2.2fr) minmax(560px,3fr)}
 .pool-metrics{grid-template-columns:repeat(4,minmax(110px,1fr));width:100%}
 @media(max-width:1200px){.plan-strip{grid-template-columns:1fr}.popular-list{grid-template-columns:1fr}.pool-row{grid-template-columns:1fr}.pool-metrics{min-width:0}}
+.plan-strip-main{grid-template-columns:minmax(0,340px) auto;justify-content:start}
+#copy-mint{justify-self:start}
+.pool-row{grid-template-columns:minmax(240px,1.2fr) minmax(640px,3fr)}
