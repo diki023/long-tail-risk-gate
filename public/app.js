@@ -918,8 +918,8 @@ function renderPlan() {
     [copy.labels.bindingCap, localizeBinding(evaluation.bindingConstraint)],
     [copy.labels.recentMove, `${localizeEnum(evaluation.recentMove?.state)} · 1h ${pct(evaluation.recentMove?.h1)} · 24h ${pct(evaluation.recentMove?.h24)}`],
     [copy.labels.launchpad, `${localizeEnum(evidence.launchpad?.status)}${evidence.launchpad?.graduationPercentage !== null && evidence.launchpad?.graduationPercentage !== undefined ? ` · ${pct(evidence.launchpad.graduationPercentage, 0)}` : ""}`],
-    ["Mint authority", authorityLabel(authorityState(evidence.solanaRpc?.mintAuthority, evidence.mintAuthority))],
-    ["Freeze authority", authorityLabel(authorityState(evidence.solanaRpc?.freezeAuthority, evidence.freezeAuthority))],
+    ["Mint authority", authorityLabel(authorityState(evidence.solanaRpc, evidence.solanaRpc?.mintAuthority, evidence.mintAuthority))],
+    ["Freeze authority", authorityLabel(authorityState(evidence.solanaRpc, evidence.solanaRpc?.freezeAuthority, evidence.freezeAuthority))],
     [lang === "id" ? "Honeypot / sulit jual" : "Honeypot / hard to sell", String(evidence.honeypot).toLowerCase() === "true" ? (lang === "id" ? "TERDETEKSI" : "DETECTED") : evidence.honeypot === null || String(evidence.honeypot).toLowerCase() === "unknown" ? (lang === "id" ? "Belum terverifikasi" : "Not verified") : (lang === "id" ? "Tidak terdeteksi" : "Not detected")],
     [copy.labels.candles, String(market.candleCount)],
     [copy.labels.dataStatus, (() => { const values = Object.values(evidence.statuses ?? {}); const ok = values.filter((value) => value === 200).length; return values.length ? `${ok}/${values.length} ${lang === "id" ? "sumber OK" : "sources OK"}` : "—"; })()],
@@ -962,8 +962,10 @@ function renderPlan() {
 }
 
 
-function authorityState(rpcValue, evidenceValue) {
-  const value = rpcValue ?? evidenceValue;
+function authorityState(rpc, rpcValue, evidenceValue) {
+  const rpcUsable = rpc && !rpc.error && rpc.exists === true && rpc.accountType === "mint";
+  if (rpcUsable) return rpcValue ? "active" : "revoked";
+  const value = evidenceValue;
   if (value === null || value === undefined || value === "") return "unknown";
   if (typeof value === "boolean") return value ? "active" : "revoked";
   const text = String(value).trim().toLowerCase();
@@ -1000,8 +1002,8 @@ function renderDetail(evidence, market, pilot) {
   const changes = pool.priceChanges ?? {};
   const rpc = evidence.solanaRpc ?? {};
   const controls = [];
-  if (authorityState(rpc.mintAuthority, evidence.mintAuthority) === "active") controls.push(detail.mintActive);
-  if (authorityState(rpc.freezeAuthority, evidence.freezeAuthority) === "active") controls.push(detail.freezeActive);
+  if (authorityState(rpc, rpc.mintAuthority, evidence.mintAuthority) === "active") controls.push(detail.mintActive);
+  if (authorityState(rpc, rpc.freezeAuthority, evidence.freezeAuthority) === "active") controls.push(detail.freezeActive);
   if (String(evidence.honeypot).toLowerCase() === "true") controls.push(detail.honeypot);
   else if (evidence.honeypot === null || String(evidence.honeypot).toLowerCase() === "unknown") controls.push(detail.honeypotUnknown);
   if (rpc.extensions?.length) controls.push(`${detail.extensions}: ${rpc.extensions.join(", ")}`);
@@ -1234,7 +1236,7 @@ function positionCard(item) {
     [copy.labels.lastChecked, item.lastCheckedAt ? new Date(item.lastCheckedAt).toLocaleString(lang === "id" ? "id-ID" : "en-US") : "—"],
     ...(item.exitReason ? [[copy.labels.exitReason, localizeEnum(item.exitReason)]] : []),
   ] : [
-    [copy.labels.pullback, price(item.triggerPrice)],
+    [copy.labels.entryMax, price(item.triggerPrice)],
     [copy.labels.score, item.score === null ? "—" : `${Math.round(item.score)}/100`],
     [copy.labels.expires, new Date(item.expiresAt).toLocaleString(lang === "id" ? "id-ID" : "en-US")],
   ];

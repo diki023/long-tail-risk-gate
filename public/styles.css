@@ -118,3 +118,14 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);b
 @media(max-width:1200px){.radar-grid,.plan-grid,.detail-grid,.validation-grid{grid-template-columns:1fr}.plan-strip{grid-template-columns:1fr}.evidence-grid{grid-template-columns:repeat(2,1fr)}.pool-row{grid-template-columns:1fr}.pool-metrics{min-width:0}}
 @media(max-width:760px){.shell{padding:0 10px 10px}.topbar{align-items:flex-start;flex-direction:column;padding:12px 0}.top-controls{flex-wrap:wrap;justify-content:flex-start}.field-grid,.popular-list,.number-grid,#positions-summary,#journal-stats{grid-template-columns:1fr}.view{overflow-y:auto}.grid{height:auto}.card{overflow:visible}footer{flex-direction:column}.toast{left:12px;right:12px;top:12px;bottom:auto;text-align:center}.strip-actions{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.positive{color:var(--green)}.negative{color:var(--red)}
+.action-hero[data-action="ready"]{border-color:var(--green)}.action-hero[data-action="ready"] .action-badge{background:rgba(52,211,153,.18);color:var(--green)}
+.action-hero[data-action="wait"]{border-color:var(--amber)}.action-hero[data-action="wait"] .action-badge{background:rgba(251,191,36,.18);color:var(--amber)}
+.action-hero[data-action="avoid"]{border-color:var(--red)}.action-hero[data-action="avoid"] .action-badge{background:rgba(251,113,133,.18);color:var(--red)}
+.action-hero[data-action="skip"] .action-badge{background:#334155;color:#e2e8f0}
+button:disabled{opacity:1;background:#1a2533;color:#a8b7c6;border-color:var(--line)}
+#journal-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.position-card .mini-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.brand h1{white-space:nowrap}.toast{top:76px;bottom:auto}
+@media(max-width:760px){.component-grid,.pool-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.safety-reasons{grid-template-columns:1fr}.position-card .mini-grid{grid-template-columns:1fr}.toast{top:auto;bottom:16px}}
