@@ -87,6 +87,9 @@ test("normalizeMarket sorts candles and aggregates anomalous/recent flow", () =>
   assert.equal(result.candles[0].timestamp, 1000);
   assert.equal(result.anomalousVolumeSharePct, 20);
   assert.equal(result.recentBuyVolumeSharePct, 80);
+  assert.equal(result.recentTradeCount, 2);
+  assert.equal(result.recentBuyVolumeUsd, 80);
+  assert.equal(result.recentSellVolumeUsd, 20);
 });
 
 test("evaluatePilot blocks safety vetoes", () => {

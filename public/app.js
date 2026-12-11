@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261211-fix";
-import { evaluateRisk } from "./risk.js?v=20261211-fix";
+} from "./pilot.js?v=20261211-audit-fix";
+import { evaluateRisk } from "./risk.js?v=20261211-audit-fix";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -62,7 +62,7 @@ const strings = {
     chartNote: "Garis harga 15 menit dari CoinGecko. Garis horizontal: entry, stop, TP1, TP2.",
     evidenceTitle: "Bukti keamanan dan pasar",
     reasonsTitle: "Alasan utama",
-    planTabs: { plan: "Rencana", evidence: "Bukti", holders: "Holder & Flow", pools: "Pool", chart: "Grafik & Diagnostik" },
+    planTabs: { plan: "Ringkasan", evidence: "Bukti", holders: "Holder & Flow", pools: "Pool", chart: "Grafik & Diagnostik" },
     positionsEyebrow: "Monitoring paper",
     positionsTitle: "Posisi dan trigger",
     positionsNote: "Aplikasi memeriksa posisi saat terbuka dan mengejar candle yang terlewat saat dibuka lagi. Ini simulasi paper, bukan eksekusi uang asli.",
@@ -115,7 +115,7 @@ const strings = {
       uniqueTraders: "Dompet trading unik 1j",
       txPerWallet: "Transaksi per dompet 1j",
       avgTrade: "Rata-rata transaksi 1j",
-      buyUsdShare: "Porsi volume beli terbaru",
+      buyUsdShare: "Porsi volume beli (sampel ≤1j)",
       outlierVolume: "Volume transaksi outlier",
       priceMove: "Perubahan harga 1j / 6j / 24j",
       activityCaveat: "Aktivitas bersifat deskriptif, bukan bukti bundle dan bukan prediksi pump. Dompet unik bukan orang unik.",
@@ -151,7 +151,7 @@ const strings = {
       dev: "Holder developer",
       launchpad: "Status launchpad",
       anomalous: "Volume abnormal",
-      buyShare: "Porsi volume beli 1 jam",
+      buyShare: "Porsi volume beli (sampel trade ≤1j)",
       candles: "Candle 15 menit",
       extension: "Lokasi entry",
       trend: "Tren",
@@ -241,7 +241,7 @@ const strings = {
     chartNote: "15-minute CoinGecko price line. Horizontal lines: entry, stop, TP1, TP2.",
     evidenceTitle: "Safety and market evidence",
     reasonsTitle: "Main reasons",
-    planTabs: { plan: "Plan", evidence: "Evidence", holders: "Holders & Flow", pools: "Pools", chart: "Chart & Diagnostics" },
+    planTabs: { plan: "Overview", evidence: "Evidence", holders: "Holders & Flow", pools: "Pools", chart: "Chart & Diagnostics" },
     positionsEyebrow: "Paper monitoring",
     positionsTitle: "Positions and triggers",
     positionsNote: "The app checks positions while open and catches up missed candles when reopened. This is paper simulation, not real-money execution.",
@@ -294,7 +294,7 @@ const strings = {
       uniqueTraders: "Unique trading wallets 1h",
       txPerWallet: "Transactions per wallet 1h",
       avgTrade: "Average trade 1h",
-      buyUsdShare: "Recent buy volume share",
+      buyUsdShare: "Buy volume share (sample ≤1h)",
       outlierVolume: "Outlier trade volume",
       priceMove: "Price change 1h / 6h / 24h",
       activityCaveat: "Activity is descriptive, not bundle proof and not a pump prediction. Unique wallets are not unique people.",
@@ -330,7 +330,7 @@ const strings = {
       dev: "Developer holding",
       launchpad: "Launchpad status",
       anomalous: "Anomalous volume",
-      buyShare: "1h buy volume share",
+      buyShare: "Buy volume share (trade sample ≤1h)",
       candles: "15m candles",
       extension: "Entry location",
       trend: "Trend",
@@ -427,16 +427,25 @@ function escapeHtml(value) {
   }[char]));
 }
 function localizeEnum(value) {
-  if (lang !== "id") return String(value ?? "—");
-  return {
+  if (value === null || value === undefined || value === "") return "—";
+  const labels = lang === "id" ? {
     consider: "Layak dipertimbangkan", caution: "Hati-hati", avoid: "Hindari", reference: "Aset referensi",
     graduated: "Sudah migrasi", bonding_curve: "Masih bonding curve", not_reported: "Tidak dilaporkan",
-    sharp_drop: "Turun tajam", sharp_surge: "Naik tajam", whipsaw: "Naik-turun tajam", none: "Tidak ekstrem", unknown: "Tidak diketahui",
+    sharp_drop: "Turun tajam", sharp_surge: "Naik tajam", whipsaw: "Naik-turun tajam", within_range: "Dalam batas wajar", none: "Tidak ekstrem", unknown: "Tidak diketahui",
     calm: "Tenang", active: "Aktif", fast: "Cepat", extreme: "Ekstrem",
     open: "Terbuka", closed: "Tertutup", watching: "Dipantau", cancelled: "Dibatalkan", expired: "Kedaluwarsa", triggered: "Terpicu", opened: "Dibuka",
     stop_loss: "Stop-loss", take_profit_1: "Target 1", take_profit_2: "Target 2", trailing_stop: "Trailing stop",
     time_stop: "Time stop", emergency_exit: "Exit darurat", manual_close: "Tutup manual",
-  }[value] ?? String(value ?? "—");
+  } : {
+    consider: "Consider", caution: "Caution", avoid: "Avoid", reference: "Reference asset",
+    graduated: "Graduated", bonding_curve: "Still on bonding curve", not_reported: "Not reported",
+    sharp_drop: "Sharp drop", sharp_surge: "Sharp surge", whipsaw: "Sharp whipsaw", within_range: "Within range", none: "Not extreme", unknown: "Unknown",
+    calm: "Calm", active: "Active", fast: "Fast", extreme: "Extreme",
+    open: "Open", closed: "Closed", watching: "Watching", cancelled: "Cancelled", expired: "Expired", triggered: "Triggered", opened: "Opened",
+    stop_loss: "Stop-loss", take_profit_1: "Target 1", take_profit_2: "Target 2", trailing_stop: "Trailing stop",
+    time_stop: "Time stop", emergency_exit: "Emergency exit", manual_close: "Manual close",
+  };
+  return labels[value] ?? String(value).replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase());
 }
 function localizeReason(text) {
   if (lang !== "id") return text;
@@ -595,6 +604,7 @@ function renderStatic() {
   $("#equity-label").textContent = copy.equity;
   $("#risk-label").textContent = copy.risk;
   $("#mint-label").textContent = copy.mint;
+  $("#mint").placeholder = lang === "id" ? "Tempel alamat mint Solana" : "Paste Solana mint address";
   $("#analyze-button").textContent = copy.analyze;
   $("#popular-title").textContent = copy.popularTitle;
   $("#popular-note").textContent = copy.popularNote;
@@ -817,10 +827,21 @@ function renderPlan() {
   hero.dataset.action = pilot.action;
   $("#action-badge").textContent = pilot.action.toUpperCase();
   $("#action-title").textContent = copy.actions[pilot.action][0];
-  $("#action-copy").textContent = copy.actions[pilot.action][1];
+  const safetySkip = pilot.action === "skip"
+    && pilot.reasons.some((item) => ["safety-caution", "reference", "veto"].includes(item.code));
+  $("#action-copy").textContent = safetySkip
+    ? (lang === "id"
+      ? "Diblokir oleh cek keamanan/konsentrasi di bawah — bukan sekadar timing. Jangan entry sampai alasan itu berubah."
+      : "Blocked by the safety/concentration checks below — not just timing. Do not enter until those reasons change.")
+    : copy.actions[pilot.action][1];
   $("#setup-score").textContent = pilot.score === null ? "—" : `${Math.round(pilot.score)}/100`;
+  const reasonTone = (code) => {
+    if (["safety-caution", "veto", "reference", "thin-liquidity", "anomalous-flow", "falling-knife", "chasing"].includes(code)) return "reason-block";
+    if (["flow-weak", "no-uptrend", "extended", "below-average", "wash-risk", "insufficient-candles"].includes(code)) return "reason-warn";
+    return "reason-ok";
+  };
   $("#plan-reasons").innerHTML = pilot.reasons.slice(0, mode === "beginner" ? 3 : 6)
-    .map((item) => `<li>${escapeHtml(item[lang])}</li>`).join("");
+    .map((item) => `<li class="${reasonTone(item.code)}">${escapeHtml(item[lang])}</li>`).join("");
 
   const arm = $("#arm-button");
   if (pilot.action === "ready") {
@@ -1036,9 +1057,9 @@ function renderDetail(evidence, market, pilot) {
     [detail.buyUsdShare, pct(market.recentBuyVolumeSharePct)],
     [detail.outlierVolume, pct(market.anomalousVolumeSharePct, 2)],
     [lang === "id" ? "Kecepatan harga" : "Price velocity", localizeEnum(tape.velocity)],
-    [lang === "id" ? "Sampel trade terbaru" : "Recent trade sample", count(market.tradeCount)],
-    [lang === "id" ? "Volume beli / jual 1j" : "Buy / sell volume 1h", `${money(market.recentBuyVolumeUsd)} / ${money(market.recentSellVolumeUsd)}`],
-    [lang === "id" ? "Net flow 1j" : "Net flow 1h", signedMoney(market.recentNetFlowUsd)],
+    [lang === "id" ? "Sampel trade (≤1j / diambil)" : "Trade sample (≤1h / fetched)", `${count(market.recentTradeCount)} / ${count(market.tradeCount)}`],
+    [lang === "id" ? "Volume beli / jual (sampel ≤1j)" : "Buy / sell volume (sample ≤1h)", market.recentTradeCount ? `${money(market.recentBuyVolumeUsd)} / ${money(market.recentSellVolumeUsd)}` : "—"],
+    [lang === "id" ? "Net flow (sampel ≤1j)" : "Net flow (sample ≤1h)", market.recentTradeCount ? signedMoney(market.recentNetFlowUsd) : "—"],
     [lang === "id" ? "Data flow" : "Flow data", market.fetchedAt ? new Date(market.fetchedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US") : "—"],
   ]);
   const flags = tape.flags ?? [];
@@ -1070,17 +1091,21 @@ function drawChart() {
   const values = candles.map((candle) => candle.close);
   values.push(...candles.flatMap((candle) => [candle.high, candle.low]));
   if (plan) values.push(plan.entryPrice, plan.entryMaxPrice, plan.stopPrice, plan.tp1Price, plan.tp2Price);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || max * 0.01 || 1;
-  const x = (index) => 24 + index * ((width - 48) / Math.max(1, candles.length - 1));
+  const rawMin = Math.min(...values);
+  const rawMax = Math.max(...values);
+  const rawRange = rawMax - rawMin || rawMax * 0.01 || 1;
+  const min = rawMin - rawRange * 0.12;
+  const max = rawMax + rawRange * 0.12;
+  const range = max - min;
+  const plotRight = width - 104;
+  const x = (index) => 24 + index * ((plotRight - 24) / Math.max(1, candles.length - 1));
   const y = (value) => height - 24 - ((value - min) / range) * (height - 48);
 
   ctx.strokeStyle = "rgba(148,176,206,.18)";
   ctx.lineWidth = 1;
   for (let i = 0; i < 4; i += 1) {
     const yy = 24 + i * ((height - 48) / 3);
-    ctx.beginPath(); ctx.moveTo(24, yy); ctx.lineTo(width - 24, yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(24, yy); ctx.lineTo(plotRight, yy); ctx.stroke();
   }
   const lines = plan ? [
     [plan.entryPrice, "#7dd3fc", "Entry"],
@@ -1090,25 +1115,38 @@ function drawChart() {
     [plan.tp2Price, "#a7f3d0", "TP2"],
   ] : [];
   ctx.font = "12px system-ui";
-  for (const [value, color, label] of lines) {
+  const labelRows = lines
+    .map(([value, color, label]) => ({ value, color, label, labelY: y(value) + 4 }))
+    .sort((a, b) => a.labelY - b.labelY);
+  for (let i = 1; i < labelRows.length; i += 1) {
+    labelRows[i].labelY = Math.max(labelRows[i].labelY, labelRows[i - 1].labelY + 16);
+  }
+  for (let i = labelRows.length - 2; i >= 0; i -= 1) {
+    labelRows[i].labelY = Math.min(labelRows[i].labelY, labelRows[i + 1].labelY - 16);
+  }
+  for (const { value, color, label, labelY } of labelRows) {
     ctx.strokeStyle = color;
     ctx.setLineDash([5, 5]);
-    ctx.beginPath(); ctx.moveTo(24, y(value)); ctx.lineTo(width - 24, y(value)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(24, y(value)); ctx.lineTo(plotRight, y(value)); ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(11,16,22,.88)";
+    ctx.fillRect(plotRight + 4, labelY - 11, 76, 15);
     ctx.fillStyle = color;
-    ctx.fillText(label, width - 72, y(value) + (label === "Entry" ? 14 : -5));
+    ctx.fillText(label, plotRight + 8, labelY);
   }
+  ctx.fillStyle = "rgba(11,16,22,.88)";
+  ctx.fillRect(20, 4, 96, 16);
   ctx.fillStyle = "#9fb1c4";
-  ctx.fillText(price(max), 24, 16);
-  ctx.fillStyle = "rgba(11,16,22,.85)";
-  ctx.fillRect(20, height - 42, 92, 18);
+  ctx.fillText(price(rawMax), 24, 16);
+  ctx.fillStyle = "rgba(11,16,22,.88)";
+  ctx.fillRect(20, height - 42, 96, 18);
   ctx.fillStyle = "#9fb1c4";
-  ctx.fillText(price(min), 24, height - 28);
+  ctx.fillText(price(rawMin), 24, height - 28);
   const firstTime = new Date(candles[0].timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const lastTime = new Date(candles.at(-1).timestamp * 1000).toLocaleString(lang === "id" ? "id-ID" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   ctx.fillText(firstTime, 24, height - 6);
   ctx.fillText(lastTime, width - 150, height - 6);
-  const candleWidth = Math.max(2, Math.min(8, (width - 48) / candles.length * 0.65));
+  const candleWidth = Math.max(2, Math.min(8, (plotRight - 24) / candles.length * 0.65));
   candles.forEach((candle, index) => {
     const xx = x(index);
     const up = candle.close >= candle.open;
@@ -1132,8 +1170,10 @@ function drawChart() {
       else ctx.lineTo(x(index), y(ema20));
     });
     ctx.stroke();
+    ctx.fillStyle = "rgba(11,16,22,.88)";
+    ctx.fillRect(plotRight + 4, 18, 52, 15);
     ctx.fillStyle = "#fbbf24";
-    ctx.fillText("EMA20", width - 72, 30);
+    ctx.fillText("EMA20", plotRight + 8, 30);
   }
 }
 
@@ -1399,7 +1439,7 @@ function renderJournal() {
     [copy.labels.totalPnl, stats.closedCount ? signedMoney(stats.totalPnlUsd) : "—"],
     [copy.labels.drawdown, stats.closedCount ? `${stats.maxDrawdownR.toFixed(2)}R` : "—"],
     [copy.labels.worst, stats.closedCount ? signedR(stats.worstR) : "—"],
-  ]) + (stats.closedCount < 30 ? `<p class="muted">${escapeHtml(copy.labels.sampleWarning)}</p>` : "");
+  ]) + (stats.closedCount < 30 ? `<p class="muted grid-note">${escapeHtml(copy.labels.sampleWarning)}</p>` : "");
   const closed = positions.filter((item) => item.status === "closed");
   const finishedTriggers = triggers.filter((item) => item.status !== "watching");
   $("#journal-list").innerHTML = `
@@ -1439,12 +1479,12 @@ function renderValidation() {
   }).join("");
   $("#validation-stats").innerHTML = numberItems([
     [copy.labels.closed, String(stats.closedCount)],
-    [copy.labels.expectancy, signedR(stats.expectancyR)],
-    [copy.labels.totalPnl, signedMoney(stats.totalPnlUsd)],
-    [copy.labels.drawdown, `${stats.maxDrawdownR.toFixed(2)}R`],
-    [copy.labels.worst, signedR(stats.worstR)],
+    [copy.labels.expectancy, stats.closedCount ? signedR(stats.expectancyR) : "—"],
+    [copy.labels.totalPnl, stats.closedCount ? signedMoney(stats.totalPnlUsd) : "—"],
+    [copy.labels.drawdown, stats.closedCount ? `${stats.maxDrawdownR.toFixed(2)}R` : "—"],
+    [copy.labels.worst, stats.closedCount ? signedR(stats.worstR) : "—"],
     [copy.labels.triggers, String(triggers.filter((item) => item.status !== "watching").length)],
-  ]) + `<p class="muted">${escapeHtml(copy.pendingValidation)}</p>`;
+  ]) + `<p class="muted grid-note">${escapeHtml(copy.pendingValidation)}</p>`;
 }
 
 function bindEvents() {

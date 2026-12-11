@@ -102,6 +102,19 @@ canvas{width:100%;height:auto;background:#0d141e;border:1px solid var(--line);bo
 footer{display:flex;justify-content:space-between;gap:20px;padding-top:10px;color:var(--faint);font-size:12px}
 .toast{position:fixed;right:20px;bottom:20px;background:var(--panel2);border:1px solid var(--accent);color:var(--text);border-radius:8px;padding:11px 14px;z-index:20}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:12px;max-width:680px;width:calc(100% - 32px)}
+.primary-button:disabled{background:#1d2b3a;color:#c7d3df;border-color:var(--line2);opacity:1}
+#copy-mint{justify-self:start;width:fit-content;white-space:nowrap}
+#freshness{width:fit-content}
+#monitor-button,#arm-button,#refresh-plan{white-space:nowrap}
+.strip-actions{flex-wrap:wrap;justify-content:flex-end}
+.reason-list li.reason-ok{border-left-color:var(--green)}
+.reason-list li.reason-warn{border-left-color:var(--amber)}
+.reason-list li.reason-block{border-left-color:var(--red)}
+.grid-note{grid-column:1/-1;margin:0}
+.empty-state{max-width:none}
+.tabs,.plan-tabs{scrollbar-width:none}
+.tabs::-webkit-scrollbar,.plan-tabs::-webkit-scrollbar{display:none}
+@media(max-width:1400px){.brand p{display:none}.top-controls{gap:6px;flex-wrap:nowrap}.segmented button{padding:6px 8px}.pill{padding:5px 7px}}
 @media(max-width:1200px){.radar-grid,.plan-grid,.detail-grid,.validation-grid{grid-template-columns:1fr}.plan-strip{grid-template-columns:1fr}.evidence-grid{grid-template-columns:repeat(2,1fr)}.pool-row{grid-template-columns:1fr}.pool-metrics{min-width:0}}
-@media(max-width:760px){.shell{padding:0 10px 10px}.topbar{align-items:flex-start;flex-direction:column;padding:12px 0}.field-grid,.popular-list,.number-grid,#positions-summary,#journal-stats{grid-template-columns:1fr}.view{overflow-y:auto}.grid{height:auto}.card{overflow:visible}footer{flex-direction:column}}
+@media(max-width:760px){.shell{padding:0 10px 10px}.topbar{align-items:flex-start;flex-direction:column;padding:12px 0}.top-controls{flex-wrap:wrap;justify-content:flex-start}.field-grid,.popular-list,.number-grid,#positions-summary,#journal-stats{grid-template-columns:1fr}.view{overflow-y:auto}.grid{height:auto}.card{overflow:visible}footer{flex-direction:column}.toast{left:12px;right:12px;top:12px;bottom:auto;text-align:center}.strip-actions{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
