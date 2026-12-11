@@ -921,7 +921,8 @@ function renderPlan() {
   $("#blind-spots").textContent = blindSpots.join(" ");
   const trace = pilot.trace;
   if (trace) {
-    $("#blind-spots").textContent += ` ${lang === "id" ? "Jejak keputusan" : "Decision trace"}: ${trace.configVersion} · ${trace.fetchedAt} · ${Object.entries(trace.fieldStatus).map(([k,v]) => `${k}:${v}`).join(", ")} · ${trace.rules.map((rule) => `${rule.name}=${rule.actual ?? "—"}/${rule.threshold}:${rule.result}`).join(", ")}.`;
+    const passed = trace.rules.filter((rule) => rule.result === "pass").length;
+    $("#blind-spots").textContent += ` ${lang === "id" ? `Jejak keputusan tersimpan: ${passed}/${trace.rules.length} aturan lolos, data ${new Date(trace.fetchedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US")}.` : `Decision trace stored: ${passed}/${trace.rules.length} rules passed.`}`;
     appendDecisionLog({ mint: evidence.mint, action: pilot.action, score: pilot.score, trace });
   }
   renderDetail(evidence, market, pilot);
