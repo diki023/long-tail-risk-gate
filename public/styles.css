@@ -798,3 +798,9 @@ footer{max-width:100%;overflow:hidden}
 .plan-strip-main{grid-template-columns:minmax(0,340px) auto;justify-content:start}
 #copy-mint{justify-self:start}
 .pool-row{grid-template-columns:minmax(240px,1.2fr) minmax(640px,3fr)}
+#view-positions .card,#view-journal .card{height:auto;max-height:100%;overflow-y:auto}
+#positions-summary,#journal-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.empty-state{border:1px dashed var(--line-strong);border-radius:6px;padding:18px;background:#f9f8f5;max-width:720px}
+.empty-state p{color:var(--muted)}
+.empty-state ol{display:flex;gap:24px;flex-wrap:wrap;padding-left:18px}
+#positions-cta{margin-top:12px}

@@ -1295,7 +1295,7 @@ function renderPositions() {
   $("#positions-cta").hidden = items.length > 0;
   $("#positions-list").innerHTML = items.length
     ? items.map(positionCard).join("")
-    : `<p class="muted">${escapeHtml(t().noPositions)}</p>`;
+    : `<div class="empty-state"><strong>${lang === "id" ? "Belum ada yang dipantau" : "Nothing monitored yet"}</strong><p>${escapeHtml(t().noPositions)}</p><ol><li>${lang === "id" ? "Pilih token di Radar" : "Pick a token in Radar"}</li><li>${lang === "id" ? "Tunggu status READY atau WAIT" : "Wait for READY or WAIT"}</li><li>${lang === "id" ? "Aktifkan rencana paper" : "Arm the paper plan"}</li></ol></div>`;
   bindPositionActions();
   renderPaperStatus();
   savePaper();
@@ -1402,7 +1402,7 @@ function renderJournal() {
   const closed = positions.filter((item) => item.status === "closed");
   const finishedTriggers = triggers.filter((item) => item.status !== "watching");
   $("#journal-list").innerHTML = `
-    ${closed.length ? closed.map(positionCard).join("") : `<p class="muted">${escapeHtml(copy.noJournal)}</p>`}
+    ${closed.length ? closed.map(positionCard).join("") : `<div class="empty-state"><strong>${lang === "id" ? "Jurnal masih kosong" : "Journal is empty"}</strong><p>${escapeHtml(copy.noJournal)}</p></div>`}
     ${finishedTriggers.length ? `<h3>${escapeHtml(copy.triggerLog)}</h3>${finishedTriggers.map(positionCard).join("")}` : ""}`;
   bindPositionActions();
   renderPaperStatus();
