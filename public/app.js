@@ -17,11 +17,11 @@ const strings = {
     tagline: "Rencana trade, ukuran risiko, dan exit paper dalam satu loop.",
     beginner: "Pemula",
     intermediate: "Menengah",
-    radar: "Radar",
-    plan: "Rencana",
-    positions: "Posisi Paper",
-    journal: "Jurnal",
-    validation: "Validasi",
+    radar: "1 · Radar",
+    plan: "2 · Rencana",
+    positions: "3 · Pantauan Paper",
+    journal: "4 · Jurnal",
+    validation: "5 · Validasi",
     radarEyebrow: "Mulai dari risiko",
     radarTitle: "Pilih token, jangan kejar harga",
     equity: "Modal paper (USD)",
@@ -64,14 +64,14 @@ const strings = {
     reasonsTitle: "Alasan utama",
     planTabs: { plan: "Ringkasan", evidence: "Bukti", holders: "Holder & Flow", pools: "Pool", chart: "Grafik & Diagnostik" },
     positionsEyebrow: "Monitoring paper",
-    positionsTitle: "Posisi dan trigger",
-    positionsNote: "Aplikasi memeriksa posisi saat terbuka dan mengejar candle yang terlewat saat dibuka lagi. Ini simulasi paper, bukan eksekusi uang asli.",
+    positionsTitle: "Pantauan simulasi paper",
+    positionsNote: "Halaman ini memantau simulasi yang sudah kamu aktifkan. Posisi = simulasi beli yang sedang berjalan. Trigger = alarm harga, belum membeli. Bukan uang asli.",
     monitor: "Periksa sekarang",
-    noPositions: "Belum ada posisi atau trigger. Buat rencana READY/WAIT lalu aktifkan dari halaman Rencana.",
+    noPositions: "Halaman ini terisi otomatis setelah rencana paper diaktifkan. Kamu tidak mengisi apa pun di sini.",
     journalEyebrow: "Hasil tercatat",
     journalTitle: "Jurnal paper",
     clearJournal: "Hapus jurnal lokal",
-    noJournal: "Belum ada trade tertutup. Jurnal akan terisi otomatis setelah posisi paper exit.",
+    noJournal: "Jurnal terisi otomatis setelah posisi paper ditutup oleh target, stop-loss, batas waktu, atau penutupan manual. Trigger WAIT yang selesai juga dicatat di sini.",
     popularError: "Radar populer gagal dimuat. Tekan Perbarui untuk mencoba lagi.",
     closeNow: "Tutup sekarang",
     cancel: "Batalkan",
@@ -669,8 +669,8 @@ function renderStatic() {
   ]).map(([term, definition]) => `<p><strong>${escapeHtml(term)}</strong> — ${escapeHtml(definition)}</p>`).join("");
   $("#paper-pill").textContent = lang === "id" ? "Paper saja" : "Paper only";
   $("#copy-mint").textContent = lang === "id" ? "Salin mint" : "Copy mint";
-  $("#positions-cta").textContent = lang === "id" ? "Cari setup di Radar" : "Find a setup in Radar";
-  $("#export-journal").textContent = "Export JSON";
+  $("#positions-cta").textContent = lang === "id" ? "1 · Pilih token di Radar" : "1 · Pick a token in Radar"; $("#positions-cta").className = "primary-button";
+  $("#export-journal").textContent = lang === "id" ? "Unduh data jurnal" : "Download journal data";
   updateRiskHelper();
   renderPopular();
   if (current) renderPlan();
@@ -1336,9 +1336,11 @@ function renderPositions() {
     [copy.labels.totalPnl, stats.closedCount ? signedMoney(stats.totalPnlUsd) : "—"],
   ]);
   $("#positions-cta").hidden = items.length > 0;
+  $("#positions-summary").hidden = items.length === 0;
+  $("#monitor-button").hidden = items.length === 0;
   $("#positions-list").innerHTML = items.length
     ? items.map(positionCard).join("")
-    : `<div class="empty-state"><strong>${lang === "id" ? "Belum ada yang dipantau" : "Nothing monitored yet"}</strong><p>${escapeHtml(t().noPositions)}</p><ol><li>${lang === "id" ? "Pilih token di Radar" : "Pick a token in Radar"}</li><li>${lang === "id" ? "Tunggu status READY atau WAIT" : "Wait for READY or WAIT"}</li><li>${lang === "id" ? "Aktifkan rencana paper" : "Arm the paper plan"}</li></ol></div>`;
+    : `<div class="empty-state flow-state"><strong>${lang === "id" ? "Belum ada simulasi yang berjalan" : "No simulation running yet"}</strong><p>${escapeHtml(t().noPositions)}</p><ul class="flow-list"><li><b>READY</b><span>${lang === "id" ? "posisi paper langsung dibuka" : "paper position opens"}</span></li><li><b>WAIT</b><span>${lang === "id" ? "harga dipantau sampai masuk zona pullback" : "price is watched for a pullback"}</span></li><li><b>SKIP / AVOID</b><span>${lang === "id" ? "tidak dipantau karena setup ditolak" : "not watched because the setup is rejected"}</span></li></ul><p class="muted">${lang === "id" ? "R = satuan risiko; 1R adalah rugi maksimum yang direncanakan per trade. PnL = untung/rugi simulasi." : "R is the risk unit; PnL is simulated profit/loss."}</p></div>`;
   bindPositionActions();
   renderPaperStatus();
   savePaper();
@@ -1433,6 +1435,10 @@ async function monitorPaper({ silent = false } = {}) {
 
 function renderJournal() {
   const stats = journalStats(positions);
+  const hasJournal = positions.some((item) => item.status === "closed") || triggers.some((item) => item.status !== "watching");
+  $("#journal-stats").hidden = !hasJournal;
+  $("#export-journal").hidden = !hasJournal;
+  $("#clear-journal").hidden = !hasJournal;
   const copy = t();
   $("#journal-stats").innerHTML = numberItems([
     [copy.labels.closed, String(stats.closedCount)],

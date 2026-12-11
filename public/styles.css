@@ -129,3 +129,5 @@ button:disabled{opacity:1;background:#1a2533;color:#a8b7c6;border-color:var(--li
 .position-card .mini-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .brand h1{white-space:nowrap}.toast{top:76px;bottom:auto}
 @media(max-width:760px){.component-grid,.pool-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.safety-reasons{grid-template-columns:1fr}.position-card .mini-grid{grid-template-columns:1fr}.toast{top:auto;bottom:16px}}
+
+.flow-state{border-style:solid;max-width:820px}.flow-list{list-style:none;padding:0;display:grid;gap:8px}.flow-list li{display:grid;grid-template-columns:130px 1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.flow-list b{color:var(--accent)}
