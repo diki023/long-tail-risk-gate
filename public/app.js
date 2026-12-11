@@ -6,8 +6,8 @@ import {
   evaluatePilot,
   evaluateWatchTrigger,
   journalStats,
-} from "./pilot.js?v=20261208-trace";
-import { evaluateRisk } from "./risk.js?v=20261208-trace";
+} from "./pilot.js?v=20261211-fix";
+import { evaluateRisk } from "./risk.js?v=20261211-fix";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -1281,6 +1281,7 @@ function renderPaperStatus() {
 }
 
 function renderPositions() {
+  const copy = t();
   const items = [
     ...triggers.filter((item) => item.status === "watching"),
     ...positions.filter((item) => item.status === "open"),
