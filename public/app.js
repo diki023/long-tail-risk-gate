@@ -1436,7 +1436,7 @@ async function monitorPaper({ silent = false } = {}) {
 function renderJournal() {
   const stats = journalStats(positions);
   const hasJournal = positions.some((item) => item.status === "closed") || triggers.some((item) => item.status !== "watching");
-  $("#journal-stats").hidden = !hasJournal;
+  $("#journal-stats").hidden = stats.closedCount === 0;
   $("#export-journal").hidden = !hasJournal;
   $("#clear-journal").hidden = !hasJournal;
   const copy = t();
